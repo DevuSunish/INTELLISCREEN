@@ -14,15 +14,20 @@ class AuthApiService {
     return _authenticate('/auth/login', {'email': email, 'password': password});
   }
 
+  /// Creates an account (role: parent, teacher or assessor) and signs it in.
   Future<AuthUser> register({
+    required String fullName,
     required String email,
     required String password,
     required String role,
+    String? phone,
   }) {
     return _authenticate('/auth/register', {
+      'full_name': fullName,
       'email': email,
       'password': password,
       'role': role,
+      'phone': ?phone,
     });
   }
 

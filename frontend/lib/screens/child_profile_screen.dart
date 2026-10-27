@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
 import '../services/api_client.dart';
+import 'assessment_record_screen.dart';
 import 'assessment_workflow_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
 
@@ -682,7 +683,10 @@ class _AssessmentCardItem extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        dateText,
+                        [
+                          if (record.ageGroup != null) 'Session 1 • ${ageGroupLabel(record.ageGroup!)}',
+                          dateText,
+                        ].join(' • '),
                         style: const TextStyle(
                           fontSize: 11,
                           color: Color(0xFF64748B),
@@ -729,7 +733,7 @@ class _AssessmentCardItem extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Activities completed: ${record.completedActivityCount} of ${activities.length}',
+                      'Modules completed or skipped: ${record.finishedActivityCount} of ${activities.length}',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -774,6 +778,19 @@ class _AssessmentCardItem extends StatelessWidget {
                   ),
               ],
             ),
+            if (record.ageGroup != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => AssessmentRecordScreen(assessment: record),
+                    ),
+                  ),
+                  icon: const Icon(Icons.fact_check_outlined, size: 16),
+                  label: const Text('View saved responses'),
+                ),
+              ),
             const SizedBox(height: 10),
             const Text(
               'Screening Result:',

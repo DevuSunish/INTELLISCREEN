@@ -9,6 +9,7 @@ from tests.conftest import (
     complete_all_activities,
     complete_assessment,
     demo_child_id,
+    record_module_data,
     start_assessment,
 )
 
@@ -54,7 +55,7 @@ def test_private_child_is_visible_only_to_owner(client: TestClient, headers, oth
     assert client.get(f"{API}/children/{child['id']}", headers=other_headers).status_code == 404
     assert client.get(f"{API}/progress/{child['id']}", headers=other_headers).status_code == 404
     assert (
-        client.post(f"{API}/assessments/", json={"child_id": child["id"]}, headers=other_headers).status_code
+        client.post(f"{API}/assessments/", json={"child_id": child["id"], "age_group": "5-7"}, headers=other_headers).status_code
         == 404
     )
 
@@ -71,7 +72,7 @@ def test_duplicate_participant_code_is_rejected(client: TestClient, headers):
 
 def test_start_assessment_for_demo_child(client: TestClient, headers):
     child_id = demo_child_id(client, headers, "demo-2")
-    response = client.post(f"{API}/assessments/", json={"child_id": child_id}, headers=headers)
+    response = client.post(f"{API}/assessments/", json={"child_id": child_id, "age_group": "5-7"}, headers=headers)
     assert response.status_code == 201
     assessment = response.json()
     assert assessment["child_id"] == child_id
@@ -87,8 +88,8 @@ def test_start_assessment_for_demo_child(client: TestClient, headers):
 
 def test_start_assessment_is_idempotent_while_in_progress(client: TestClient, headers):
     child_id = demo_child_id(client, headers)
-    first = client.post(f"{API}/assessments/", json={"child_id": child_id}, headers=headers)
-    retry = client.post(f"{API}/assessments/", json={"child_id": child_id}, headers=headers)
+    first = client.post(f"{API}/assessments/", json={"child_id": child_id, "age_group": "5-7"}, headers=headers)
+    retry = client.post(f"{API}/assessments/", json={"child_id": child_id, "age_group": "5-7"}, headers=headers)
     assert first.status_code == 201
     assert retry.status_code == 200
     assert retry.json()["id"] == first.json()["id"]
@@ -102,13 +103,13 @@ def test_start_assessment_is_idempotent_while_in_progress(client: TestClient, he
 
 
 def test_start_assessment_rejects_invalid_input(client: TestClient, headers):
-    assert client.post(f"{API}/assessments/", json={"child_id": 99999}, headers=headers).status_code == 404
-    assert client.post(f"{API}/assessments/", json={"child_id": 0}, headers=headers).status_code == 422
+    assert client.post(f"{API}/assessments/", json={"child_id": 99999, "age_group": "5-7"}, headers=headers).status_code == 404
+    assert client.post(f"{API}/assessments/", json={"child_id": 0, "age_group": "5-7"}, headers=headers).status_code == 422
     child_id = demo_child_id(client, headers)
     assert (
         client.post(
             f"{API}/assessments/",
-            json={"child_id": child_id, "assessment_type": "other"},
+            json={"child_id": child_id, "assessment_type": "other", "age_group": "5-7"},
             headers=headers,
         ).status_code
         == 422
@@ -173,6 +174,7 @@ def test_activity_status_create_update_and_list(client: TestClient, headers):
     assert created.json()["activity_key"] == "reading"
     assert created.json()["status"] == "in_progress"
 
+    record_module_data(client, headers, assessment_id, "reading")
     updated = client.put(f"{url}/reading", json={"status": "completed"}, headers=headers)
     assert updated.status_code == 200
     assert updated.json()["id"] == created.json()["id"]
@@ -194,6 +196,7 @@ def test_activity_status_create_update_and_list(client: TestClient, headers):
 def test_activity_status_has_no_duplicates_and_persists(client: TestClient, headers):
     child_id = demo_child_id(client, headers)
     assessment_id = start_assessment(client, headers, child_id)["id"]
+    record_module_data(client, headers, assessment_id, "handwriting")
     for status in ("in_progress", "completed", "completed"):
         client.put(
             f"{API}/assessments/{assessment_id}/activities/handwriting",

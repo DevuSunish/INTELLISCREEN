@@ -50,9 +50,32 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     );
   }
 
+  /// Asks the assessor for the age group, then starts Session 1 for it.
   Future<void> _startAssessment() async {
+    final ageGroup = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Choose the age group'),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              'Session 1 questions for this age group will be used.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+          ),
+          for (final group in assessmentAgeGroups)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(group),
+              child: Text(ageGroupLabel(group), style: const TextStyle(fontSize: 15)),
+            ),
+        ],
+      ),
+    );
+    if (ageGroup == null) return;
+
     try {
-      await _controller.start();
+      await _controller.start(ageGroup);
       _showMessage('Assessment started for ${child.name}. Progress is saved as you go.');
     } on ApiException catch (error) {
       _showMessage('Could not start the assessment: $error', isError: true);
@@ -75,8 +98,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     }
 
     _showMessage(
-      'Assessment completed and saved for ${child.name}. '
-      'No screening result was generated; the screening model is run separately.',
+      'Assessment completed and saved for ${child.name}. No score or result is generated.',
     );
     if (mounted) Navigator.of(context).pop();
   }
@@ -160,9 +182,10 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                 listenable: _controller,
                 builder: (context, _) {
                   final activities = _controller.activities;
-                  final int completedCount = _controller.completedCount;
+                  final int finishedCount = _controller.finishedCount;
                   final double progressPercent =
-                      activities.isEmpty ? 0.0 : completedCount / activities.length;
+                      activities.isEmpty ? 0.0 : finishedCount / activities.length;
+                  final String? ageGroup = _controller.assessment?.ageGroup;
                   final bool active = _controller.hasActiveAssessment;
                   final bool busy = _controller.busy;
 
@@ -216,6 +239,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                           ),
                                         ),
                                       ),
+                                      if (child.isDemoRecord)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 8,
@@ -306,7 +330,10 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              '$completedCount of ${activities.length} activities completed',
+                              [
+                                if (active && ageGroup != null) 'Session 1 • ${ageGroupLabel(ageGroup)}',
+                                '$finishedCount of ${activities.length} modules completed or skipped',
+                              ].join('  •  '),
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.95),
                                 fontSize: 12,
@@ -332,7 +359,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Saved to the INTELLISCREEN backend • The assessment and each activity status are stored as you go and restored when you return.',
+                                'Saved to the INTELLISCREEN backend • Answers, timings and recordings are stored as you go and restored when you return.',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: Color(0xFF166534),
@@ -377,7 +404,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                               ),
                               const SizedBox(height: 4),
                               const Text(
-                                'Start an assessment to record activity progress. You can preview the activities below at any time.',
+                                'Start an assessment and choose the age group to see the Session 1 questions and record responses.',
                                 style: TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF64748B)),
                               ),
                               const SizedBox(height: 12),
@@ -419,7 +446,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                           ),
                           const Spacer(),
                           const Text(
-                            'Tap any activity to preview',
+                            'Tap a module to open it',
                             style: TextStyle(
                               fontSize: 11,
                               color: Color(0xFF64748B),
@@ -458,7 +485,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onPressed: active && _controller.allActivitiesCompleted && !busy
+                        onPressed: active && _controller.allActivitiesFinished && !busy
                             ? _completeSession
                             : null,
                         icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
@@ -467,10 +494,10 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                         ),
                       ),
-                      if (active && !_controller.allActivitiesCompleted) ...[
+                      if (active && !_controller.allActivitiesFinished) ...[
                         const SizedBox(height: 6),
                         const Text(
-                          'Mark all five activities as completed to finish the assessment.',
+                          'Complete or skip all five modules to finish the assessment.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                         ),

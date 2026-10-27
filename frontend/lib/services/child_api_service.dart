@@ -1,4 +1,5 @@
 import '../models/assessment_activity.dart';
+import '../models/assessment_content.dart';
 import '../models/json_utils.dart';
 import '../models/progress.dart';
 import 'api_client.dart';
@@ -31,13 +32,84 @@ class ChildApiService {
     return assessments.isEmpty ? null : assessments.last;
   }
 
-  /// Starts an assessment; the backend returns the open one if it already exists.
-  Future<AssessmentSummary> startAssessment(int childId) async {
+  /// Creates a profile owned by the signed-in account.
+  Future<BackendChild> createChild({
+    required String participantCode,
+    required int ageYears,
+    String? gender,
+    String? grade,
+  }) async {
+    final data = await client.post('/children/', {
+      'participant_code': participantCode,
+      'age_years': ageYears,
+      'gender': gender,
+      'grade': grade,
+    });
+    return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
+  }
+
+  /// Starts a Session 1 assessment for the chosen age group; the backend
+  /// returns the open one if it already exists.
+  Future<AssessmentSummary> startAssessment(int childId, String ageGroup) async {
     final data = await client.post('/assessments/', {
       'child_id': childId,
       'assessment_type': 'screening',
+      'age_group': ageGroup,
     });
     return client.parse(() => AssessmentSummary.fromAssessmentJson(asJsonMap(data)));
+  }
+
+  Future<AssessmentContent> getContent(int assessmentId) async {
+    final data = await client.get('/assessments/$assessmentId/content');
+    return client.parse(() => AssessmentContent.fromJson(asJsonMap(data)));
+  }
+
+  Future<List<SavedResponse>> getResponses(int assessmentId) async {
+    final data = await client.get('/assessments/$assessmentId/responses');
+    return client.parse(
+      () => asJsonList(data).map((item) => SavedResponse.fromJson(asJsonMap(item))).toList(),
+    );
+  }
+
+  /// Saves one item: a chosen option, a mark, or a duration, plus remarks.
+  Future<SavedResponse> saveResponse({
+    required int assessmentId,
+    required String itemId,
+    String? response,
+    ItemMark? mark,
+    String? remarks,
+    int? durationMs,
+  }) async {
+    final data = await client.put(
+      '/assessments/$assessmentId/responses/${Uri.encodeComponent(itemId)}',
+      {
+        'response': ?response,
+        'mark': ?mark?.apiValue,
+        'remarks': ?remarks,
+        'duration_ms': ?durationMs,
+      },
+    );
+    return client.parse(() => SavedResponse.fromJson(asJsonMap(data)));
+  }
+
+  Future<List<SavedRecording>> getRecordings(int assessmentId) async {
+    final data = await client.get('/assessments/$assessmentId/recordings');
+    return client.parse(
+      () => asJsonList(data).map((item) => SavedRecording.fromJson(asJsonMap(item))).toList(),
+    );
+  }
+
+  /// Uploads a WAV file; it replaces any earlier recording of the activity.
+  Future<SavedRecording> uploadRecording({
+    required int assessmentId,
+    required String activityKey,
+    required String filePath,
+  }) async {
+    final data = await client.putFile(
+      '/assessments/$assessmentId/recordings/${Uri.encodeComponent(activityKey)}',
+      filePath,
+    );
+    return client.parse(() => SavedRecording.fromJson(asJsonMap(data)));
   }
 
   Future<ActivityStatus> setActivityStatus({

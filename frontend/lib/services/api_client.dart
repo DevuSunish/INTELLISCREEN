@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 import '../models/json_utils.dart';
 
@@ -42,12 +43,24 @@ class AuthUser {
   final String email;
   final String role;
 
-  const AuthUser({required this.id, required this.email, required this.role});
+  /// Null for accounts created before names were collected.
+  final String? fullName;
+  final String? phone;
+
+  const AuthUser({
+    required this.id,
+    required this.email,
+    required this.role,
+    this.fullName,
+    this.phone,
+  });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
         id: readInt(json, 'id'),
         email: readString(json, 'email'),
         role: readString(json, 'role'),
+        fullName: readOptionalString(json, 'full_name'),
+        phone: readOptionalString(json, 'phone'),
       );
 }
 
@@ -122,6 +135,10 @@ class ApiClient {
 
   Future<dynamic> patch(String path, Object body) => _send('PATCH', path, body: body);
 
+  /// Uploads a file as multipart form field `file`.
+  Future<dynamic> putFile(String path, String filePath, {String contentType = 'audio/wav'}) =>
+      _send('PUT', path, filePath: filePath, fileContentType: contentType);
+
   /// Runs [parse] on response data, reporting malformed data as an [ApiException].
   T parse<T>(T Function() parse) {
     try {
@@ -136,6 +153,8 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Object? body,
+    String? filePath,
+    String? fileContentType,
     bool authenticated = true,
   }) async {
     final token = session.token;
@@ -146,16 +165,30 @@ class ApiClient {
     var uri = Uri.parse('$baseUrl$path');
     if (query != null) uri = uri.replace(queryParameters: query);
 
-    final request = http.Request(method, uri)..headers['Accept'] = 'application/json';
-    if (authenticated) request.headers['Authorization'] = 'Bearer $token';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
+    final http.BaseRequest request;
+    if (filePath != null) {
+      request = http.MultipartRequest(method, uri)
+        ..files.add(await http.MultipartFile.fromPath(
+          'file',
+          filePath,
+          contentType: MediaType.parse(fileContentType ?? 'application/octet-stream'),
+        ));
+    } else {
+      final jsonRequest = http.Request(method, uri);
+      if (body != null) {
+        jsonRequest.headers['Content-Type'] = 'application/json';
+        jsonRequest.body = jsonEncode(body);
+      }
+      request = jsonRequest;
     }
+    request.headers['Accept'] = 'application/json';
+    if (authenticated) request.headers['Authorization'] = 'Bearer $token';
 
+    // Recordings can be large; give uploads more time than ordinary requests.
+    final limit = filePath != null ? timeout * 8 : timeout;
     final http.Response response;
     try {
-      response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
+      response = await _http.send(request).then(http.Response.fromStream).timeout(limit);
     } on TimeoutException {
       throw const ApiException(
         'The INTELLISCREEN server did not respond in time. Please try again.',

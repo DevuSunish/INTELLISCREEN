@@ -1,0 +1,134 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/models/child_record.dart';
+import 'package:frontend/services/api_client.dart';
+import 'package:frontend/services/child_api_service.dart';
+import 'package:frontend/state/assessment_controller.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+http.Response jsonResponse(Object? body, [int status = 200]) => http.Response(
+      jsonEncode(body),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
+
+final Map<String, dynamic> _content = {
+  'age_group': '5-7',
+  'session': 'S01',
+  'handwriting': {
+    'intro_script': 'i',
+    'copy': {'id': 'HW_5-7_S01_COPY', 'script': 's', 'text': 't'},
+    'dictation': {'id': 'HW_5-7_S01_DICT', 'script': 's', 'text': 't'},
+  },
+  'reading': {'id': 'R_5-7_S01', 'script': 's', 'title': 't', 'passage': 'p'},
+  'phonological': {
+    'sections': [
+      {
+        'title': 'Beginning Sound',
+        'items': [
+          {'id': 'PA_5-7_S01_Q4', 'number': 4, 'type': 'open', 'question': 'q', 'expected': '/s/'},
+        ],
+      },
+    ],
+  },
+  'ran': {'id': 'RAN_5-7_S01_OBJECTS_5x3_V2', 'script': 's', 'go_script': 'g', 'rows': []},
+  'memory': {'condition': 'FORWARD', 'script': 's', 'levels': []},
+};
+
+void main() {
+  late List<http.Request> requests;
+  late Completer<http.Response> pendingSave;
+
+  setUp(() => requests = []);
+
+  /// A backend whose item saves wait until the test completes [pendingSave].
+  AssessmentController controller() {
+    final session = AuthSession()..signIn('t', const AuthUser(id: 1, email: 'a@b.co', role: 'parent'));
+    final client = ApiClient(
+      baseUrl: 'http://test.local/api/v1',
+      session: session,
+      httpClient: MockClient((request) {
+        requests.add(request);
+        final path = request.url.path;
+        if (path.endsWith('/content')) return Future.value(jsonResponse(_content));
+        if (path.endsWith('/responses') || path.endsWith('/recordings')) {
+          return Future.value(jsonResponse([]));
+        }
+        if (path.contains('/responses/')) return pendingSave.future;
+        if (path.contains('/activities/')) {
+          return Future.value(jsonResponse(
+              {'id': 1, 'assessment_id': 11, 'activity_key': 'phonological', 'status': 'completed'}));
+        }
+        return Future.value(jsonResponse({
+          'id': 11,
+          'child_id': 42,
+          'assessment_type': 'screening',
+          'status': 'in_progress',
+          'age_group': '5-7',
+          'session': 'S01',
+          'created_at': '2026-10-27T10:00:00Z',
+          'activities': [],
+        }, 201));
+      }),
+    );
+    return AssessmentController(
+      child: const ChildRecord(backendId: 42, participantCode: 'P-1', name: 'P-1', grade: 'g', gender: 'x'),
+      api: ChildApiService(client: client),
+    );
+  }
+
+  Map<String, dynamic> savedBody(String mark) => {
+        'id': 1,
+        'assessment_id': 11,
+        'activity_key': 'phonological',
+        'item_id': 'PA_5-7_S01_Q4',
+        'mark': mark,
+      };
+
+  test('an answer shows at once and is confirmed by the backend later', () async {
+    final c = controller();
+    await c.start('5-7');
+    pendingSave = Completer();
+
+    final save = c.saveAnswer('PA_5-7_S01_Q4', mark: ItemMark.correct);
+    expect(c.responseFor('PA_5-7_S01_Q4')?.mark, ItemMark.correct);
+    expect(c.savingAnswers, isTrue);
+    expect(c.busy, isFalse, reason: 'marking other items must not be blocked');
+
+    pendingSave.complete(jsonResponse(savedBody('correct')));
+    await save;
+    expect(c.savingAnswers, isFalse);
+    expect(c.responseFor('PA_5-7_S01_Q4')?.mark, ItemMark.correct);
+  });
+
+  test('a failed save reverts the item and reports the error', () async {
+    final c = controller();
+    await c.start('5-7');
+    pendingSave = Completer();
+
+    final save = c.saveAnswer('PA_5-7_S01_Q4', mark: ItemMark.incorrect);
+    pendingSave.complete(jsonResponse({'detail': 'Server error'}, 500));
+    await expectLater(save, throwsA(isA<ApiException>()));
+    expect(c.responseFor('PA_5-7_S01_Q4'), isNull);
+    expect(c.savingAnswers, isFalse);
+  });
+
+  test('completing a module waits for answers still being saved', () async {
+    final c = controller();
+    await c.start('5-7');
+    pendingSave = Completer();
+
+    unawaited(c.saveAnswer('PA_5-7_S01_Q4', mark: ItemMark.notAttempted));
+    final complete = c.setActivityStatus('phonological', ActivityStatus.completed);
+    await Future<void>.delayed(Duration.zero);
+    expect(requests.where((r) => r.url.path.contains('/activities/')), isEmpty);
+
+    pendingSave.complete(jsonResponse(savedBody('not_attempted')));
+    await complete;
+    final order = requests.map((r) => r.url.path).where((p) => p.contains('/responses/') || p.contains('/activities/'));
+    expect(order, ['/api/v1/assessments/11/responses/PA_5-7_S01_Q4', '/api/v1/assessments/11/activities/phonological']);
+  });
+}

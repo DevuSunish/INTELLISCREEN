@@ -1,0 +1,293 @@
+import 'json_utils.dart';
+
+/// Age groups of the protocol; the assessor chooses one when starting.
+const List<String> assessmentAgeGroups = ['5-7', '8-10', '11-13', '14-15'];
+
+String ageGroupLabel(String ageGroup) => 'Ages ${ageGroup.replaceAll('-', '–')}';
+
+/// A handwriting task (copying or dictation) timed by the app.
+class TimedTask {
+  final String id;
+  final String script;
+  final String text;
+  final String? note;
+
+  const TimedTask({required this.id, required this.script, required this.text, this.note});
+
+  factory TimedTask.fromJson(Map<String, dynamic> json) => TimedTask(
+        id: readString(json, 'id'),
+        script: readString(json, 'script'),
+        text: readString(json, 'text'),
+        note: readOptionalString(json, 'note'),
+      );
+}
+
+class ReadingContent {
+  final String id;
+  final String script;
+  final String title;
+  final String passage;
+
+  const ReadingContent({
+    required this.id,
+    required this.script,
+    required this.title,
+    required this.passage,
+  });
+
+  factory ReadingContent.fromJson(Map<String, dynamic> json) => ReadingContent(
+        id: readString(json, 'id'),
+        script: readString(json, 'script'),
+        title: readString(json, 'title'),
+        passage: readString(json, 'passage'),
+      );
+}
+
+class PhonologicalItem {
+  final String id;
+  final int number;
+  final bool isMultipleChoice;
+  final String question;
+  final List<String> options;
+  final String expected;
+  final String? note;
+
+  const PhonologicalItem({
+    required this.id,
+    required this.number,
+    required this.isMultipleChoice,
+    required this.question,
+    this.options = const [],
+    required this.expected,
+    this.note,
+  });
+
+  factory PhonologicalItem.fromJson(Map<String, dynamic> json) {
+    final options = json['options'];
+    return PhonologicalItem(
+      id: readString(json, 'id'),
+      number: readInt(json, 'number'),
+      isMultipleChoice: readString(json, 'type') == 'multiple_choice',
+      question: readString(json, 'question'),
+      options: options == null
+          ? const []
+          : asJsonList(options).map((option) => readString(asJsonMap(option), 'text')).toList(),
+      expected: readString(json, 'expected'),
+      note: readOptionalString(json, 'note'),
+    );
+  }
+}
+
+class PhonologicalSection {
+  final String title;
+  final List<PhonologicalItem> items;
+
+  const PhonologicalSection({required this.title, required this.items});
+
+  factory PhonologicalSection.fromJson(Map<String, dynamic> json) => PhonologicalSection(
+        title: readString(json, 'title'),
+        items: asJsonList(json['items'])
+            .map((item) => PhonologicalItem.fromJson(asJsonMap(item)))
+            .toList(),
+      );
+}
+
+/// One RAN grid cell; pictures and colours have a [symbol] shown to the child.
+class RanCell {
+  final String label;
+  final String? symbol;
+
+  const RanCell({required this.label, this.symbol});
+
+  String get display => symbol ?? label;
+
+  factory RanCell.fromJson(Map<String, dynamic> json) => RanCell(
+        label: readString(json, 'label'),
+        symbol: readOptionalString(json, 'symbol'),
+      );
+}
+
+class RanContent {
+  final String id;
+  final String script;
+  final String goScript;
+  final List<List<RanCell>> rows;
+
+  const RanContent({
+    required this.id,
+    required this.script,
+    required this.goScript,
+    required this.rows,
+  });
+
+  factory RanContent.fromJson(Map<String, dynamic> json) => RanContent(
+        id: readString(json, 'id'),
+        script: readString(json, 'script'),
+        goScript: readString(json, 'go_script'),
+        rows: asJsonList(json['rows'])
+            .map((row) => asJsonList(row).map((cell) => RanCell.fromJson(asJsonMap(cell))).toList())
+            .toList(),
+      );
+}
+
+class MemoryLevel {
+  final String label;
+  final List<List<int>> trials;
+
+  const MemoryLevel({required this.label, required this.trials});
+
+  factory MemoryLevel.fromJson(Map<String, dynamic> json) => MemoryLevel(
+        label: readString(json, 'label'),
+        trials: asJsonList(json['trials'])
+            .map((trial) => asJsonList(trial).map((digit) => digit as int).toList())
+            .toList(),
+      );
+}
+
+class MemoryContent {
+  final String condition;
+  final String script;
+  final List<MemoryLevel> levels;
+
+  const MemoryContent({required this.condition, required this.script, required this.levels});
+
+  factory MemoryContent.fromJson(Map<String, dynamic> json) => MemoryContent(
+        condition: readString(json, 'condition'),
+        script: readString(json, 'script'),
+        levels: asJsonList(json['levels'])
+            .map((level) => MemoryLevel.fromJson(asJsonMap(level)))
+            .toList(),
+      );
+}
+
+/// Questions and stimuli of one assessment, as served by the backend.
+class AssessmentContent {
+  final String ageGroup;
+  final String session;
+  final String handwritingIntro;
+  final TimedTask copy;
+  final TimedTask dictation;
+  final ReadingContent reading;
+  final List<PhonologicalSection> phonological;
+  final RanContent ran;
+  final MemoryContent memory;
+
+  const AssessmentContent({
+    required this.ageGroup,
+    required this.session,
+    required this.handwritingIntro,
+    required this.copy,
+    required this.dictation,
+    required this.reading,
+    required this.phonological,
+    required this.ran,
+    required this.memory,
+  });
+
+  List<PhonologicalItem> get phonologicalItems =>
+      [for (final section in phonological) ...section.items];
+
+  factory AssessmentContent.fromJson(Map<String, dynamic> json) {
+    final handwriting = asJsonMap(json['handwriting']);
+    return AssessmentContent(
+      ageGroup: readString(json, 'age_group'),
+      session: readString(json, 'session'),
+      handwritingIntro: readString(handwriting, 'intro_script'),
+      copy: TimedTask.fromJson(asJsonMap(handwriting['copy'])),
+      dictation: TimedTask.fromJson(asJsonMap(handwriting['dictation'])),
+      reading: ReadingContent.fromJson(asJsonMap(json['reading'])),
+      phonological: asJsonList(asJsonMap(json['phonological'])['sections'])
+          .map((section) => PhonologicalSection.fromJson(asJsonMap(section)))
+          .toList(),
+      ran: RanContent.fromJson(asJsonMap(json['ran'])),
+      memory: MemoryContent.fromJson(asJsonMap(json['memory'])),
+    );
+  }
+}
+
+/// Assessor marking of a phonological item.
+enum ItemMark { correct, incorrect, notAttempted }
+
+extension ItemMarkApi on ItemMark {
+  String get apiValue {
+    switch (this) {
+      case ItemMark.correct:
+        return 'correct';
+      case ItemMark.incorrect:
+        return 'incorrect';
+      case ItemMark.notAttempted:
+        return 'not_attempted';
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case ItemMark.correct:
+        return 'Correct';
+      case ItemMark.incorrect:
+        return 'Incorrect';
+      case ItemMark.notAttempted:
+        return 'Not attempted';
+    }
+  }
+
+  static ItemMark? fromApi(String? value) {
+    for (final mark in ItemMark.values) {
+      if (mark.apiValue == value) return mark;
+    }
+    if (value == null) return null;
+    throw FormatException('Unknown mark "$value"');
+  }
+}
+
+/// What was saved for one item: a mark (and chosen option), or a duration.
+class SavedResponse {
+  final String itemId;
+  final String activityKey;
+  final String? response;
+  final ItemMark? mark;
+  final String? remarks;
+  final int? durationMs;
+
+  const SavedResponse({
+    required this.itemId,
+    required this.activityKey,
+    this.response,
+    this.mark,
+    this.remarks,
+    this.durationMs,
+  });
+
+  factory SavedResponse.fromJson(Map<String, dynamic> json) => SavedResponse(
+        itemId: readString(json, 'item_id'),
+        activityKey: readString(json, 'activity_key'),
+        response: readOptionalString(json, 'response'),
+        mark: ItemMarkApi.fromApi(readOptionalString(json, 'mark')),
+        remarks: readOptionalString(json, 'remarks'),
+        durationMs: readOptionalInt(json, 'duration_ms'),
+      );
+}
+
+/// Metadata of a saved WAV recording; the file stays on the backend machine.
+class SavedRecording {
+  final String activityKey;
+  final int sizeBytes;
+  final int? durationMs;
+
+  const SavedRecording({required this.activityKey, required this.sizeBytes, this.durationMs});
+
+  factory SavedRecording.fromJson(Map<String, dynamic> json) => SavedRecording(
+        activityKey: readString(json, 'activity_key'),
+        sizeBytes: readInt(json, 'size_bytes'),
+        durationMs: readOptionalInt(json, 'duration_ms'),
+      );
+}
+
+String formatDuration(int milliseconds) {
+  final seconds = milliseconds / 1000;
+  final minutes = seconds ~/ 60;
+  final rest = seconds - minutes * 60;
+  return minutes > 0
+      ? '${minutes}m ${rest.toStringAsFixed(1)}s'
+      : '${rest.toStringAsFixed(1)}s';
+}

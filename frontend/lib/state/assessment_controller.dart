@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/child_record.dart';
@@ -18,12 +20,18 @@ class AssessmentController extends ChangeNotifier {
   List<AssessmentActivity> get activities => ScreeningActivities.all;
 
   AssessmentSummary? _assessment;
+  AssessmentContent? _content;
+  Map<String, SavedResponse> _responses = const {};
+  Map<String, SavedRecording> _recordings = const {};
   bool _loading = false;
   bool _busy = false;
   String? _loadError;
 
   /// The in-progress (or just finished) assessment, if any.
   AssessmentSummary? get assessment => _assessment;
+
+  /// Questions of the active assessment's age group.
+  AssessmentContent? get content => _content;
   bool get loading => _loading;
   bool get busy => _busy;
   String? get loadError => _loadError;
@@ -33,9 +41,19 @@ class AssessmentController extends ChangeNotifier {
   ActivityStatus statusOf(String activityKey) =>
       _assessment?.statusOf(activityKey) ?? ActivityStatus.notStarted;
 
+  /// A module's data can be recorded while the assessment runs and it is not skipped.
+  bool canRecord(String activityKey) =>
+      hasActiveAssessment && !_busy && statusOf(activityKey) != ActivityStatus.skipped;
+
+  SavedResponse? responseFor(String itemId) => _responses[itemId];
+  SavedRecording? recordingFor(String activityKey) => _recordings[activityKey];
+
   int get completedCount => _assessment?.completedActivityCount ?? 0;
 
-  bool get allActivitiesCompleted => completedCount == activities.length;
+  /// Modules completed or skipped.
+  int get finishedCount => _assessment?.finishedActivityCount ?? 0;
+
+  bool get allActivitiesFinished => finishedCount == activities.length;
 
   String get statusLabel => _assessment?.status.label ?? 'Not Started';
 
@@ -46,6 +64,7 @@ class AssessmentController extends ChangeNotifier {
     notifyListeners();
     try {
       _assessment = await _api.findActiveAssessment(child.backendId);
+      await _loadAssessmentData();
     } on ApiException catch (error) {
       _loadError = error.message;
     } finally {
@@ -54,15 +73,119 @@ class AssessmentController extends ChangeNotifier {
     }
   }
 
-  Future<void> start() => _run(() async {
-        _assessment = await _api.startAssessment(child.backendId);
+  Future<void> start(String ageGroup) => _run(() async {
+        _assessment = await _api.startAssessment(child.backendId, ageGroup);
+        await _loadAssessmentData();
       });
 
-  Future<void> setActivityStatus(String activityKey, ActivityStatus status) => _run(() async {
-        final current = _assessment;
-        if (current == null || current.status != AssessmentStatus.inProgress) {
-          throw const ApiException('Start the assessment before recording activity progress.');
+  Future<void> _loadAssessmentData() async {
+    final current = _assessment;
+    if (current == null || current.ageGroup == null) {
+      _content = null;
+      _responses = const {};
+      _confirmed = const {};
+      _recordings = const {};
+      return;
+    }
+    final results = await Future.wait([
+      _api.getContent(current.id),
+      _api.getResponses(current.id),
+      _api.getRecordings(current.id),
+    ]);
+    _content = results[0] as AssessmentContent;
+    _responses = {
+      for (final response in results[1] as List<SavedResponse>) response.itemId: response,
+    };
+    _confirmed = _responses;
+    _recordings = {
+      for (final recording in results[2] as List<SavedRecording>) recording.activityKey: recording,
+    };
+  }
+
+  // Answers (marks, chosen options, remarks) are shown at once and saved in the
+  // background so the assessor never waits for the network. Different items are
+  // saved in parallel; changes to the same item are sent in order.
+  // [_confirmed] holds what the backend has accepted.
+  Map<String, SavedResponse> _confirmed = const {};
+  final Map<String, Future<void>> _answerQueues = {};
+  final Map<String, int> _answerVersion = {};
+  int _pendingAnswers = 0;
+
+  /// True while answers are still being sent to the backend.
+  bool get savingAnswers => _pendingAnswers > 0;
+
+  /// Shows a phonological answer immediately and saves it in the background.
+  ///
+  /// The returned future completes when it is saved; on failure the item goes
+  /// back to its last saved value and the [ApiException] is rethrown.
+  Future<void> saveAnswer(
+    String itemId, {
+    String? response,
+    ItemMark? mark,
+    String? remarks,
+  }) {
+    final current = _requireActive();
+    final trimmed = remarks?.trim();
+    final previous = _responses[itemId];
+    _responses = {
+      ..._responses,
+      itemId: SavedResponse(
+        itemId: itemId,
+        activityKey: 'phonological',
+        response: response,
+        // A multiple-choice mark is set by the backend once the answer is saved.
+        mark: response == null
+            ? mark
+            : (previous?.response == response ? previous?.mark : null),
+        remarks: trimmed == null || trimmed.isEmpty ? null : trimmed,
+      ),
+    };
+    _markStarted('phonological');
+    final version = (_answerVersion[itemId] ?? 0) + 1;
+    _answerVersion[itemId] = version;
+    _pendingAnswers++;
+    notifyListeners();
+
+    final previousSave = _answerQueues[itemId] ?? Future<void>.value();
+    final save = previousSave.then((_) async {
+      try {
+        final saved = await _api.saveResponse(
+          assessmentId: current.id,
+          itemId: itemId,
+          response: response,
+          mark: mark,
+          remarks: remarks,
+        );
+        _confirmed = {..._confirmed, itemId: saved};
+        if (_answerVersion[itemId] == version) {
+          _responses = {..._responses, itemId: saved};
         }
+      } on ApiException {
+        // Only the newest change of an item decides what is shown.
+        if (_answerVersion[itemId] == version) {
+          final confirmed = _confirmed[itemId];
+          _responses = confirmed == null
+              ? (Map.of(_responses)..remove(itemId))
+              : {..._responses, itemId: confirmed};
+        }
+        rethrow;
+      } finally {
+        _pendingAnswers--;
+        notifyListeners();
+      }
+    });
+    _answerQueues[itemId] = save.catchError((_) {});
+    return save;
+  }
+
+  /// Completes when every answer sent so far has been saved or has failed.
+  Future<void> _answersSettled() => Future.wait(_answerQueues.values.toList());
+
+  Future<void> setActivityStatus(String activityKey, ActivityStatus status) => _run(() async {
+        // Answers still being saved must reach the backend first, so that
+        // completing a module is checked against everything that was marked.
+        await _answersSettled();
+        final current = _requireActive();
         final saved = await _api.setActivityStatus(
           assessmentId: current.id,
           activityKey: activityKey,
@@ -71,11 +194,67 @@ class AssessmentController extends ChangeNotifier {
         _assessment = current.copyWithActivity(activityKey, saved);
       });
 
+  Future<void> saveResponse(
+    String itemId, {
+    String? response,
+    ItemMark? mark,
+    String? remarks,
+    int? durationMs,
+  }) =>
+      _run(() async {
+        final current = _requireActive();
+        final saved = await _api.saveResponse(
+          assessmentId: current.id,
+          itemId: itemId,
+          response: response,
+          mark: mark,
+          remarks: remarks,
+          durationMs: durationMs,
+        );
+        _responses = {..._responses, itemId: saved};
+        _confirmed = {..._confirmed, itemId: saved};
+        _markStarted(saved.activityKey);
+      });
+
+  /// Uploads a finished WAV file and removes the local temporary copy.
+  Future<void> uploadRecording(String activityKey, String filePath) => _run(() async {
+        final current = _requireActive();
+        final saved = await _api.uploadRecording(
+          assessmentId: current.id,
+          activityKey: activityKey,
+          filePath: filePath,
+        );
+        _recordings = {..._recordings, activityKey: saved};
+        _markStarted(activityKey);
+        try {
+          await File(filePath).parent.delete(recursive: true);
+        } on FileSystemException {
+          // Only a temporary copy; the backend has the recording.
+        }
+      });
+
+  /// Mirrors the backend, which moves a module to in progress when data is saved.
+  void _markStarted(String activityKey) {
+    final current = _assessment!;
+    if (current.statusOf(activityKey) == ActivityStatus.notStarted) {
+      _assessment = current.copyWithActivity(activityKey, ActivityStatus.inProgress);
+    }
+  }
+
+  AssessmentSummary _requireActive() {
+    final current = _assessment;
+    if (current == null || current.status != AssessmentStatus.inProgress) {
+      throw const ApiException('Start the assessment before recording activity progress.');
+    }
+    return current;
+  }
+
   Future<void> complete() => _setAssessmentStatus(AssessmentStatus.completed);
 
   Future<void> cancel() => _setAssessmentStatus(AssessmentStatus.cancelled);
 
   Future<void> _setAssessmentStatus(AssessmentStatus status) => _run(() async {
+        await _answersSettled();
         final current = _assessment;
         if (current == null) {
           throw const ApiException('There is no assessment in progress.');

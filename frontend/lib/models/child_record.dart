@@ -5,6 +5,7 @@ import '../services/child_api_service.dart';
 import 'progress.dart';
 
 export 'assessment_activity.dart';
+export 'assessment_content.dart';
 export 'progress.dart';
 
 /// Presentation-only details for the four demonstration profiles.
@@ -95,8 +96,8 @@ class ChildRecord {
       name: presentation?.name ?? child.participantCode,
       age: child.ageYears,
       dateOfBirth: presentation?.dateOfBirth,
-      grade: presentation?.grade ?? 'Grade not recorded',
-      gender: presentation?.gender ?? 'Not recorded',
+      grade: presentation?.grade ?? child.grade ?? 'Grade not recorded',
+      gender: presentation?.gender ?? child.gender ?? 'Not recorded',
       notes: presentation?.notes,
       registeredDate: child.createdAt,
       isDemoRecord: child.isDemo,

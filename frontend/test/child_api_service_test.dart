@@ -62,12 +62,27 @@ void main() {
       });
     });
 
-    test('register sends the role', () async {
+    test('register sends name, role and optional phone', () async {
       final service = AuthApiService(client: clientWith((_) async => jsonResponse(authBody(), 201)));
-      await service.register(email: 'a@example.com', password: 'safePassword123', role: 'teacher');
+      await service.register(
+        fullName: 'Asha Menon',
+        email: 'a@example.com',
+        password: 'safePassword123',
+        role: 'assessor',
+        phone: '+91 98765 43210',
+      );
       expect(requests.single.url.path, '/api/v1/auth/register');
-      expect(jsonDecode(requests.single.body)['role'], 'teacher');
+      expect(jsonDecode(requests.single.body), {
+        'full_name': 'Asha Menon',
+        'email': 'a@example.com',
+        'password': 'safePassword123',
+        'role': 'assessor',
+        'phone': '+91 98765 43210',
+      });
       expect(session.isAuthenticated, isTrue);
+
+      await service.register(fullName: 'B', email: 'b@example.com', password: 'safePassword123', role: 'parent');
+      expect((jsonDecode(requests.last.body) as Map).containsKey('phone'), isFalse);
     });
 
     test('failed login reports the backend message and stores no token', () async {
@@ -91,7 +106,7 @@ void main() {
             }, 422)),
       );
       await expectLater(
-        service.register(email: 'x@y.z', password: 'safePassword123', role: 'parent'),
+        service.register(fullName: 'X', email: 'x@y.z', password: 'safePassword123', role: 'parent'),
         throwsA(isA<ApiException>()
             .having((e) => e.message, 'message', 'A valid email address is required')),
       );
@@ -194,10 +209,13 @@ void main() {
         }),
       );
 
-      final started = await api.startAssessment(42);
+      final started = await api.startAssessment(42, '8-10');
       expect(started.id, 11);
       expect(started.status, AssessmentStatus.inProgress);
-      expect(jsonDecode(requests.last.body), {'child_id': 42, 'assessment_type': 'screening'});
+      expect(
+        jsonDecode(requests.last.body),
+        {'child_id': 42, 'assessment_type': 'screening', 'age_group': '8-10'},
+      );
 
       final saved = await api.setActivityStatus(
         assessmentId: 11,
@@ -216,6 +234,104 @@ void main() {
       expect(completed.status, AssessmentStatus.completed);
       expect(requests.last.method, 'PATCH');
       expect(jsonDecode(requests.last.body), {'status': 'completed'});
+    });
+
+    test('saves item responses with only the provided fields', () async {
+      final api = ChildApiService(
+        client: clientWith((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          return jsonResponse({
+            'id': 1,
+            'assessment_id': 11,
+            'activity_key': 'phonological',
+            'item_id': 'PA_5-7_S01_Q1',
+            'response': body['response'],
+            'mark': 'correct',
+            'remarks': body['remarks'],
+            'duration_ms': null,
+          });
+        }),
+      );
+
+      final saved = await api.saveResponse(
+        assessmentId: 11,
+        itemId: 'PA_5-7_S01_Q1',
+        response: 'Hat',
+        remarks: 'quick',
+      );
+      expect(requests.last.method, 'PUT');
+      expect(requests.last.url.path, '/api/v1/assessments/11/responses/PA_5-7_S01_Q1');
+      expect(jsonDecode(requests.last.body), {'response': 'Hat', 'remarks': 'quick'});
+      expect(saved.mark, ItemMark.correct);
+
+      await api.saveResponse(assessmentId: 11, itemId: 'PA_5-7_S01_Q4', mark: ItemMark.notAttempted);
+      expect(jsonDecode(requests.last.body), {'mark': 'not_attempted'});
+    });
+
+    test('parses assessment content', () async {
+      final api = ChildApiService(
+        client: clientWith((_) async => jsonResponse({
+              'age_group': '5-7',
+              'session': 'S01',
+              'handwriting': {
+                'intro_script': 'intro',
+                'copy': {'id': 'HW_5-7_S01_COPY', 'script': 's', 'text': 'The little bird sat on a tree.'},
+                'dictation': {'id': 'HW_5-7_S01_DICT', 'script': 's', 'note': 'n', 'text': 'd'},
+              },
+              'reading': {'id': 'R_5-7_S01', 'script': 's', 'title': 'The Little Cat', 'passage': 'p'},
+              'phonological': {
+                'sections': [
+                  {
+                    'title': 'Rhyme Recognition',
+                    'items': [
+                      {
+                        'id': 'PA_5-7_S01_Q1',
+                        'number': 1,
+                        'type': 'multiple_choice',
+                        'question': 'Which word rhymes with cat?',
+                        'options': [
+                          {'key': 'A', 'text': 'Sun'},
+                          {'key': 'B', 'text': 'Hat'},
+                        ],
+                        'expected': 'Hat',
+                      },
+                      {'id': 'PA_5-7_S01_Q4', 'number': 4, 'type': 'open', 'question': 'q', 'expected': '/s/'},
+                    ],
+                  },
+                ],
+              },
+              'ran': {
+                'id': 'RAN_5-7_S01_OBJECTS_5x3_V2',
+                'script': 's',
+                'go_script': 'Ready? Go.',
+                'rows': [
+                  [
+                    {'label': 'ball', 'symbol': '⚽'},
+                    {'label': '4'},
+                  ],
+                ],
+              },
+              'memory': {
+                'condition': 'FORWARD',
+                'script': 's',
+                'levels': [
+                  {
+                    'label': 'Level 1 (2 digits)',
+                    'trials': [
+                      [4, 7],
+                    ],
+                  },
+                ],
+              },
+            })),
+      );
+
+      final content = await api.getContent(11);
+      expect(content.copy.text, 'The little bird sat on a tree.');
+      expect(content.phonologicalItems.map((item) => item.isMultipleChoice), [true, false]);
+      expect(content.phonologicalItems.first.options, ['Sun', 'Hat']);
+      expect(content.ran.rows.single.map((cell) => cell.display), ['⚽', '4']);
+      expect(content.memory.levels.single.trials.single, [4, 7]);
     });
 
     test('finds the in-progress assessment for a child', () async {

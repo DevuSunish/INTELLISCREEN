@@ -11,6 +11,8 @@ class ChildProfile(Base):
     id = Column(Integer, primary_key=True, index=True)
     participant_code = Column(String(50), unique=True, index=True, nullable=False)
     age_years = Column(Integer, nullable=True)
+    gender = Column(String(30), nullable=True)
+    grade = Column(String(30), nullable=True)
 
     # NULL for shared demo profiles; set for profiles created by a specific account.
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)

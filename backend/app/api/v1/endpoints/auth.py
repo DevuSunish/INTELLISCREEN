@@ -36,6 +36,8 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         email=data.email,
         password_hash=hash_password(data.password),
         role=data.role,
+        full_name=data.full_name,
+        phone=data.phone,
     )
     db.add(user)
     try:

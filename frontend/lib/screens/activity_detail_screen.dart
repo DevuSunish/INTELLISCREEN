@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
+import 'assessment_modules.dart';
 
-/// Screen displaying details and protocol breakdown for a specific screening activity.
-/// Explains planned tasks without fabricating AI processing or clinical diagnoses.
-/// Status changes are saved to the backend for the active assessment.
+/// One Session 1 module: the protocol content for the chosen age group and the
+/// controls to record it. Everything is saved to the backend as it happens.
+/// No scores, results or diagnoses are produced.
 class ActivityDetailScreen extends StatelessWidget {
   final AssessmentController controller;
   final AssessmentActivity activity;
@@ -18,7 +19,7 @@ class ActivityDetailScreen extends StatelessWidget {
 
   ChildRecord get child => controller.child;
 
-  /// Saves the new status of this activity, then confirms it.
+  /// Saves the new status of this module, then confirms it.
   Future<void> _setStatus(BuildContext context, ActivityStatus newStatus) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -28,7 +29,7 @@ class ActivityDetailScreen extends StatelessWidget {
         SnackBar(
           backgroundColor: const Color(0xFFB91C1C),
           behavior: SnackBarBehavior.floating,
-          content: Text('Could not save activity status: $error'),
+          content: Text('Could not save module status: $error'),
         ),
       );
       return;
@@ -54,6 +55,32 @@ class ActivityDetailScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmSkip(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Skip ${activity.title}?'),
+        content: const Text(
+          'The module is saved as skipped. Data already recorded for it is kept. '
+          'You can resume it while the assessment is in progress.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep Module'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Skip Module'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await _setStatus(context, ActivityStatus.skipped);
+    }
   }
 
   @override
@@ -83,13 +110,13 @@ class ActivityDetailScreen extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 580),
+              constraints: const BoxConstraints(maxWidth: 760),
               child: ListenableBuilder(
                 listenable: controller,
                 builder: (context, _) {
-                  final currentActivity = activity;
                   final status = controller.statusOf(activity.id);
                   final bool canEdit = controller.hasActiveAssessment && !controller.busy;
+                  final content = controller.content;
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,7 +158,12 @@ class ActivityDetailScreen extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '${child.grade} • ${child.ageLabel}',
+                                    [
+                                      child.grade,
+                                      child.ageLabel,
+                                      if (content != null)
+                                        'Session 1 • ${ageGroupLabel(content.ageGroup)}',
+                                    ].join(' • '),
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: Color(0xFF64748B),
@@ -140,7 +172,7 @@ class ActivityDetailScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            // Current Activity Status Badge
+                            // Current Module Status Badge
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
@@ -172,262 +204,101 @@ class ActivityDetailScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
 
-                      // Placeholder Notice Banner
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                      if (content == null)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Text(
+                            '${activity.shortDescription}\n\n'
+                            'Start the assessment and choose an age group on the previous '
+                            'screen to see this module\'s questions.',
+                            style: const TextStyle(fontSize: 12, height: 1.45, color: Color(0xFF475569)),
+                          ),
+                        )
+                      else if (status == ActivityStatus.skipped)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFFDE68A)),
+                          ),
+                          child: const Text(
+                            'This module was skipped. Resume it below to record data.',
+                            style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                          ),
+                        )
+                      else
+                        ModuleContent(
+                          controller: controller,
+                          activityKey: activity.id,
+                          content: content,
                         ),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.construction_rounded, size: 18, color: Color(0xFF166534)),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Activity Workflow in Development • Demo Preview',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF166534),
-                                    ),
-                                  ),
-                                  SizedBox(height: 2),
-                                  Text(
-                                    'This is a structured protocol preview. AI processing, speech models, and automatic scoring are NOT active in this version. No diagnoses are made.',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      height: 1.35,
-                                      color: Color(0xFF166534),
-                                    ),
-                                  ),
-                                ],
+                      const SizedBox(height: 22),
+
+                      // Module status controls
+                      if (controller.hasActiveAssessment && content != null) ...[
+                        if (status == ActivityStatus.skipped)
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF0284C7),
+                              side: const BorderSide(color: Color(0xFFBAE6FD)),
+                              backgroundColor: const Color(0xFFF0F9FF),
+                              minimumSize: const Size.fromHeight(46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Activity Protocol Card
-                      Card(
-                        elevation: 1,
-                        shadowColor: const Color(0x0A000000),
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          side: const BorderSide(color: Color(0xFFE2E8F0)),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(22),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            onPressed: canEdit
+                                ? () => _setStatus(context, ActivityStatus.inProgress)
+                                : null,
+                            icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                            label: const Text('Resume Module'),
+                          )
+                        else
+                          Row(
                             children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: currentActivity.accentColor.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Icon(
-                                      currentActivity.icon,
-                                      color: currentActivity.accentColor,
-                                      size: 24,
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFB45309),
+                                    side: const BorderSide(color: Color(0xFFFDE68A)),
+                                    minimumSize: const Size.fromHeight(46),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          currentActivity.title,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w800,
-                                            color: Color(0xFF0F172A),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          currentActivity.shortDescription,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF64748B),
-                                          ),
-                                        ),
-                                      ],
+                                  onPressed: canEdit ? () => _confirmSkip(context) : null,
+                                  icon: const Icon(Icons.skip_next_rounded, size: 16),
+                                  label: const Text('Skip Module'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF0D9488),
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size.fromHeight(46),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                ],
-                              ),
-                              const Divider(height: 28, color: Color(0xFFF1F5F9)),
-
-                              // Objective
-                              const Text(
-                                'Clinical & Educational Objective',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                currentActivity.objective,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.45,
-                                  color: Color(0xFF475569),
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-
-                              // Protocol steps
-                              const Text(
-                                'Planned Protocol Tasks',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              ...currentActivity.protocolSteps.map(
-                                (step) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Icon(
-                                        Icons.check_circle_outline_rounded,
-                                        size: 16,
-                                        color: Color(0xFF0D9488),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          step,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            height: 1.4,
-                                            color: Color(0xFF334155),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-
-                              // Guidance
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF8FAFC),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Observer Guidance (Parent / Teacher):',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF475569),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      currentActivity.observationalGuidance,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        height: 1.4,
-                                        color: Color(0xFF334155),
-                                      ),
-                                    ),
-                                  ],
+                                  onPressed: canEdit && status != ActivityStatus.completed
+                                      ? () => _setStatus(context, ActivityStatus.completed)
+                                      : null,
+                                  icon: const Icon(Icons.check_rounded, size: 16),
+                                  label: const Text('Mark Module Completed'),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-
-                      // Status control buttons for interactive testing
-                      const Text(
-                        'Update Activity Status',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      if (!controller.hasActiveAssessment) ...[
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Start the assessment on the previous screen to record progress for this activity.',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                        ),
+                        const SizedBox(height: 12),
                       ],
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF0284C7),
-                                side: const BorderSide(color: Color(0xFFBAE6FD)),
-                                backgroundColor: const Color(0xFFF0F9FF),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              onPressed: canEdit ? () => _setStatus(context, ActivityStatus.inProgress) : null,
-                              icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                              label: const Text('Mark In Progress'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF0D9488),
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              onPressed: canEdit ? () => _setStatus(context, ActivityStatus.completed) : null,
-                              icon: const Icon(Icons.check_rounded, size: 16),
-                              label: const Text('Mark Completed'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: TextButton(
-                          onPressed: canEdit ? () => _setStatus(context, ActivityStatus.notStarted) : null,
-                          child: const Text(
-                            'Reset to Not Started',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
 
                       // Return to Activities Button
                       FilledButton.tonalIcon(
@@ -448,7 +319,7 @@ class ActivityDetailScreen extends StatelessWidget {
                       // Footnote
                       const Center(
                         child: Text(
-                          'INTELLISCREEN is an academic screening tool, not a diagnostic medical application.',
+                          'INTELLISCREEN records raw assessment data only. It does not compute scores or make diagnoses.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 11,

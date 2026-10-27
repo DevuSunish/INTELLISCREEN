@@ -10,15 +10,23 @@ from app.db.seed_demo_profiles import seed_demo_profiles
 # Columns added after the first release. create_all() never alters existing
 # tables, so databases created earlier get these through ALTER TABLE.
 _ADDED_COLUMNS = {
+    "users": {
+        "full_name": "VARCHAR(100)",
+        "phone": "VARCHAR(30)",
+    },
     "child_profiles": {
         "owner_id": "INTEGER REFERENCES users(id)",
+        "gender": "VARCHAR(30)",
+        "grade": "VARCHAR(30)",
     },
     "assessments": {
         "user_id": "INTEGER REFERENCES users(id)",
-        "updated_at": "DATETIME",
-        "completed_at": "DATETIME",
+        "updated_at": "TIMESTAMP WITH TIME ZONE",
+        "completed_at": "TIMESTAMP WITH TIME ZONE",
         "inference_status": "VARCHAR(20)",
         "inference_error": "VARCHAR(500)",
+        "age_group": "VARCHAR(10)",
+        "session": "VARCHAR(10)",
     },
 }
 

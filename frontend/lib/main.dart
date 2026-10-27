@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'models/child_record.dart';
+import 'models/user_role.dart';
 import 'screens/children_screen.dart';
+import 'screens/create_account_screen.dart';
 import 'services/api_client.dart';
 import 'services/auth_api_service.dart';
 
@@ -105,12 +107,6 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
-/// Available user roles for the INTELLISCREEN platform.
-enum UserRole {
-  parent,
-  teacher,
-}
-
 /// Main welcome and login screen for INTELLISCREEN.
 /// Designed to be responsive across web (Chrome) and mobile devices.
 class WelcomeLoginScreen extends StatefulWidget {
@@ -128,8 +124,6 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // State variables for role selection and password visibility.
-  UserRole _selectedRole = UserRole.parent;
   bool _isPasswordVisible = false;
   bool _isAuthenticating = false;
   final AuthApiService _authService = AuthApiService();
@@ -149,14 +143,13 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
         ),
       );
 
-  /// Creates an account on the backend, which also signs the user in.
-  Future<void> _registerAccount() => _authenticate(
-        () => _authService.register(
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-          role: _selectedRole == UserRole.teacher ? 'teacher' : 'parent',
-        ),
-      );
+  /// Opens the Create Account page; a new account is signed in straight away.
+  Future<void> _openCreateAccount() async {
+    final user = await Navigator.of(context).push<AuthUser>(
+      MaterialPageRoute(builder: (context) => const CreateAccountScreen()),
+    );
+    if (user != null && mounted) await _openDashboard(user);
+  }
 
   Future<void> _authenticate(Future<AuthUser> Function() request) async {
     if (_isAuthenticating) return;
@@ -178,12 +171,17 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
     }
 
     if (!mounted) return;
+    await _openDashboard(user);
+  }
+
+  Future<void> _openDashboard(AuthUser user) async {
     _passwordController.clear();
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => DashboardScreen(
-          role: user.role == 'teacher' ? UserRole.teacher : UserRole.parent,
+          role: UserRole.fromApi(user.role),
           email: user.email,
+          fullName: user.fullName,
         ),
       ),
     );
@@ -220,7 +218,7 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
               ),
               SizedBox(height: 8),
               Text(
-                '• New here? Choose Parent or Teacher, enter your email and a password of at least 8 characters, then tap "Create an account".\n'
+                '• New here? Tap "Create an account", fill in your name, role (Parent, Teacher or Assessor), email, optional phone and a password of at least 8 characters.\n'
                 '• Returning? Enter the email and password you registered with and tap "Sign In".\n'
                 '• Your role comes from your account.\n'
                 '• The INTELLISCREEN backend must be running for sign-in to work.',
@@ -353,66 +351,6 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                           ),
                           const SizedBox(height: 28),
 
-                          // Role Selector Label
-                          const Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'Select your role',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Parent / Teacher Role Toggle
-                          SegmentedButton<UserRole>(
-                            segments: const [
-                              ButtonSegment<UserRole>(
-                                value: UserRole.parent,
-                                label: Text('Parent'),
-                                icon: Icon(Icons.family_restroom_rounded, size: 18),
-                              ),
-                              ButtonSegment<UserRole>(
-                                value: UserRole.teacher,
-                                label: Text('Teacher'),
-                                icon: Icon(Icons.school_rounded, size: 18),
-                              ),
-                            ],
-                            selected: {_selectedRole},
-                            onSelectionChanged: (Set<UserRole> newSelection) {
-                              setState(() {
-                                _selectedRole = newSelection.first;
-                              });
-                            },
-                            style: ButtonStyle(
-                              visualDensity: VisualDensity.comfortable,
-                              shape: WidgetStateProperty.all(
-                                RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Role Context Helper Text
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              _selectedRole == UserRole.parent
-                                  ? 'View early signs, home screenings & child milestones.'
-                                  : 'Access classroom screening tools & student growth metrics.',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
                           // Email Input Field
                           TextFormField(
                             controller: _emailController,
@@ -420,9 +358,7 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                             autocorrect: false,
                             decoration: InputDecoration(
                               labelText: 'Email Address',
-                              hintText: _selectedRole == UserRole.parent
-                                  ? 'parent@example.com'
-                                  : 'educator@school.org',
+                              hintText: 'name@example.com',
                               prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
                             ),
                             validator: (value) {
@@ -465,9 +401,6 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                               if (value == null || value.trim().isEmpty) {
                                 return 'Please enter your password';
                               }
-                              if (value.length < 8) {
-                                return 'Password must be at least 8 characters';
-                              }
                               return null;
                             },
                           ),
@@ -479,9 +412,7 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  'Sign In as ${_selectedRole == UserRole.parent ? 'Parent' : 'Teacher'}',
-                                ),
+                                const Text('Sign In'),
                                 const SizedBox(width: 8),
                                 const Icon(Icons.arrow_forward_rounded, size: 18),
                               ],
@@ -489,10 +420,13 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                           ),
                           const SizedBox(height: 12),
 
-                          TextButton(
-                            onPressed: _isAuthenticating ? null : _registerAccount,
-                            child: const Text('Create an account'),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                            onPressed: _isAuthenticating ? null : _openCreateAccount,
+                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                            label: const Text('New here? Create an account'),
                           ),
+                          const SizedBox(height: 4),
 
                           // Help Signing In Link
                           TextButton(
@@ -550,11 +484,13 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
 class DashboardScreen extends StatefulWidget {
   final UserRole role;
   final String email;
+  final String? fullName;
 
   const DashboardScreen({
     super.key,
     required this.role,
     required this.email,
+    this.fullName,
   });
 
   @override
@@ -580,8 +516,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     const Color primaryTeal = Color(0xFF0D9488);
-    final String roleTitle = role == UserRole.parent ? 'Parent / Caregiver' : 'Teacher / Educator';
-    final String greetingName = role == UserRole.parent ? 'Parent' : 'Educator';
+    final String roleTitle = role.title;
+    final String greetingName = widget.fullName ?? role.label;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -651,9 +587,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final bool loaded = childrenStore.state == LoadState.ready;
               final String totalChildrenValue = !loaded
                   ? '—'
-                  : role == UserRole.parent
-                      ? '${childrenStore.count} Children'
-                      : '${childrenStore.count} Students';
+                  : role == UserRole.teacher
+                      ? '${childrenStore.count} Students'
+                      : '${childrenStore.count} Children';
               final String assessmentsDoneValue =
                   loaded ? '${childrenStore.completedAssessmentCount} Completed' : '—';
               final String inProgressValue =
@@ -890,9 +826,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // 1. Child Profiles Card
                   _SectionNavCard(
                     title: 'Child Profiles',
-                    description: role == UserRole.parent
-                        ? 'Manage your child’s profile, grade level, and observational notes.'
-                        : 'Review registered student rosters, grade levels, and individual notes.',
+                    description: role == UserRole.teacher
+                        ? 'Review registered student rosters, grade levels, and individual notes.'
+                        : 'Select a child or add a new profile (participant code, age, grade, gender).',
                     icon: Icons.people_alt_rounded,
                     accentColor: const Color(0xFF0D9488),
                     badgeText: loaded ? '${childrenStore.count} Profiles (Demo)' : 'Loading…',

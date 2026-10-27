@@ -13,7 +13,15 @@ def build_engine(url: str):
             connect_args={"check_same_thread": False},
             poolclass=StaticPool,
         )
-    return create_engine(url, connect_args={"check_same_thread": False})
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False})
+    # PostgreSQL. pre_ping replaces connections that Neon closed while idle;
+    # prepare_threshold=None keeps psycopg compatible with Neon's pooled endpoint.
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        connect_args={"prepare_threshold": None},
+    )
 
 
 engine = build_engine(DATABASE_URL)

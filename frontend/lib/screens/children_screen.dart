@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/child_record.dart';
+import 'add_child_screen.dart';
 import 'child_profile_screen.dart';
 
 /// Screen displaying the list of registered child profiles.
@@ -55,6 +56,18 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
           ),
           const SizedBox(width: 8),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: primaryTeal,
+        foregroundColor: Colors.white,
+        onPressed: () async {
+          final saved = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(builder: (context) => const AddChildScreen()),
+          );
+          if (saved == true) childrenStore.load();
+        },
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Add Child'),
       ),
       body: SafeArea(
         child: Center(
@@ -116,7 +129,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                                     ),
                                     Text(
                                       state == LoadState.ready
-                                          ? '${children.length} Demo Profiles'
+                                          ? '${children.length} Profiles'
                                           : 'Loading profiles…',
                                       style: const TextStyle(
                                         fontSize: 12,

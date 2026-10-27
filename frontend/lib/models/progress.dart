@@ -6,6 +6,8 @@ class BackendChild {
   final int id;
   final String participantCode;
   final int? ageYears;
+  final String? gender;
+  final String? grade;
   final bool isDemo;
   final DateTime? createdAt;
 
@@ -13,6 +15,8 @@ class BackendChild {
     required this.id,
     required this.participantCode,
     this.ageYears,
+    this.gender,
+    this.grade,
     this.isDemo = false,
     this.createdAt,
   });
@@ -21,6 +25,8 @@ class BackendChild {
         id: readInt(json, 'id'),
         participantCode: readString(json, 'participant_code'),
         ageYears: readOptionalInt(json, 'age_years'),
+        gender: readOptionalString(json, 'gender'),
+        grade: readOptionalString(json, 'grade'),
         isDemo: readBool(json, 'is_demo'),
         createdAt: readOptionalDate(json, 'created_at'),
       );
@@ -115,6 +121,8 @@ class AssessmentSummary {
   final int id;
   final String assessmentType;
   final AssessmentStatus status;
+  final String? ageGroup;
+  final String? session;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final DateTime? completedAt;
@@ -127,6 +135,8 @@ class AssessmentSummary {
     required this.id,
     required this.assessmentType,
     required this.status,
+    this.ageGroup,
+    this.session,
     required this.createdAt,
     this.updatedAt,
     this.completedAt,
@@ -142,6 +152,8 @@ class AssessmentSummary {
       id: readInt(json, 'id'),
       assessmentType: readString(json, 'assessment_type'),
       status: AssessmentStatusApi.fromApi(readString(json, 'status')),
+      ageGroup: readOptionalString(json, 'age_group'),
+      session: readOptionalString(json, 'session'),
       createdAt: readDate(json, 'created_at'),
       updatedAt: readOptionalDate(json, 'updated_at'),
       completedAt: readOptionalDate(json, 'completed_at'),
@@ -158,6 +170,8 @@ class AssessmentSummary {
       id: readInt(json, 'assessment_id'),
       assessmentType: readString(json, 'assessment_type'),
       status: AssessmentStatusApi.fromApi(readString(json, 'assessment_status')),
+      ageGroup: readOptionalString(json, 'age_group'),
+      session: readOptionalString(json, 'session'),
       createdAt: readDate(json, 'assessment_date'),
       updatedAt: readOptionalDate(json, 'updated_at'),
       completedAt: readOptionalDate(json, 'completed_at'),
@@ -183,11 +197,17 @@ class AssessmentSummary {
       .where((activity) => statusOf(activity.id) == ActivityStatus.completed)
       .length;
 
+  /// Modules completed or skipped.
+  int get finishedActivityCount =>
+      ScreeningActivities.all.where((activity) => statusOf(activity.id).isFinished).length;
+
   AssessmentSummary copyWithActivity(String activityKey, ActivityStatus status) {
     return AssessmentSummary(
       id: id,
       assessmentType: assessmentType,
       status: this.status,
+      ageGroup: ageGroup,
+      session: session,
       createdAt: createdAt,
       updatedAt: updatedAt,
       completedAt: completedAt,
