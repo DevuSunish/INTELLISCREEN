@@ -1,7 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Talks to the INTELLISCREEN backend and records the child reading aloud. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- usesCleartextTraffic: the backend runs on plain http on the assessor's
+         laptop or local network. Remove it once the server has HTTPS. -->
     <application
-        android:label="frontend"
+        android:label="INTELLISCREEN"
         android:name="${applicationName}"
+        android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

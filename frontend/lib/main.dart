@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import 'models/child_record.dart';
 import 'models/user_role.dart';
 import 'screens/children_screen.dart';
@@ -41,7 +43,9 @@ class _MyAppState extends State<MyApp> {
     childrenStore.clear();
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.showSnackBar(
-      const SnackBar(content: Text('Your session has expired. Please sign in again.')),
+      const SnackBar(
+        content: Text('Your session has expired. Please sign in again.'),
+      ),
     );
   }
 
@@ -70,7 +74,10 @@ class _MyAppState extends State<MyApp> {
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: const Color(0xFFF8FAFC),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -129,6 +136,20 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
   final AuthApiService _authService = AuthApiService();
 
   @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  /// Opens the dashboard straight away when this device is still signed in.
+  /// Runs in the background, so it never blocks signing in by hand.
+  Future<void> _restoreSession() async {
+    final user = await _authService.restoreSession();
+    if (user == null || !mounted || _dashboardOpen || _isAuthenticating) return;
+    await _openDashboard(user);
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
@@ -137,11 +158,11 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
 
   /// Signs in against the backend before opening the dashboard.
   Future<void> _handleLogin() => _authenticate(
-        () => _authService.login(
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        ),
-      );
+    () => _authService.login(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    ),
+  );
 
   /// Opens the Create Account page; a new account is signed in straight away.
   Future<void> _openCreateAccount() async {
@@ -161,9 +182,8 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
       user = await request();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
       return;
     } finally {
@@ -174,8 +194,11 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
     await _openDashboard(user);
   }
 
+  bool _dashboardOpen = false;
+
   Future<void> _openDashboard(AuthUser user) async {
     _passwordController.clear();
+    _dashboardOpen = true;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => DashboardScreen(
@@ -187,6 +210,7 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
     );
 
     // However the dashboard was closed, the session ends with it.
+    _dashboardOpen = false;
     _authService.logout();
     childrenStore.clear();
   }
@@ -197,7 +221,9 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: const Row(
             children: [
               Icon(Icons.help_outline_rounded, color: Color(0xFF0284C7)),
@@ -222,12 +248,20 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                 '• Returning? Enter the email and password you registered with and tap "Sign In".\n'
                 '• Your role comes from your account.\n'
                 '• The INTELLISCREEN backend must be running for sign-in to work.',
-                style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF334155)),
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Color(0xFF334155),
+                ),
               ),
               SizedBox(height: 12),
               Text(
                 'You will need to sign in again after restarting the app.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontStyle: FontStyle.italic),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF64748B),
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             ],
           ),
@@ -277,7 +311,10 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                       side: const BorderSide(color: Color(0xFFE2E8F0)),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 32,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -289,7 +326,10 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                             decoration: BoxDecoration(
                               color: const Color(0xFFCCFBF1),
                               shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFF99F6E4), width: 1.5),
+                              border: Border.all(
+                                color: const Color(0xFF99F6E4),
+                                width: 1.5,
+                              ),
                             ),
                             child: const Icon(
                               Icons.auto_stories_rounded,
@@ -325,7 +365,10 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
 
                           // Non-diagnostic badge
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFE0F2FE),
                               borderRadius: BorderRadius.circular(20),
@@ -333,7 +376,11 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.verified_outlined, size: 14, color: Color(0xFF0369A1)),
+                                Icon(
+                                  Icons.verified_outlined,
+                                  size: 14,
+                                  color: Color(0xFF0369A1),
+                                ),
                                 SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
@@ -359,13 +406,17 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                             decoration: InputDecoration(
                               labelText: 'Email Address',
                               hintText: 'name@example.com',
-                              prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
+                              prefixIcon: const Icon(
+                                Icons.mail_outline_rounded,
+                                size: 20,
+                              ),
                             ),
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
                                 return 'Please enter your email';
                               }
-                              if (!value.contains('@') || !value.contains('.')) {
+                              if (!value.contains('@') ||
+                                  !value.contains('.')) {
                                 return 'Please enter a valid email';
                               }
                               return null;
@@ -380,7 +431,10 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                             decoration: InputDecoration(
                               labelText: 'Password',
                               hintText: 'Enter your password',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 20,
+                              ),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _isPasswordVisible
@@ -394,7 +448,9 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                                     _isPasswordVisible = !_isPasswordVisible;
                                   });
                                 },
-                                tooltip: _isPasswordVisible ? 'Hide password' : 'Show password',
+                                tooltip: _isPasswordVisible
+                                    ? 'Hide password'
+                                    : 'Show password',
                               ),
                             ),
                             validator: (value) {
@@ -414,16 +470,26 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                               children: [
                                 const Text('Sign In'),
                                 const SizedBox(width: 8),
-                                const Icon(Icons.arrow_forward_rounded, size: 18),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                ),
                               ],
                             ),
                           ),
                           const SizedBox(height: 12),
 
                           OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                            onPressed: _isAuthenticating ? null : _openCreateAccount,
-                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(46),
+                            ),
+                            onPressed: _isAuthenticating
+                                ? null
+                                : _openCreateAccount,
+                            icon: const Icon(
+                              Icons.person_add_alt_1_rounded,
+                              size: 18,
+                            ),
                             label: const Text('New here? Create an account'),
                           ),
                           const SizedBox(height: 4),
@@ -446,7 +512,11 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                           const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.spa_outlined, size: 16, color: Color(0xFF0D9488)),
+                              Icon(
+                                Icons.spa_outlined,
+                                size: 16,
+                                color: Color(0xFF0D9488),
+                              ),
                               SizedBox(width: 6),
                               Flexible(
                                 child: Text(
@@ -508,9 +578,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _openChildren() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const ChildrenScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (context) => const ChildrenScreen()));
   }
 
   @override
@@ -519,421 +588,477 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final String roleTitle = role.title;
     final String greetingName = widget.fullName ?? role.label;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
-          tooltip: 'Return to Sign In',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFCCFBF1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.auto_stories_rounded, size: 20, color: primaryTeal),
+    // The system back button leaves the app instead of signing out, so the
+    // session stays; Sign Out and the back arrow still sign out.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) SystemNavigator.pop();
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 1,
+          titleSpacing: 0,
+          leading: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: Color(0xFF0F172A),
             ),
-            const SizedBox(width: 10),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'INTELLISCREEN',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                Text(
-                  'Screening Dashboard',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          // Sign Out button
-          TextButton.icon(
+            tooltip: 'Return to Sign In',
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.logout_rounded, size: 16, color: Color(0xFF64748B)),
-            label: const Text(
-              'Sign Out',
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
-            ),
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ListenableBuilder(
-            listenable: childrenStore,
-            builder: (context, _) {
-              final bool loaded = childrenStore.state == LoadState.ready;
-              final String totalChildrenValue = !loaded
-                  ? '—'
-                  : role == UserRole.teacher
-                      ? '${childrenStore.count} Students'
-                      : '${childrenStore.count} Children';
-              final String assessmentsDoneValue =
-                  loaded ? '${childrenStore.completedAssessmentCount} Completed' : '—';
-              final String inProgressValue =
-                  loaded ? '${childrenStore.inProgressAssessmentCount} Open' : '—';
-
-              return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-            child: ConstrainedBox(
-              // Responsive constraint for web preview in Chrome & tablet/desktop
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Column(
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCCFBF1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.auto_stories_rounded,
+                  size: 20,
+                  color: primaryTeal,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Welcome Banner Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF0D9488), Color(0xFF0284C7)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x1F0D9488),
-                          blurRadius: 12,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
+                  Text(
+                    'INTELLISCREEN',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                      color: Color(0xFF0F172A),
                     ),
+                  ),
+                  Text(
+                    'Screening Dashboard',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            // Sign Out button
+            TextButton.icon(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(
+                Icons.logout_rounded,
+                size: 16,
+                color: Color(0xFF64748B),
+              ),
+              label: const Text(
+                'Sign Out',
+                style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ListenableBuilder(
+              listenable: childrenStore,
+              builder: (context, _) {
+                final bool loaded = childrenStore.state == LoadState.ready;
+                final String totalChildrenValue = !loaded
+                    ? '—'
+                    : role == UserRole.teacher
+                    ? '${childrenStore.count} Students'
+                    : '${childrenStore.count} Children';
+                final String assessmentsDoneValue = loaded
+                    ? '${childrenStore.completedAssessmentCount} Completed'
+                    : '—';
+                final String inProgressValue = loaded
+                    ? '${childrenStore.inProgressAssessmentCount} Open'
+                    : '—';
+
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 20,
+                  ),
+                  child: ConstrainedBox(
+                    // Responsive constraint for web preview in Chrome & tablet/desktop
+                    constraints: const BoxConstraints(maxWidth: 600),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(12),
+                        // Welcome Banner Card
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF0D9488), Color(0xFF0284C7)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x1F0D9488),
+                                blurRadius: 12,
+                                offset: Offset(0, 4),
                               ),
-                              child: Text(
-                                roleTitle,
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.2,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      roleTitle,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const Icon(
+                                    Icons.verified_outlined,
+                                    color: Colors.white70,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Text(
+                                    'Demo Mode',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Welcome back, $greetingName!',
                                 style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
                                   color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
+                              const SizedBox(height: 4),
+                              Text(
+                                email,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline_rounded,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Screening & progress monitoring tool. Not a clinical diagnostic application.',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.white,
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Section Header: Summary Statistics
+                        const Row(
+                          children: [
+                            Text(
+                              'Screening Overview',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0F172A),
+                              ),
                             ),
-                            const Spacer(),
-                            const Icon(Icons.verified_outlined, color: Colors.white70, size: 16),
-                            const SizedBox(width: 4),
-                            const Text(
-                              'Demo Mode',
-                              style: TextStyle(color: Colors.white70, fontSize: 12),
+                            SizedBox(width: 8),
+                            Text(
+                              '(Saved Data)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF64748B),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          'Welcome back, $greetingName!',
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+
+                        // Summary Cards Row (Responsive 3-stat overview)
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final bool isCompact = constraints.maxWidth < 420;
+                            return isCompact
+                                ? Column(
+                                    children: [
+                                      _SummaryStatCard(
+                                        title: 'Total Children',
+                                        value: totalChildrenValue,
+                                        subtitle: 'Registered profiles',
+                                        icon: Icons.child_care_rounded,
+                                        accentColor: const Color(0xFF0D9488),
+                                        bgColor: const Color(0xFFF0FDFA),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      _SummaryStatCard(
+                                        title: 'Assessments',
+                                        value: assessmentsDoneValue,
+                                        subtitle: 'Completed sessions',
+                                        icon:
+                                            Icons.check_circle_outline_rounded,
+                                        accentColor: const Color(0xFF0284C7),
+                                        bgColor: const Color(0xFFF0F9FF),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      _SummaryStatCard(
+                                        title: 'In Progress',
+                                        value: inProgressValue,
+                                        subtitle: 'Unfinished sessions',
+                                        icon: Icons.pending_outlined,
+                                        accentColor: const Color(0xFFD97706),
+                                        bgColor: const Color(0xFFFFFBEB),
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    children: [
+                                      Expanded(
+                                        child: _SummaryStatCard(
+                                          title: 'Total Children',
+                                          value: totalChildrenValue,
+                                          subtitle: 'Profiles',
+                                          icon: Icons.child_care_rounded,
+                                          accentColor: const Color(0xFF0D9488),
+                                          bgColor: const Color(0xFFF0FDFA),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _SummaryStatCard(
+                                          title: 'Assessments',
+                                          value: assessmentsDoneValue,
+                                          subtitle: 'Completed',
+                                          icon: Icons
+                                              .check_circle_outline_rounded,
+                                          accentColor: const Color(0xFF0284C7),
+                                          bgColor: const Color(0xFFF0F9FF),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _SummaryStatCard(
+                                          title: 'In Progress',
+                                          value: inProgressValue,
+                                          subtitle: 'Unfinished',
+                                          icon: Icons.pending_outlined,
+                                          accentColor: const Color(0xFFD97706),
+                                          bgColor: const Color(0xFFFFFBEB),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                          },
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          email,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.white.withValues(alpha: 0.9),
+                        if (childrenStore.state == LoadState.error) ...[
+                          const SizedBox(height: 12),
+                          LoadErrorCard(
+                            title: 'Could not load saved data',
+                            message: childrenStore.error ?? 'Unknown error',
+                            onRetry: childrenStore.load,
                           ),
+                        ],
+                        const SizedBox(height: 28),
+
+                        // Section Header: Core Tools & Actions
+                        const Row(
+                          children: [
+                            Text(
+                              'Screening Modules',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Tap any card to preview',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.info_outline_rounded, size: 16, color: Colors.white),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Screening & progress monitoring tool. Not a clinical diagnostic application.',
-                                  style: TextStyle(fontSize: 11, color: Colors.white, height: 1.3),
-                                ),
+
+                        // 1. Child Profiles Card
+                        _SectionNavCard(
+                          title: 'Child Profiles',
+                          description: role == UserRole.teacher
+                              ? 'Review registered student rosters, grade levels, and individual notes.'
+                              : 'Select a child or add a new profile (participant code, age, grade, gender).',
+                          icon: Icons.people_alt_rounded,
+                          accentColor: const Color(0xFF0D9488),
+                          badgeText: loaded
+                              ? '${childrenStore.count} Profiles (Demo)'
+                              : 'Loading…',
+                          onTap: _openChildren,
+                        ),
+                        const SizedBox(height: 12),
+
+                        // 2. New Assessment Card
+                        _SectionNavCard(
+                          title: 'New Assessment',
+                          description: 'Choose a demo child to start or resume a structured screening session.',
+                          icon: Icons.add_task_rounded,
+                          accentColor: const Color(0xFF0284C7),
+                          badgeText: 'Start Screening',
+                          onTap: _openChildren,
+                        ),
+                        const SizedBox(height: 12),
+
+                        // 3. Assessment Results Card
+                        _SectionNavCard(
+                          title: 'Assessment Results',
+                          description: 'Examine completed screening rubrics, risk indicator flags, and observation logs.',
+                          icon: Icons.fact_check_outlined,
+                          accentColor: const Color(0xFF0F766E),
+                          badgeText: loaded
+                              ? '${childrenStore.resultCount} Saved Results'
+                              : 'Loading…',
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const FeaturePlaceholderScreen(
+                                      featureTitle: 'Assessment Results',
+                                      featureIcon: Icons.fact_check_outlined,
+                                      accentColor: Color(0xFF0F766E),
+                                      description: 'The Assessment Results module presents structured scoring summaries and observational feedback to help educators and parents determine next instructional steps.',
+                                      upcomingHighlights: [
+                                        'Objective screening rubrics for reading decoding and handwriting motor skills',
+                                        'Clear, non-diagnostic indicator tiers (On Track, Monitor, Needs Support)',
+                                        'Actionable instructional guidance and classroom accommodations',
+                                        'Downloadable PDF summaries for parent-teacher conferences',
+                                      ],
+                                    ),
                               ),
-                            ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 12),
+
+                        // 4. Progress Tracking Card
+                        _SectionNavCard(
+                          title: 'Progress Tracking',
+                          description: 'Monitor longitudinal progress curves across reading speed and writing legibility.',
+                          icon: Icons.timeline_rounded,
+                          accentColor: const Color(0xFF0284C7),
+                          badgeText: 'Longitudinal View',
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const FeaturePlaceholderScreen(
+                                      featureTitle: 'Progress Tracking',
+                                      featureIcon: Icons.timeline_rounded,
+                                      accentColor: Color(0xFF0284C7),
+                                      description: 'The Progress Tracking module provides longitudinal progress monitoring to evaluate how a child responds to targeted reading and writing interventions over time.',
+                                      upcomingHighlights: [
+                                        'Periodic benchmark comparison charts (beginning, middle, and end of year)',
+                                        'Intervention response tracking across specific phonics and motor goals',
+                                        'Visual progress milestones designed to celebrate student growth',
+                                        'Collaborative notes between home and classroom teachers',
+                                      ],
+                                    ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 28),
+
+                        // Return to Welcome screen card
+                        Center(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF64748B),
+                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              size: 16,
+                            ),
+                            label: const Text('Return to Sign In Screen'),
                           ),
                         ),
+                        const SizedBox(height: 20),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // Section Header: Summary Statistics
-                  const Row(
-                    children: [
-                      Text(
-                        'Screening Overview',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        '(Saved Data)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Summary Cards Row (Responsive 3-stat overview)
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final bool isCompact = constraints.maxWidth < 420;
-                      return isCompact
-                          ? Column(
-                              children: [
-                                _SummaryStatCard(
-                                  title: 'Total Children',
-                                  value: totalChildrenValue,
-                                  subtitle: 'Registered profiles',
-                                  icon: Icons.child_care_rounded,
-                                  accentColor: const Color(0xFF0D9488),
-                                  bgColor: const Color(0xFFF0FDFA),
-                                ),
-                                const SizedBox(height: 8),
-                                _SummaryStatCard(
-                                  title: 'Assessments',
-                                  value: assessmentsDoneValue,
-                                  subtitle: 'Completed sessions',
-                                  icon: Icons.check_circle_outline_rounded,
-                                  accentColor: const Color(0xFF0284C7),
-                                  bgColor: const Color(0xFFF0F9FF),
-                                ),
-                                const SizedBox(height: 8),
-                                _SummaryStatCard(
-                                  title: 'In Progress',
-                                  value: inProgressValue,
-                                  subtitle: 'Unfinished sessions',
-                                  icon: Icons.pending_outlined,
-                                  accentColor: const Color(0xFFD97706),
-                                  bgColor: const Color(0xFFFFFBEB),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              children: [
-                                Expanded(
-                                  child: _SummaryStatCard(
-                                    title: 'Total Children',
-                                    value: totalChildrenValue,
-                                    subtitle: 'Profiles',
-                                    icon: Icons.child_care_rounded,
-                                    accentColor: const Color(0xFF0D9488),
-                                    bgColor: const Color(0xFFF0FDFA),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _SummaryStatCard(
-                                    title: 'Assessments',
-                                    value: assessmentsDoneValue,
-                                    subtitle: 'Completed',
-                                    icon: Icons.check_circle_outline_rounded,
-                                    accentColor: const Color(0xFF0284C7),
-                                    bgColor: const Color(0xFFF0F9FF),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _SummaryStatCard(
-                                    title: 'In Progress',
-                                    value: inProgressValue,
-                                    subtitle: 'Unfinished',
-                                    icon: Icons.pending_outlined,
-                                    accentColor: const Color(0xFFD97706),
-                                    bgColor: const Color(0xFFFFFBEB),
-                                  ),
-                                ),
-                              ],
-                            );
-                    },
-                  ),
-                  if (childrenStore.state == LoadState.error) ...[
-                    const SizedBox(height: 12),
-                    LoadErrorCard(
-                      title: 'Could not load saved data',
-                      message: childrenStore.error ?? 'Unknown error',
-                      onRetry: childrenStore.load,
-                    ),
-                  ],
-                  const SizedBox(height: 28),
-
-                  // Section Header: Core Tools & Actions
-                  const Row(
-                    children: [
-                      Text(
-                        'Screening Modules',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Tap any card to preview',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 1. Child Profiles Card
-                  _SectionNavCard(
-                    title: 'Child Profiles',
-                    description: role == UserRole.teacher
-                        ? 'Review registered student rosters, grade levels, and individual notes.'
-                        : 'Select a child or add a new profile (participant code, age, grade, gender).',
-                    icon: Icons.people_alt_rounded,
-                    accentColor: const Color(0xFF0D9488),
-                    badgeText: loaded ? '${childrenStore.count} Profiles (Demo)' : 'Loading…',
-                    onTap: _openChildren,
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 2. New Assessment Card
-                  _SectionNavCard(
-                    title: 'New Assessment',
-                    description:
-                        'Choose a demo child to start or resume a structured screening session.',
-                    icon: Icons.add_task_rounded,
-                    accentColor: const Color(0xFF0284C7),
-                    badgeText: 'Start Screening',
-                    onTap: _openChildren,
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 3. Assessment Results Card
-                  _SectionNavCard(
-                    title: 'Assessment Results',
-                    description:
-                        'Examine completed screening rubrics, risk indicator flags, and observation logs.',
-                    icon: Icons.fact_check_outlined,
-                    accentColor: const Color(0xFF0F766E),
-                    badgeText: loaded ? '${childrenStore.resultCount} Saved Results' : 'Loading…',
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const FeaturePlaceholderScreen(
-                            featureTitle: 'Assessment Results',
-                            featureIcon: Icons.fact_check_outlined,
-                            accentColor: Color(0xFF0F766E),
-                            description:
-                                'The Assessment Results module presents structured scoring summaries and observational feedback to help educators and parents determine next instructional steps.',
-                            upcomingHighlights: [
-                              'Objective screening rubrics for reading decoding and handwriting motor skills',
-                              'Clear, non-diagnostic indicator tiers (On Track, Monitor, Needs Support)',
-                              'Actionable instructional guidance and classroom accommodations',
-                              'Downloadable PDF summaries for parent-teacher conferences',
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 4. Progress Tracking Card
-                  _SectionNavCard(
-                    title: 'Progress Tracking',
-                    description:
-                        'Monitor longitudinal progress curves across reading speed and writing legibility.',
-                    icon: Icons.timeline_rounded,
-                    accentColor: const Color(0xFF0284C7),
-                    badgeText: 'Longitudinal View',
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const FeaturePlaceholderScreen(
-                            featureTitle: 'Progress Tracking',
-                            featureIcon: Icons.timeline_rounded,
-                            accentColor: Color(0xFF0284C7),
-                            description:
-                                'The Progress Tracking module provides longitudinal progress monitoring to evaluate how a child responds to targeted reading and writing interventions over time.',
-                            upcomingHighlights: [
-                              'Periodic benchmark comparison charts (beginning, middle, and end of year)',
-                              'Intervention response tracking across specific phonics and motor goals',
-                              'Visual progress milestones designed to celebrate student growth',
-                              'Collaborative notes between home and classroom teachers',
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 28),
-
-                  // Return to Welcome screen card
-                  Center(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF64748B),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                      label: const Text('Return to Sign In Screen'),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ),
       ),
-    ),
-  ),
-);
+    );
   }
 }
 
@@ -1095,7 +1220,10 @@ class _SectionNavCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(6),
@@ -1229,7 +1357,10 @@ class FeaturePlaceholderScreen extends StatelessWidget {
 
                       // Status pill
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFE0F2FE),
                           borderRadius: BorderRadius.circular(12),
@@ -1237,7 +1368,11 @@ class FeaturePlaceholderScreen extends StatelessWidget {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.construction_rounded, size: 13, color: Color(0xFF0284C7)),
+                            Icon(
+                              Icons.construction_rounded,
+                              size: 13,
+                              color: Color(0xFF0284C7),
+                            ),
                             SizedBox(width: 6),
                             Text(
                               'Feature in Development • Demo Preview',
@@ -1327,7 +1462,11 @@ class FeaturePlaceholderScreen extends StatelessWidget {
                         child: const Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF166534)),
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 16,
+                              color: Color(0xFF166534),
+                            ),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(

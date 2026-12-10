@@ -44,7 +44,7 @@ MAX_RECORDING_BYTES = 200 * 1024 * 1024
 # otherwise a random secret is generated once into this git-ignored file.
 TOKEN_SECRET_FILE = BACKEND_DIR / ".intelliscreen_secret"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(
-    os.environ.get("INTELLISCREEN_ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 12)
+    os.environ.get("INTELLISCREEN_ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 24 * 7)  # 7 days
 )
 PASSWORD_HASH_ITERATIONS = int(
     os.environ.get("INTELLISCREEN_PASSWORD_HASH_ITERATIONS", 600_000)

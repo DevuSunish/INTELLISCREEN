@@ -4,7 +4,7 @@ Two terminals: **backend first**, then the **app**.
 
 The database is **Neon PostgreSQL** (project `jolly-hill-53542514`, database `neondb`),
 already configured in `backend/.env`. Audio recordings are saved on this laptop in
-`backend/recordings/<participant code>/` (see *Where the data is* below).
+`backend/recordings/`.
 
 ---
 
@@ -26,6 +26,96 @@ and each request a few seconds. For a demo, start the backend a few minutes earl
 
 ---
 
+### 🎯 Or: the Dart backend (same API, same Neon database)
+
+The backend is also written in Dart (`backend/bin`, `backend/lib`). It serves the
+same API, so the app works with either one. Run **one** of them, not both, on port 8000.
+
+```bash
+cd INTELLISCREEN/backend
+dart pub get          # first time only
+dart run bin/server.dart
+```
+
+It reads the same `backend/.env` (`DATABASE_URL`, `INTELLISCREEN_TOKEN_SECRET`) and
+saves recordings in `backend/recordings/`. Start it **from the `backend` folder**,
+because those paths are relative to the current folder.
+Unlike the Python backend, it needs `DATABASE_URL`. There is no SQLite fallback.
+
+Tests (in-memory, never touch Neon): `dart test`
+
+### 🗑️ Deleting recordings after feature extraction
+
+```bash
+cd INTELLISCREEN/backend
+dart run bin/recordings.dart mark-extracted 12 13 14   # features of these assessments are extracted
+dart run bin/recordings.dart purge                     # list what would be deleted (deletes nothing)
+dart run bin/recordings.dart purge --yes               # delete those WAV files
+```
+
+Only completed assessments can be marked. The database keeps a record that each
+recording existed. Once the model is trusted, set
+`INTELLISCREEN_AUTO_DELETE_RECORDINGS=true` in `.env`: marking an assessment
+then deletes its recordings immediately.
+
+The Linux app build now needs `sudo apt install libsecret-1-dev` (to stay signed in).
+
+---
+
+## ☁️ Putting the server online (free: Render + Cloudflare R2 + Neon)
+
+Render runs the Dart server with HTTPS, R2 stores the recordings (Render has no
+disk) and Neon stays the database. All three free plans.
+
+**1. Cloudflare R2 (recordings)**
+1. dash.cloudflare.com → R2 → enable it (it may ask for a card; nothing is charged under 10 GB).
+2. Create bucket `intelliscreen-recordings`. Location hint: Asia-Pacific.
+3. R2 → Manage API tokens → Create token, permission **Object Read & Write**, only this bucket.
+   Note the **Access Key ID**, **Secret Access Key** and your **Account ID**.
+
+**2. Push the code to GitHub.** Render deploys from the repository, and the Dart backend must be committed and pushed first.
+
+**3. Render (server)**
+1. render.com → sign up with GitHub (no card needed).
+2. New → **Blueprint** → pick this repository. It reads `render.yaml`.
+3. Fill in `DATABASE_URL` (Neon), `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+4. Wait for the deploy, then open `https://<your-service>.onrender.com/api/v1/health`.
+   It should show `{"status":"ok",...}`.
+
+**4. Point the app at it**
+
+```bash
+flutter run --dart-define=INTELLISCREEN_API_URL=https://<your-service>.onrender.com/api/v1
+```
+
+Good to know:
+- The free server **sleeps after 15 minutes** without use; the first request then takes up to a minute (the app waits 60 s).
+- Feature extraction reads the WAV files from the R2 bucket (Cloudflare dashboard, `rclone`, or any S3 tool).
+- To delete recordings after extraction against the online setup, run `bin/recordings.dart` on the laptop with the same
+  `DATABASE_URL` and `R2_*` values in `backend/.env`. It then deletes from R2.
+
+---
+
+## 📱 Android tablet or phone
+
+The tablet talks to the backend on the laptop over Wi-Fi, so both must be on the same network.
+
+1. Find the laptop's IP address (Windows: `ipconfig`, Linux: `hostname -I`), e.g. `192.168.1.20`.
+2. Allow port 8000 through the laptop's firewall.
+3. Start the backend as above. The Dart server listens on all network interfaces.
+   The Python one needs `--host 0.0.0.0`.
+4. Plug in the tablet with USB debugging on, then:
+
+```bash
+cd INTELLISCREEN/frontend
+flutter run --dart-define=INTELLISCREEN_API_URL=http://192.168.1.20:8000/api/v1
+```
+
+The first recording asks for microphone permission. On the Android emulator the
+default address `10.0.2.2` already points at the laptop, so the `--dart-define` is not needed there.
+
+---
+
 ## 📱 Terminal 2 — App (Flutter, Linux desktop)
 
 ```bash
@@ -39,107 +129,26 @@ flutter run -d linux
 
 ---
 
-## 🧭 Using the app — step by step
+## 🧭 Demo flow
 
-### 1. Sign in
+1. **Create an account** (first time) or **sign in**.
+2. **Child Profiles** → pick a child, or **Add Child** (participant code, age, grade, gender).
+3. **New Assessment** → **Start Assessment** → choose the **age group** (5–7, 8–10, 11–13, 14–15).
+4. Open each module:
+   - **Handwriting:** Start Timer → Stop & Save, for copying and for dictation.
+   - **Reading:** Start Recording → child reads → Stop & Save.
+   - **Phonological Awareness:** tap the child's option (auto-marked) or Correct / Incorrect / Not attempted. Remarks are optional. Every item must be marked.
+   - **RAN:** say "Ready? Go." → Start (timer + recording) → Stop & Save.
+   - **Memory:** Start Recording → read all trials → Stop & Save.
+   - Then **Mark Module Completed**, or **Skip Module**.
+5. All 5 modules completed or skipped → **Complete & Save Screening Session**.
+6. Child profile → **View saved responses** shows what was saved.
 
-**First time: create an account**
-1. On the sign-in screen tap **New here? Create an account**.
-2. Fill in the **Create Account** page:
-   - **I am a**: **Parent**, **Teacher** or **Assessor**
-   - **Full Name** (required)
-   - **Email Address** (required; used to sign in)
-   - **Phone Number** (optional)
-   - **Password** (at least 8 characters) and **Confirm Password**
-3. Tap **Create Account**. You are signed in and the **Screening Dashboard** opens with
-   *"Welcome back, <your name>!"*.
-   If it says *"An account with this email already exists"*, go back and **Sign In** instead.
-
-**Every time after that: sign in**
-1. Enter your **email** and **password**.
-2. Tap **Sign In**. Your role comes from your account.
-3. A wrong email or password shows *"Invalid email or password"*.
-
-Accounts created before the Create Account page existed still sign in normally.
-They have no name stored, so the dashboard greets them by role.
-
-Good to know:
-- You must sign in again **every time the app is started**. The login is not stored on the laptop.
-- A login lasts 12 hours. After that the app returns to the sign-in screen with
-  *"Your session has expired"*. Sign in again; nothing is lost.
-- Each account sees **its own** children and assessments. The 4 demo children are visible
-  to every account, but each account has its own assessments for them.
-- **Sign Out** (top right of the dashboard) ends the session.
-
-### 2. Choose or add a child
-
-1. Dashboard → **Child Profiles** (or **New Assessment**; both open the list).
-2. Tap a child, **or** tap **Add Child** (bottom right) and enter:
-   **Participant Code** (e.g. `P-001`, not the child's name), **Age**, **Grade of Study**, **Gender** → **Save Profile**.
-   The new child appears in the list.
-
-### 3. Start the assessment
-
-1. On the child's profile tap **Start New Assessment**.
-2. Tap **Start Assessment** and choose the **age group**: 5–7, 8–10, 11–13 or 14–15.
-   You choose it; it is not taken from the child's age.
-3. The 5 modules are listed. Do them in any order. Tap one to open it.
-
-If an assessment is already in progress for this child, it **opens where you left off**.
-Finish it, or cancel it (✕ at the top right), before starting another.
-
-### 4. Do each module
-
-Blue boxes are what **you say**; yellow boxes are what the **child sees**.
-
-| Module | What to do |
-|---|---|
-| **Handwriting** | Read the intro. **Copying:** child copies the sentence on paper → **Start Timer** … **Stop & Save**. **Dictation:** read the sentence aloud (repeat as needed) → **Start Timer** … **Stop & Save**. Keep the paper; photograph it separately. |
-| **Reading** | Read the instruction → **Start Recording** → child reads the passage aloud → **Stop & Save**. |
-| **Phonological Awareness** | Ask each question. Multiple choice: tap the option the child chose (it is marked automatically). Other questions: tap **Correct / Incorrect / Not attempted**. Remarks are optional (**Save remarks**). **Every** item must be marked. |
-| **RAN** | Read the instruction, say *"Ready? Go."* and tap **Start (Timer + Recording)** at the same moment → child names the items → **Stop & Save**. |
-| **Memory** | **Start Recording** → read every trial in order (no stop rule) → **Stop & Save** after the last one. |
-
-Wait for **"Saved time"** / **"Saved recording"** under the button, or **"All answers saved"**
-in Phonological, before leaving a module.
-
-Then, at the bottom of the module:
-- **Mark Module Completed**. If something is missing, it says what (e.g. *"Missing: audio recording"*).
-- **Skip Module** if it is not given. It is saved as *Skipped*. **Resume Module** undoes it.
-
-Recording again (**Start** on a module that already has a recording) asks **Replace?** and
-replaces the earlier recording.
-
-### 5. Finish
-
-1. When all 5 modules show **Completed** or **Skipped**, tap **Complete & Save Screening Session**.
-2. Back on the child's profile, the session shows as **Completed**.
-3. Tap **View saved responses** to see the marks, remarks, times and recordings.
-
-The app computes **no scores** and makes **no diagnosis**. It only stores the raw data.
-
-### Where the data is
-
-- Answers, marks, times and statuses → the **Neon** database.
-- Audio → this laptop, one folder per child (participant code), one sub-folder per assessment:
-  ```
-  backend/recordings/
-  └── P-001/
-      └── assessment_12_S01_ages-8-10_2026-10-27/
-          ├── P-001_S01_reading.wav
-          ├── P-001_S01_ran.wav
-          └── P-001_S01_memory.wav
-  ```
+Closing and reopening the app resumes the in-progress assessment.
 
 ---
 
 ## 🛠️ First-time setup (new laptop only)
-
-Already done on this laptop. You only need this on a fresh machine.
-
-> ⚠️ **Do not run `cp .env.example .env` on this laptop.** It overwrites your Neon
-> connection string with the placeholder `HOST`, and the backend fails with
-> `failed to resolve host 'HOST'`.
 
 ```bash
 # Backend

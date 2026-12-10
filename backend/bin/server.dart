@@ -1,0 +1,46 @@
+import 'dart:io';
+
+import 'package:intelliscreen_backend/intelliscreen_backend.dart';
+import 'package:shelf/shelf_io.dart' as shelf_io;
+
+Future<void> main(List<String> args) async {
+  final config = BackendConfig.fromEnvironment();
+  final security = SecurityService.fromConfig(
+    configuredSecret: config.configuredTokenSecret,
+    secretFile: config.tokenSecretFile,
+    accessTokenExpireMinutes: config.accessTokenExpireMinutes,
+    passwordHashIterations: config.passwordHashIterations,
+  );
+
+  // Fail at startup, not on first use, if the adapter setting is invalid.
+  final adapter = loadAdapter(config.screeningAdapter);
+
+  final db = PostgresDatabaseStore.fromUrl(config.databaseUrl);
+  await db.initDb();
+
+  final storage = config.recordingStorage();
+  final handler = buildApiHandler(
+    db: db,
+    security: security,
+    adapterProvider: () => adapter,
+    recordingStorage: storage,
+  );
+
+  final server = await shelf_io.serve(handler, config.host, config.port);
+  stdout.writeln(
+    'INTELLISCREEN Dart Shelf API listening on http://${server.address.host}:${server.port} '
+    '(Neon PostgreSQL, ${storage.description})',
+  );
+
+  Future<void> shutdown(ProcessSignal _) async {
+    stdout.writeln('Shutting down INTELLISCREEN server...');
+    await server.close(force: true);
+    await db.close();
+    exit(0);
+  }
+
+  ProcessSignal.sigint.watch().listen(shutdown);
+  if (!Platform.isWindows) {
+    ProcessSignal.sigterm.watch().listen(shutdown);
+  }
+}

@@ -1,0 +1,14 @@
+# Never send secrets, children's data or the Python backend into the image.
+.env
+.env.*
+.intelliscreen_secret
+recordings/
+*.db
+*.wav
+.dart_tool/
+.venv/
+.pytest_cache/
+__pycache__/
+app/
+tests/
+test/

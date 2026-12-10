@@ -1,0 +1,121 @@
+import '../models/models.dart';
+import '../screening/adapter.dart';
+
+class DuplicateRecordException implements Exception {
+  final String message;
+  const DuplicateRecordException(this.message);
+
+  @override
+  String toString() => 'DuplicateRecordException: $message';
+}
+
+/// Persistence contract implemented by Neon PostgreSQL and the test store.
+abstract interface class DatabaseStore {
+  Future<void> initDb();
+  Future<void> close();
+
+  Future<UserRecord> createUser({
+    required String email,
+    required String passwordHash,
+    required String role,
+    String? fullName,
+    String? phone,
+  });
+
+  Future<UserRecord?> findUserByEmail(String email);
+  Future<UserRecord?> findUserById(int userId);
+
+  Future<ChildProfileRecord> createChild({
+    required String participantCode,
+    int? ageYears,
+    String? gender,
+    String? grade,
+    required int ownerId,
+  });
+
+  Future<List<ChildProfileRecord>> listAccessibleChildren(int userId);
+  Future<ChildProfileRecord?> findAccessibleChild(int userId, int childId);
+  Future<ChildProfileRecord?> findChildById(int childId);
+
+  /// Returns the account's newest in-progress assessment of this child and
+  /// type, whatever its age group, or creates one with [ageGroup] and [session].
+  Future<({AssessmentRecord assessment, bool created})>
+      startOrResumeAssessment({
+    required int userId,
+    required int childId,
+    required String assessmentType,
+    required String ageGroup,
+    required String session,
+  });
+
+  Future<List<AssessmentRecord>> listOwnedAssessments(
+    int userId, {
+    int? childId,
+    String? status,
+  });
+
+  Future<AssessmentRecord?> findOwnedAssessment(int userId, int assessmentId);
+
+  Future<AssessmentRecord> updateAssessmentStatus({
+    required int assessmentId,
+    required String status,
+    bool setCompletedAt = false,
+  });
+
+  Future<void> setInferenceState({
+    required int assessmentId,
+    required String inferenceStatus,
+    String? inferenceError,
+  });
+
+  Future<ActivityStatusRecord> upsertActivityStatus({
+    required int assessmentId,
+    required String activityKey,
+    required String status,
+  });
+
+  Future<List<ActivityStatusRecord>> listActivityStatuses(int assessmentId);
+
+  Future<List<ItemResponseRecord>> listResponses(int assessmentId);
+
+  /// Creates or replaces the response to one item (idempotent) and moves its
+  /// activity from not started to in progress, in one transaction.
+  Future<ItemResponseRecord> saveResponse({
+    required int assessmentId,
+    required String itemId,
+    required ItemResponseValues values,
+  });
+
+  Future<List<AudioRecordingRecord>> listRecordings(int assessmentId);
+
+  /// Marks completed assessments as having had their features extracted.
+  /// Returns the ids that were marked now: ids that are unknown, not completed
+  /// or already marked are left out.
+  Future<List<int>> markFeaturesExtracted(List<int> assessmentIds);
+
+  /// Recordings not yet deleted whose assessment's features were extracted.
+  Future<List<AudioRecordingRecord>> listPurgeableRecordings();
+
+  /// Records that a recording's WAV file was deleted.
+  Future<void> markRecordingDeleted(int recordingId);
+
+  /// Creates or replaces the recording row of one activity and moves the
+  /// activity from not started to in progress, in one transaction.
+  /// Also returns the file path the row had before, if it was different.
+  Future<({AudioRecordingRecord recording, String? replacedPath})>
+      saveRecording({
+    required int assessmentId,
+    required String activityKey,
+    required String filePath,
+    required int sizeBytes,
+    required int durationMs,
+  });
+
+  Future<ScreeningResultRecord> saveResultAndCompleteInference({
+    required int assessmentId,
+    required ScreeningModelOutput output,
+  });
+
+  Future<List<ScreeningResultRecord>> listOwnedResults(int userId);
+  Future<ScreeningResultRecord?> findOwnedResult(int userId, int resultId);
+}
