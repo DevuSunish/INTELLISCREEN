@@ -18,6 +18,10 @@ RUN apt-get update \
  && useradd --system --home /app intelliscreen
 WORKDIR /app
 COPY --from=build /app/server /app/recordings /app/
+# Without R2 the server saves recordings here. On Render this folder is wiped
+# whenever the server sleeps or restarts, so set R2_* before real screenings.
+RUN mkdir -p /app/recordings-data && chown intelliscreen /app/recordings-data
+ENV INTELLISCREEN_RECORDINGS_DIR=/app/recordings-data
 USER intelliscreen
 # Render sets PORT; the server listens on 0.0.0.0.
 EXPOSE 8000

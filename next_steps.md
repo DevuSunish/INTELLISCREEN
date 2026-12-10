@@ -10,9 +10,9 @@ _Last updated: 2026-12-10_
 ## 👉 Where we are: putting the server online (one step at a time)
 
 - [x] **Step 1: save the work to GitHub.** Done (branch `feature/assessment-postgresql`).
-- [ ] **Step 2: Cloudflare account** for the recordings. Claude guides you click by click.
-- [ ] **Step 3: Render account** to run the server. Claude guides you.
-- [ ] **Step 4: send Claude the web address Render gives you**, and Claude connects the app to it.
+- [ ] **Step 2: Render account** to run the server. Claude guides you. (Order changed: Render first.)
+- [ ] **Step 3: send Claude the web address Render gives you**, and Claude connects the app to it.
+- [ ] **Step 4: Cloudflare R2** for the recordings. ⚠️ Until then, recordings on Render are lost whenever the server sleeps or restarts: test only, no real children's recordings.
 
 ## 🧑 You need to do
 

@@ -19,6 +19,13 @@ Future<void> main(List<String> args) async {
   await db.initDb();
 
   final storage = config.recordingStorage();
+  if (!config.usesR2 && Platform.environment.containsKey('RENDER')) {
+    stderr.writeln(
+      'WARNING: recordings are saved on Render\'s temporary disk and are LOST '
+      'when the server sleeps or restarts. Set R2_ACCOUNT_ID, R2_BUCKET, '
+      'R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY before real screenings.',
+    );
+  }
   final handler = buildApiHandler(
     db: db,
     security: security,
