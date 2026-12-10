@@ -7,12 +7,20 @@ _Last updated: 2026-12-10_
 
 ---
 
-## 👉 Where we are: putting the server online (one step at a time)
+## 👉 Where we are
 
-- [x] **Step 1: save the work to GitHub.** Done (branch `feature/assessment-postgresql`).
-- [ ] **Step 2: Render account** to run the server. Claude guides you. (Order changed: Render first.)
-- [ ] **Step 3: send Claude the web address Render gives you**, and Claude connects the app to it.
-- [ ] **Step 4: Cloudflare R2** for the recordings. ⚠️ Until then, recordings on Render are lost whenever the server sleeps or restarts: test only, no real children's recordings.
+**For now: the server runs on your laptop.** Tablets on the same Wi-Fi send
+answers and recordings to the laptop; recordings are saved in
+`backend\recordings` for feature extraction. No online accounts needed.
+
+- [x] Work saved to GitHub (branch `feature/assessment-postgresql`).
+
+### Later: putting the server online (Render + Cloudflare), decided to do later
+Only needed if tablets must send data from schools while far from the laptop.
+Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage).
+- [ ] Render account → New → Blueprint → this repo, branch `feature/assessment-postgresql`; fill in `DATABASE_URL` (from `backend\.env`, never paste it in chat).
+- [ ] Cloudflare R2: bucket `intelliscreen-recordings` + API token; put the four `R2_` values in Render. ⚠️ Without R2, recordings on free Render are lost within ~15 minutes: never record real children before this is done.
+- [ ] Send Claude the Render address; Claude makes it the app's default.
 
 ## 🧑 You need to do
 
@@ -65,6 +73,7 @@ _Last updated: 2026-12-10_
 - 2026-12-10: Target devices: Android tablets and phones.
 - 2026-12-10: App ID `com.intelliscreen.app`.
 - 2026-12-10: Hosting must be free → Render (server) + Cloudflare R2 (recordings) + Neon (database).
+- 2026-12-10: Render + Cloudflare postponed; for now the server runs on the laptop and recordings are saved there.
 - 2026-12-10: Offline saving: yes. Stay signed in: yes, 7 days.
 - 2026-12-10: Parents consent to recordings; children are identified only by codes; contact intelliscreen67@gmail.com.
 - 2026-12-10: Recordings are deleted after features are extracted: on command for now, automatically once the model is good.
