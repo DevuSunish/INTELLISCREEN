@@ -7,6 +7,27 @@ _Last updated: 2026-12-16_
 
 ---
 
+## 🔁 GitHub steps (after every round of changes)
+
+Claude reminds you at the end of each round. The cycle: **my fork → Devu's repo → merge → pull back**.
+
+1. **Claude** commits, pushes to your fork (`origin`) and opens a pull request into Devu's repo (`gh pr create`).
+2. **You:** open the pull request link Claude gives you and click **Merge pull request**.
+3. **You:** pull the merged code back:
+   ```powershell
+   cd C:\Users\user\Documents\dyslexia_project\INTELLISCREEN
+   git checkout main
+   git pull upstream main
+   git push origin main
+   ```
+4. **Tell Claude** "pulled". Claude checks everything matches and starts the next branch from `main`.
+
+Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
+GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
+Current working branch: `feature/tablet-test-fixes`.
+
+---
+
 ## 👉 Where we are
 
 **For now: the server runs on your laptop.** Tablets on the same Wi-Fi send
@@ -29,6 +50,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Android command-line tools and licences
 - [x] Contact email: intelliscreen67@gmail.com
 - [x] Card on file for Cloudflare R2: OK
+- [ ] **Merge each pull request and pull `main` back** (see GitHub steps above). Claude reminds you every round.
 - [ ] **Add `C:\Users\user\flutter\bin` to PATH** so `flutter` and `dart` work in any terminal.
 - [ ] **Start the Dart server once** (see HOW_TO_RUN.md): it adds the new consent column to the Neon database by itself.
 - [ ] **Test on a tablet**: add a child with consent, record, then try airplane mode mid-session. Tell Claude what breaks.
