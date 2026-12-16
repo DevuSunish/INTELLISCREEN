@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 import '../models/json_utils.dart';
 
@@ -10,7 +12,9 @@ import '../models/json_utils.dart';
 ///
 /// Override with `--dart-define=INTELLISCREEN_API_URL=http://host:8000/api/v1`.
 class ApiConfig {
-  static const String _override = String.fromEnvironment('INTELLISCREEN_API_URL');
+  static const String _override = String.fromEnvironment(
+    'INTELLISCREEN_API_URL',
+  );
 
   static String get baseUrl {
     if (_override.isNotEmpty) return _override;
@@ -28,7 +32,15 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  const ApiException(this.message, {this.statusCode});
+  /// True when the server could not be reached (no internet, timeout), so the
+  /// request may succeed later.
+  final bool isNetworkError;
+
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.isNetworkError = false,
+  });
 
   bool get isUnauthorized => statusCode == 401;
 
@@ -42,21 +54,103 @@ class AuthUser {
   final String email;
   final String role;
 
-  const AuthUser({required this.id, required this.email, required this.role});
+  /// Null for accounts created before names were collected.
+  final String? fullName;
+  final String? phone;
+
+  const AuthUser({
+    required this.id,
+    required this.email,
+    required this.role,
+    this.fullName,
+    this.phone,
+  });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: readInt(json, 'id'),
-        email: readString(json, 'email'),
-        role: readString(json, 'role'),
-      );
+    id: readInt(json, 'id'),
+    email: readString(json, 'email'),
+    role: readString(json, 'role'),
+    fullName: readOptionalString(json, 'full_name'),
+    phone: readOptionalString(json, 'phone'),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'role': role,
+    'full_name': fullName,
+    'phone': phone,
+  };
 }
 
-/// Holds the access token for the current app run.
-///
-/// The token is kept in memory only: secure storage on Linux needs libsecret,
-/// which is not a dependency of this app, so users sign in again after a restart.
+/// Keeps the signed-in session on the device so the app stays signed in
+/// across restarts: Android Keystore / iOS Keychain / libsecret on Linux.
+/// Only the access token and the account's own name, email and role are kept;
+/// no child data.
+class SessionStore {
+  SessionStore([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
+
+  static const _key = 'intelliscreen_session';
+  final FlutterSecureStorage _storage;
+
+  Future<void> save(String token, AuthUser user, DateTime expiresAt) async {
+    try {
+      await _storage.write(
+        key: _key,
+        value: jsonEncode({
+          'token': token,
+          'user': user.toJson(),
+          'expires_at': expiresAt.toUtc().toIso8601String(),
+        }),
+      );
+    } catch (error) {
+      // Not fatal: the app still works, the user just signs in after a restart.
+      debugPrint('Could not store the session: $error');
+    }
+  }
+
+  /// The stored session, or null when there is none or it has expired.
+  Future<(String, AuthUser)?> load() async {
+    try {
+      final raw = await _storage.read(key: _key);
+      if (raw == null) return null;
+      final json = asJsonMap(jsonDecode(raw));
+      final expiresAt = DateTime.parse(readString(json, 'expires_at'));
+      if (!expiresAt.isAfter(DateTime.now().toUtc())) {
+        await clear();
+        return null;
+      }
+      return (
+        readString(json, 'token'),
+        AuthUser.fromJson(asJsonMap(json['user'])),
+      );
+    } catch (error) {
+      debugPrint('Could not read the stored session: $error');
+      await clear();
+      return null;
+    }
+  }
+
+  Future<void> clear() async {
+    try {
+      await _storage.delete(key: _key);
+    } catch (error) {
+      debugPrint('Could not clear the stored session: $error');
+    }
+  }
+}
+
+/// Holds the access token. It is also kept in [SessionStore] until it expires
+/// or the user signs out, so the app stays signed in across restarts.
 class AuthSession extends ChangeNotifier {
-  static final AuthSession instance = AuthSession();
+  AuthSession({SessionStore? store})
+    : _store = store; // ignore: prefer_initializing_formals
+
+  static final AuthSession instance = AuthSession(store: SessionStore());
+
+  /// Null in tests: nothing is persisted.
+  final SessionStore? _store;
 
   String? _token;
   AuthUser? _user;
@@ -69,14 +163,29 @@ class AuthSession extends ChangeNotifier {
   /// True when the session ended because the server rejected the token.
   bool get expired => _expired;
 
-  void signIn(String token, AuthUser user) {
+  /// [expiresIn] is the token lifetime the server reported; when given, the
+  /// session is stored on the device.
+  void signIn(String token, AuthUser user, {Duration? expiresIn}) {
     _token = token;
     _user = user;
     _expired = false;
+    if (expiresIn != null) {
+      _store?.save(token, user, DateTime.now().toUtc().add(expiresIn));
+    }
     notifyListeners();
   }
 
+  /// Restores a stored session. Returns the account, or null if none is stored.
+  Future<AuthUser?> restore() async {
+    final stored = await _store?.load();
+    if (stored == null) return null;
+    final (token, user) = stored;
+    signIn(token, user);
+    return user;
+  }
+
   void signOut() {
+    _store?.clear();
     if (_token == null && !_expired) return;
     _token = null;
     _user = null;
@@ -86,6 +195,7 @@ class AuthSession extends ChangeNotifier {
 
   void expire() {
     if (_token == null) return;
+    _store?.clear();
     _token = null;
     _user = null;
     _expired = true;
@@ -99,10 +209,11 @@ class ApiClient {
     http.Client? httpClient,
     String? baseUrl,
     AuthSession? session,
-    this.timeout = const Duration(seconds: 15),
-  })  : _http = httpClient ?? http.Client(),
-        baseUrl = baseUrl ?? ApiConfig.baseUrl,
-        session = session ?? AuthSession.instance;
+    // A free Render server sleeps when idle and takes up to a minute to wake.
+    this.timeout = const Duration(seconds: 60),
+  }) : _http = httpClient ?? http.Client(),
+       baseUrl = baseUrl ?? ApiConfig.baseUrl,
+       session = session ?? AuthSession.instance;
 
   /// Instance used by the app's services; tests may replace it.
   static ApiClient shared = ApiClient();
@@ -118,9 +229,20 @@ class ApiClient {
   Future<dynamic> post(String path, Object body, {bool authenticated = true}) =>
       _send('POST', path, body: body, authenticated: authenticated);
 
-  Future<dynamic> put(String path, Object body) => _send('PUT', path, body: body);
+  Future<dynamic> put(String path, Object body) =>
+      _send('PUT', path, body: body);
 
-  Future<dynamic> patch(String path, Object body) => _send('PATCH', path, body: body);
+  Future<dynamic> patch(String path, Object body) =>
+      _send('PATCH', path, body: body);
+
+  Future<dynamic> delete(String path) => _send('DELETE', path);
+
+  /// Uploads a file as multipart form field `file`.
+  Future<dynamic> putFile(
+    String path,
+    String filePath, {
+    String contentType = 'audio/wav',
+  }) => _send('PUT', path, filePath: filePath, fileContentType: contentType);
 
   /// Runs [parse] on response data, reporting malformed data as an [ApiException].
   T parse<T>(T Function() parse) {
@@ -136,6 +258,8 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Object? body,
+    String? filePath,
+    String? fileContentType,
     bool authenticated = true,
   }) async {
     final token = session.token;
@@ -146,24 +270,47 @@ class ApiClient {
     var uri = Uri.parse('$baseUrl$path');
     if (query != null) uri = uri.replace(queryParameters: query);
 
-    final request = http.Request(method, uri)..headers['Accept'] = 'application/json';
-    if (authenticated) request.headers['Authorization'] = 'Bearer $token';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
+    final http.BaseRequest request;
+    if (filePath != null) {
+      request = http.MultipartRequest(method, uri)
+        ..files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            filePath,
+            contentType: MediaType.parse(
+              fileContentType ?? 'application/octet-stream',
+            ),
+          ),
+        );
+    } else {
+      final jsonRequest = http.Request(method, uri);
+      if (body != null) {
+        jsonRequest.headers['Content-Type'] = 'application/json';
+        jsonRequest.body = jsonEncode(body);
+      }
+      request = jsonRequest;
     }
+    request.headers['Accept'] = 'application/json';
+    if (authenticated) request.headers['Authorization'] = 'Bearer $token';
 
+    // Recordings can be large; give uploads more time than ordinary requests.
+    final limit = filePath != null ? timeout * 8 : timeout;
     final http.Response response;
     try {
-      response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
+      response = await _http
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(limit);
     } on TimeoutException {
       throw const ApiException(
         'The INTELLISCREEN server did not respond in time. Please try again.',
+        isNetworkError: true,
       );
     } on http.ClientException {
       throw ApiException(
         'Cannot reach the INTELLISCREEN server at $baseUrl. '
         'Check that the backend is running, then retry.',
+        isNetworkError: true,
       );
     }
 
@@ -173,8 +320,10 @@ class ApiClient {
       decoded = response.body.isEmpty ? null : jsonDecode(response.body);
     } on FormatException {
       if (ok) throw const ApiException('Unexpected response from the server.');
-      throw ApiException('Request failed (HTTP ${response.statusCode}).',
-          statusCode: response.statusCode);
+      throw ApiException(
+        'Request failed (HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
     }
     if (ok) return decoded;
 

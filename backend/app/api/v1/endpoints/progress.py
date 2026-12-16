@@ -33,6 +33,8 @@ def get_child_progress(
             assessment_id=assessment.id,
             assessment_type=assessment.assessment_type,
             assessment_status=assessment.status,
+            age_group=assessment.age_group,
+            session=assessment.session,
             assessment_date=assessment.created_at,
             updated_at=assessment.updated_at,
             completed_at=assessment.completed_at,

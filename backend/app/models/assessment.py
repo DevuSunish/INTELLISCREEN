@@ -27,6 +27,10 @@ class Assessment(Base):
 
     status = Column(String(30), nullable=False, default=ASSESSMENT_IN_PROGRESS)
 
+    # Chosen by the assessor when starting; selects the protocol content.
+    age_group = Column(String(10), nullable=True)
+    session = Column(String(10), nullable=True)
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -58,6 +62,22 @@ class Assessment(Base):
         "ScreeningResult",
         uselist=False,
         lazy="selectin",
+    )
+
+    # Loaded only when used, so ordinary assessment requests skip these queries
+    # (each query is a network round trip to the database).
+    responses = relationship(
+        "ItemResponse",
+        cascade="all, delete-orphan",
+        order_by="ItemResponse.id",
+        lazy="select",
+    )
+
+    recordings = relationship(
+        "AudioRecording",
+        cascade="all, delete-orphan",
+        order_by="AudioRecording.id",
+        lazy="select",
     )
 
     @property

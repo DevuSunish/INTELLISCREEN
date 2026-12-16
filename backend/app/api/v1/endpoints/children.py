@@ -18,7 +18,7 @@ def create_child(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Create a profile owned by the current account (not used by the app UI)."""
+    """Create a profile owned by the current account."""
     existing = (
         db.query(ChildProfile)
         .filter(ChildProfile.participant_code == child_data.participant_code)

@@ -19,11 +19,23 @@ ASSESSMENT_STATUSES = (
 ACTIVITY_NOT_STARTED = "not_started"
 ACTIVITY_IN_PROGRESS = "in_progress"
 ACTIVITY_COMPLETED = "completed"
+# The assessor chose not to administer the module; it carries no data.
+ACTIVITY_SKIPPED = "skipped"
 ACTIVITY_STATUSES = (
     ACTIVITY_NOT_STARTED,
     ACTIVITY_IN_PROGRESS,
     ACTIVITY_COMPLETED,
+    ACTIVITY_SKIPPED,
 )
+# An assessment can be completed once every activity is in one of these states.
+ACTIVITY_FINISHED_STATUSES = (ACTIVITY_COMPLETED, ACTIVITY_SKIPPED)
+
+# Assessor marking of phonological items: CORRECT (1), INCORRECT (0),
+# NOT ATTEMPTED (null). No totals are computed.
+MARK_CORRECT = "correct"
+MARK_INCORRECT = "incorrect"
+MARK_NOT_ATTEMPTED = "not_attempted"
+MARKS = (MARK_CORRECT, MARK_INCORRECT, MARK_NOT_ATTEMPTED)
 
 # Stable keys of the five screening activities; they match the Flutter catalog.
 SCREENING_ACTIVITY_KEYS = ("handwriting", "reading", "phonological", "ran", "memory")

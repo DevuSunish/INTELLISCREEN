@@ -57,7 +57,8 @@ DateTime? readOptionalDate(Map<String, dynamic> json, String key) {
 }
 
 DateTime readDate(Map<String, dynamic> json, String key) {
-  return readOptionalDate(json, key) ?? (throw FormatException('Missing timestamp "$key"'));
+  return readOptionalDate(json, key) ??
+      (throw FormatException('Missing timestamp "$key"'));
 }
 
 String formatDate(DateTime date) => '${date.month}/${date.day}/${date.year}';

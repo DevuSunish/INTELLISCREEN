@@ -1,0 +1,20 @@
+name: intelliscreen_backend
+description: INTELLISCREEN Dart Shelf API server with Neon PostgreSQL persistence.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  crypto: ^3.0.6
+  dotenv: ^4.2.0
+  http_parser: ^4.0.2
+  mime: ^2.0.0
+  postgres: ^3.5.4
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

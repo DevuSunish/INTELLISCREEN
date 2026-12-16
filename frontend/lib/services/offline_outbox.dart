@@ -1,0 +1,196 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/assessment_content.dart';
+import 'api_client.dart';
+import 'child_api_service.dart';
+
+/// Changes made without internet, kept on the tablet until they can be sent.
+///
+/// Answers, timings and recordings are saved here when the server cannot be
+/// reached, and uploaded later by [flush]. Later changes to the same item or
+/// recording replace earlier ones. Everything is stored in one JSON file plus
+/// the WAV files, so it survives closing the app.
+class OfflineOutbox {
+  OfflineOutbox({Directory? directory}) : _directory = directory;
+
+  /// The outbox used by the app.
+  static final OfflineOutbox shared = OfflineOutbox();
+
+  Directory? _directory;
+  List<Map<String, dynamic>>? _entries;
+  bool _flushing = false;
+
+  /// How many changes are waiting to upload.
+  final ValueNotifier<int> pending = ValueNotifier(0);
+
+  /// Reasons the server refused changes that were then dropped (for example
+  /// the assessment was finished meanwhile). Shown once, then cleared.
+  final List<String> dropped = [];
+
+  Future<Directory> _dir() async {
+    var dir = _directory;
+    if (dir == null) {
+      final base = await getApplicationDocumentsDirectory();
+      dir = Directory('${base.path}/outbox');
+    }
+    await dir.create(recursive: true);
+    return _directory = dir;
+  }
+
+  @visibleForTesting
+  Future<Directory> directoryForTest() => _dir();
+
+  Future<File> _file() async => File('${(await _dir()).path}/outbox.json');
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final loaded = _entries;
+    if (loaded != null) return loaded;
+    final file = await _file();
+    var entries = <Map<String, dynamic>>[];
+    if (await file.exists()) {
+      try {
+        entries = [
+          for (final e in jsonDecode(await file.readAsString()) as List)
+            Map<String, dynamic>.from(e as Map),
+        ];
+      } on FormatException {
+        entries = [];
+      }
+    }
+    pending.value = entries.length;
+    return _entries = entries;
+  }
+
+  Future<void> _save() async {
+    final entries = _entries ?? [];
+    await (await _file()).writeAsString(jsonEncode(entries));
+    pending.value = entries.length;
+  }
+
+  /// Loads what a previous run left behind, so the count is right at start-up.
+  Future<void> restore() => _load();
+
+  Future<int> countFor(int assessmentId) async =>
+      (await _load()).where((e) => e['assessment_id'] == assessmentId).length;
+
+  /// Keeps an answer or timing. Fields sent as null keep their earlier value.
+  Future<void> addAnswer({
+    required int assessmentId,
+    required String itemId,
+    String? response,
+    ItemMark? mark,
+    String? remarks,
+    int? durationMs,
+  }) async {
+    final entries = await _load();
+    final index = entries.indexWhere(
+      (e) =>
+          e['type'] == 'answer' &&
+          e['assessment_id'] == assessmentId &&
+          e['item_id'] == itemId,
+    );
+    final merged = <String, dynamic>{
+      'type': 'answer',
+      'assessment_id': assessmentId,
+      'item_id': itemId,
+      if (index != -1) ...entries[index],
+      'response': ?response,
+      'mark': ?mark?.apiValue,
+      'remarks': ?remarks,
+      'duration_ms': ?durationMs,
+    };
+    if (index == -1) {
+      entries.add(merged);
+    } else {
+      entries[index] = merged;
+    }
+    await _save();
+  }
+
+  /// Copies a finished recording into the outbox.
+  Future<void> addRecording({
+    required int assessmentId,
+    required String activityKey,
+    required String filePath,
+  }) async {
+    final entries = await _load();
+    final folder = Directory('${(await _dir()).path}/audio');
+    await folder.create(recursive: true);
+    final copy = '${folder.path}/$assessmentId-$activityKey.wav';
+    await File(filePath).copy(copy);
+    entries.removeWhere(
+      (e) =>
+          e['type'] == 'recording' &&
+          e['assessment_id'] == assessmentId &&
+          e['activity_key'] == activityKey,
+    );
+    entries.add({
+      'type': 'recording',
+      'assessment_id': assessmentId,
+      'activity_key': activityKey,
+      'path': copy,
+    });
+    await _save();
+  }
+
+  /// Sends everything that is waiting, oldest first. Stops at the first
+  /// network failure or sign-in problem and keeps the rest. Changes the server
+  /// refuses for good (4xx) are dropped and noted in [dropped].
+  Future<void> flush(ChildApiService api) async {
+    if (_flushing) return;
+    _flushing = true;
+    try {
+      final entries = await _load();
+      while (entries.isNotEmpty) {
+        final entry = entries.first;
+        try {
+          if (entry['type'] == 'answer') {
+            await api.saveResponse(
+              assessmentId: entry['assessment_id'] as int,
+              itemId: entry['item_id'] as String,
+              response: entry['response'] as String?,
+              mark: ItemMarkApi.fromApi(entry['mark'] as String?),
+              remarks: entry['remarks'] as String?,
+              durationMs: entry['duration_ms'] as int?,
+            );
+          } else {
+            final path = entry['path'] as String;
+            if (await File(path).exists()) {
+              await api.uploadRecording(
+                assessmentId: entry['assessment_id'] as int,
+                activityKey: entry['activity_key'] as String,
+                filePath: path,
+              );
+            }
+            await _deleteAudio(path);
+          }
+        } on ApiException catch (error) {
+          if (error.isNetworkError ||
+              error.isUnauthorized ||
+              (error.statusCode ?? 500) >= 500) {
+            break;
+          }
+          dropped.add(error.message);
+          if (entry['type'] == 'recording')
+            await _deleteAudio(entry['path'] as String);
+        }
+        entries.removeAt(0);
+        await _save();
+      }
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  Future<void> _deleteAudio(String path) async {
+    try {
+      await File(path).delete();
+    } on FileSystemException {
+      // Already gone.
+    }
+  }
+}

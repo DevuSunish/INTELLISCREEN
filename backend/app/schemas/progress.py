@@ -9,6 +9,8 @@ class AssessmentHistoryItem(BaseModel):
     assessment_id: int
     assessment_type: str
     assessment_status: str
+    age_group: str | None = None
+    session: str | None = None
     assessment_date: UTCDateTime
     updated_at: UTCDateTime | None = None
     completed_at: UTCDateTime | None = None

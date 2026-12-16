@@ -1,0 +1,27 @@
+# Render Blueprint for the INTELLISCREEN Dart API (free plan).
+# In Render: New → Blueprint → pick this repository. Values marked sync: false
+# are asked for once in the Render dashboard; they are never stored in git.
+services:
+  - type: web
+    name: intelliscreen-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL # Neon connection string
+        sync: false
+      - key: INTELLISCREEN_TOKEN_SECRET # random; keeps sign-ins valid across restarts
+        generateValue: true
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: INTELLISCREEN_AUTO_DELETE_RECORDINGS # "true" once the model is trusted
+        value: "false"
