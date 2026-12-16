@@ -14,16 +14,22 @@ class ChildApiService {
   Future<List<BackendChild>> getChildren() async {
     final data = await client.get('/children/');
     return client.parse(
-      () => asJsonList(data).map((item) => BackendChild.fromJson(asJsonMap(item))).toList(),
+      () =>
+          asJsonList(data)
+              .map((item) => BackendChild.fromJson(asJsonMap(item)))
+              .toList(),
     );
   }
 
   /// The account's in-progress assessment for this child, if there is one.
   Future<AssessmentSummary?> findActiveAssessment(int childId) async {
-    final data = await client.get('/assessments/', query: {
-      'child_id': '$childId',
-      'status': AssessmentStatus.inProgress.apiValue,
-    });
+    final data = await client.get(
+      '/assessments/',
+      query: {
+        'child_id': '$childId',
+        'status': AssessmentStatus.inProgress.apiValue,
+      },
+    );
     final assessments = client.parse(
       () => asJsonList(data)
           .map((item) => AssessmentSummary.fromAssessmentJson(asJsonMap(item)))
@@ -38,25 +44,43 @@ class ChildApiService {
     required int ageYears,
     String? gender,
     String? grade,
+    bool audioConsent = false,
   }) async {
     final data = await client.post('/children/', {
       'participant_code': participantCode,
       'age_years': ageYears,
       'gender': gender,
       'grade': grade,
+      'audio_consent': audioConsent,
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }
 
+  /// Records or withdraws the guardian's consent to audio recording.
+  Future<BackendChild> setAudioConsent(int childId, bool consent) async {
+    final data = await client.put('/children/$childId/consent', {
+      'consent': consent,
+    });
+    return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
+  }
+
+  /// Withdrawal: deletes the child, their assessments and recordings.
+  Future<void> deleteChild(int childId) => client.delete('/children/$childId');
+
   /// Starts a Session 1 assessment for the chosen age group; the backend
   /// returns the open one if it already exists.
-  Future<AssessmentSummary> startAssessment(int childId, String ageGroup) async {
+  Future<AssessmentSummary> startAssessment(
+    int childId,
+    String ageGroup,
+  ) async {
     final data = await client.post('/assessments/', {
       'child_id': childId,
       'assessment_type': 'screening',
       'age_group': ageGroup,
     });
-    return client.parse(() => AssessmentSummary.fromAssessmentJson(asJsonMap(data)));
+    return client.parse(
+      () => AssessmentSummary.fromAssessmentJson(asJsonMap(data)),
+    );
   }
 
   Future<AssessmentContent> getContent(int assessmentId) async {
@@ -67,7 +91,10 @@ class ChildApiService {
   Future<List<SavedResponse>> getResponses(int assessmentId) async {
     final data = await client.get('/assessments/$assessmentId/responses');
     return client.parse(
-      () => asJsonList(data).map((item) => SavedResponse.fromJson(asJsonMap(item))).toList(),
+      () =>
+          asJsonList(data)
+              .map((item) => SavedResponse.fromJson(asJsonMap(item)))
+              .toList(),
     );
   }
 
@@ -95,7 +122,10 @@ class ChildApiService {
   Future<List<SavedRecording>> getRecordings(int assessmentId) async {
     final data = await client.get('/assessments/$assessmentId/recordings');
     return client.parse(
-      () => asJsonList(data).map((item) => SavedRecording.fromJson(asJsonMap(item))).toList(),
+      () =>
+          asJsonList(data)
+              .map((item) => SavedRecording.fromJson(asJsonMap(item)))
+              .toList(),
     );
   }
 
@@ -130,11 +160,12 @@ class ChildApiService {
     required int assessmentId,
     required AssessmentStatus status,
   }) async {
-    final data = await client.patch(
-      '/assessments/$assessmentId/status',
-      {'status': status.apiValue},
+    final data = await client.patch('/assessments/$assessmentId/status', {
+      'status': status.apiValue,
+    });
+    return client.parse(
+      () => AssessmentSummary.fromAssessmentJson(asJsonMap(data)),
     );
-    return client.parse(() => AssessmentSummary.fromAssessmentJson(asJsonMap(data)));
   }
 
   Future<ChildProgress> getProgress(int childId) async {

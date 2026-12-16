@@ -44,7 +44,10 @@ class ModuleContent extends StatelessWidget {
       case 'reading':
         return _ReadingModule(controller: controller, reading: content.reading);
       case 'phonological':
-        return _PhonologicalModule(controller: controller, sections: content.phonological);
+        return _PhonologicalModule(
+          controller: controller,
+          sections: content.phonological,
+        );
       case 'ran':
         return _RanModule(controller: controller, ran: content.ran);
       case 'memory':
@@ -81,7 +84,11 @@ class _Panel extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _ink),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _ink,
+                  ),
                 ),
               ),
               if (tag != null) _Tag(tag!),
@@ -109,7 +116,11 @@ class _Tag extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _muted),
+        style: const TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: _muted,
+        ),
       ),
     );
   }
@@ -136,12 +147,21 @@ class _Script extends StatelessWidget {
         children: [
           const Text(
             'Assessor says:',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0369A1)),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0369A1),
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             '"$text"',
-            style: const TextStyle(fontSize: 13, height: 1.4, fontStyle: FontStyle.italic, color: _ink),
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              fontStyle: FontStyle.italic,
+              color: _ink,
+            ),
           ),
           if (note != null) ...[
             const SizedBox(height: 4),
@@ -170,7 +190,12 @@ class _ChildText extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 24, height: 1.6, color: _ink, fontWeight: FontWeight.w500),
+        style: const TextStyle(
+          fontSize: 24,
+          height: 1.6,
+          color: _ink,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
@@ -186,11 +211,20 @@ class _AssessorText extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w700)),
-          TextSpan(text: text),
-        ]),
-        style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF334155)),
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label: ',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            TextSpan(text: text),
+          ],
+        ),
+        style: const TextStyle(
+          fontSize: 13,
+          height: 1.4,
+          color: Color(0xFF334155),
+        ),
       ),
     );
   }
@@ -247,18 +281,28 @@ class _TimedRecorderState extends State<_TimedRecorder> {
   }
 
   Future<void> _start() async {
-    final hasData = (widget.timedItemId != null &&
+    final hasData =
+        (widget.timedItemId != null &&
             controller.responseFor(widget.timedItemId!)?.durationMs != null) ||
-        (widget.recordActivity != null && controller.recordingFor(widget.recordActivity!) != null);
+        (widget.recordActivity != null &&
+            controller.recordingFor(widget.recordActivity!) != null);
     if (hasData) {
       final replace = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Record again?'),
-          content: const Text('The saved timing and recording for this task will be replaced.'),
+          content: const Text(
+            'The saved timing and recording for this task will be replaced.',
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Keep')),
-            TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Replace')),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Keep'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Replace'),
+            ),
           ],
         ),
       );
@@ -277,7 +321,10 @@ class _TimedRecorderState extends State<_TimedRecorder> {
     _stopwatch
       ..reset()
       ..start();
-    _ticker = Timer.periodic(const Duration(milliseconds: 100), (_) => setState(() {}));
+    _ticker = Timer.periodic(
+      const Duration(milliseconds: 100),
+      (_) => setState(() {}),
+    );
     setState(() {});
   }
 
@@ -300,7 +347,10 @@ class _TimedRecorderState extends State<_TimedRecorder> {
     setState(() => _saving = true);
     try {
       if (widget.timedItemId != null) {
-        await controller.saveResponse(widget.timedItemId!, durationMs: durationMs);
+        await controller.saveResponse(
+          widget.timedItemId!,
+          durationMs: durationMs,
+        );
       }
       if (file != null) {
         await controller.uploadRecording(widget.recordActivity!, file);
@@ -319,10 +369,12 @@ class _TimedRecorderState extends State<_TimedRecorder> {
   Widget build(BuildContext context) {
     final running = _stopwatch.isRunning;
     final canStart = controller.canRecord(widget.activityKey) && !_saving;
-    final savedDuration =
-        widget.timedItemId == null ? null : controller.responseFor(widget.timedItemId!)?.durationMs;
-    final savedRecording =
-        widget.recordActivity == null ? null : controller.recordingFor(widget.recordActivity!);
+    final savedDuration = widget.timedItemId == null
+        ? null
+        : controller.responseFor(widget.timedItemId!)?.durationMs;
+    final savedRecording = widget.recordActivity == null
+        ? null
+        : controller.recordingFor(widget.recordActivity!);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -337,7 +389,9 @@ class _TimedRecorderState extends State<_TimedRecorder> {
           Row(
             children: [
               Icon(
-                running ? Icons.fiber_manual_record_rounded : Icons.timer_outlined,
+                running
+                    ? Icons.fiber_manual_record_rounded
+                    : Icons.timer_outlined,
                 color: running ? _red : _muted,
                 size: 18,
               ),
@@ -353,11 +407,18 @@ class _TimedRecorderState extends State<_TimedRecorder> {
               ),
               if (running && widget.recordActivity != null) ...[
                 const SizedBox(width: 8),
-                const Text('Recording…', style: TextStyle(fontSize: 12, color: _red)),
+                const Text(
+                  'Recording…',
+                  style: TextStyle(fontSize: 12, color: _red),
+                ),
               ],
               const Spacer(),
               if (_saving)
-                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               else if (running)
                 ElevatedButton.icon(
                   // The app theme makes buttons full width, which a Row cannot lay out.
@@ -379,7 +440,9 @@ class _TimedRecorderState extends State<_TimedRecorder> {
                   ),
                   onPressed: canStart ? _start : null,
                   icon: Icon(
-                    widget.recordActivity != null ? Icons.mic_rounded : Icons.play_arrow_rounded,
+                    widget.recordActivity != null
+                        ? Icons.mic_rounded
+                        : Icons.play_arrow_rounded,
                     size: 18,
                   ),
                   label: Text(widget.startLabel),
@@ -398,13 +461,18 @@ class _TimedRecorderState extends State<_TimedRecorder> {
             const SizedBox(height: 8),
             Text(
               [
-                if (savedDuration != null) 'Saved time: ${formatDuration(savedDuration)}',
+                if (savedDuration != null)
+                  'Saved time: ${formatDuration(savedDuration)}',
                 if (savedRecording != null)
                   'Saved recording: '
                       '${savedRecording.durationMs == null ? '' : formatDuration(savedRecording.durationMs!)} '
                       '(${(savedRecording.sizeBytes / 1024).toStringAsFixed(0)} KB)',
               ].join('   •   '),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF0F766E), fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF0F766E),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ],
@@ -434,7 +502,10 @@ class _HandwritingModule extends StatelessWidget {
           tag: copy.id,
           children: [
             _Script(copy.script),
-            const Text('Shown to the child:', style: TextStyle(fontSize: 11, color: _muted)),
+            const Text(
+              'Shown to the child:',
+              style: TextStyle(fontSize: 11, color: _muted),
+            ),
             const SizedBox(height: 4),
             _ChildText(copy.text),
             _TimedRecorder(
@@ -482,7 +553,10 @@ class _ReadingModule extends StatelessWidget {
       children: [
         _Script(reading.script),
         _AssessorText('Title (assessor view only)', reading.title),
-        const Text('Shown to the child:', style: TextStyle(fontSize: 11, color: _muted)),
+        const Text(
+          'Shown to the child:',
+          style: TextStyle(fontSize: 11, color: _muted),
+        ),
         const SizedBox(height: 4),
         _ChildText(reading.passage),
         _TimedRecorder(
@@ -505,7 +579,9 @@ class _PhonologicalModule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [for (final section in sections) ...section.items];
-    final marked = items.where((item) => controller.responseFor(item.id)?.mark != null).length;
+    final marked = items
+        .where((item) => controller.responseFor(item.id)?.mark != null)
+        .length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -525,7 +601,9 @@ class _PhonologicalModule extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: controller.savingAnswers ? const Color(0xFF0369A1) : const Color(0xFF0F766E),
+                  color: controller.savingAnswers
+                      ? const Color(0xFF0369A1)
+                      : const Color(0xFF0F766E),
                 ),
               ),
             ],
@@ -552,7 +630,11 @@ class _PhonologicalItemCard extends StatefulWidget {
   final AssessmentController controller;
   final PhonologicalItem item;
 
-  const _PhonologicalItemCard({super.key, required this.controller, required this.item});
+  const _PhonologicalItemCard({
+    super.key,
+    required this.controller,
+    required this.item,
+  });
 
   @override
   State<_PhonologicalItemCard> createState() => _PhonologicalItemCardState();
@@ -583,7 +665,8 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
         remarks: _remarks.text,
       );
     } on ApiException catch (error) {
-      if (mounted) _showError(context, 'Could not save Q${item.number}: $error');
+      if (mounted)
+        _showError(context, 'Could not save Q${item.number}: $error');
     }
   }
 
@@ -602,7 +685,8 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
   Widget build(BuildContext context) {
     final saved = controller.responseFor(item.id);
     final enabled = controller.canRecord('phonological');
-    final remarksChanged = saved != null && _remarks.text.trim() != (saved.remarks ?? '');
+    final remarksChanged =
+        saved != null && _remarks.text.trim() != (saved.remarks ?? '');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -610,14 +694,20 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: saved?.mark == null ? _border : const Color(0xFF99F6E4)),
+        border: Border.all(
+          color: saved?.mark == null ? _border : const Color(0xFF99F6E4),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Q${item.number}. ${item.question}',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _ink),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: _ink,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -632,14 +722,19 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
               children: [
                 for (final (index, option) in item.options.indexed)
                   ChoiceChip(
-                    label: Text('${'ABCD'[index]}: $option', style: const TextStyle(fontSize: 15)),
+                    label: Text(
+                      '${'ABCD'[index]}: $option',
+                      style: const TextStyle(fontSize: 15),
+                    ),
                     selected: saved?.response == option,
                     onSelected: enabled ? (_) => _save(option: option) : null,
                   ),
                 ChoiceChip(
                   label: const Text('Not attempted'),
                   selected: saved?.mark == ItemMark.notAttempted,
-                  onSelected: enabled ? (_) => _save(mark: ItemMark.notAttempted) : null,
+                  onSelected: enabled
+                      ? (_) => _save(mark: ItemMark.notAttempted)
+                      : null,
                 ),
               ],
             ),
@@ -647,7 +742,11 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
               const SizedBox(height: 6),
               Text(
                 'Auto-marked: ${saved!.mark!.label}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F766E)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F766E),
+                ),
               ),
             ],
           ] else
@@ -713,7 +812,10 @@ class _RanModule extends StatelessWidget {
       title: 'Rapid Automatized Naming',
       tag: ran.id,
       children: [
-        _Script(ran.script, note: 'Then say: "${ran.goScript}" and press Start.'),
+        _Script(
+          ran.script,
+          note: 'Then say: "${ran.goScript}" and press Start.',
+        ),
         Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(12),
@@ -735,7 +837,11 @@ class _RanModule extends StatelessWidget {
                             cell.display,
                             textAlign: TextAlign.center,
                             semanticsLabel: cell.label,
-                            style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: _ink),
+                            style: const TextStyle(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w700,
+                              color: _ink,
+                            ),
                           ),
                         ),
                       ),
@@ -781,12 +887,23 @@ class _MemoryModule extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(level.label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+                Text(
+                  level.label,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 for (final (index, trial) in level.trials.indexed)
                   Text(
                     'Trial ${index + 1}:  ${trial.join(' - ')}',
-                    style: const TextStyle(fontSize: 18, height: 1.5, color: Color(0xFF334155)),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      height: 1.5,
+                      color: Color(0xFF334155),
+                    ),
                   ),
               ],
             ),

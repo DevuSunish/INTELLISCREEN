@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Status of an individual module within an assessment session.
-enum ActivityStatus {
-  notStarted,
-  inProgress,
-  completed,
-  skipped,
-}
+enum ActivityStatus { notStarted, inProgress, completed, skipped }
 
 /// Conversion to and from the backend's activity status vocabulary.
 extension ActivityStatusApi on ActivityStatus {
@@ -85,7 +80,8 @@ extension ActivityStatusExtension on ActivityStatus {
   }
 
   /// Completed or skipped: the module no longer blocks completing the assessment.
-  bool get isFinished => this == ActivityStatus.completed || this == ActivityStatus.skipped;
+  bool get isFinished =>
+      this == ActivityStatus.completed || this == ActivityStatus.skipped;
 }
 
 /// One of the five Session 1 modules. The [id] is the stable activity key
@@ -112,8 +108,7 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'handwriting',
       title: 'Handwriting',
-      shortDescription:
-          'Copying and dictation on paper. The app times each task; the sheet is photographed separately.',
+      shortDescription: 'Copying and dictation on paper. The app times each task; the sheet is photographed separately.',
       icon: Icons.draw_outlined,
       accentColor: Color(0xFF0D9488),
     ),
@@ -127,8 +122,7 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'phonological',
       title: 'Phonological Awareness',
-      shortDescription:
-          'Each item is marked Correct, Incorrect or Not attempted, with optional remarks.',
+      shortDescription: 'Each item is marked Correct, Incorrect or Not attempted, with optional remarks.',
       icon: Icons.record_voice_over_outlined,
       accentColor: Color(0xFF0F766E),
     ),

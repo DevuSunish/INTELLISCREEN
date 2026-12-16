@@ -9,8 +9,10 @@ enum UserRole {
   /// The backend's role value ('parent', 'teacher', 'assessor').
   String get apiValue => name;
 
-  static UserRole fromApi(String value) =>
-      UserRole.values.firstWhere((role) => role.name == value, orElse: () => UserRole.parent);
+  static UserRole fromApi(String value) => UserRole.values.firstWhere(
+    (role) => role.name == value,
+    orElse: () => UserRole.parent,
+  );
 
   String get label {
     switch (this) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
@@ -20,7 +21,10 @@ class ActivityDetailScreen extends StatelessWidget {
   ChildRecord get child => controller.child;
 
   /// Saves the new status of this module, then confirms it.
-  Future<void> _setStatus(BuildContext context, ActivityStatus newStatus) async {
+  Future<void> _setStatus(
+    BuildContext context,
+    ActivityStatus newStatus,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await controller.setActivityStatus(activity.id, newStatus);
@@ -43,12 +47,19 @@ class ActivityDetailScreen extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         content: Row(
           children: [
-            const Icon(Icons.check_circle_outline, color: Colors.white, size: 18),
+            const Icon(
+              Icons.check_circle_outline,
+              color: Colors.white,
+              size: 18,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 '${activity.title} saved as "${newStatus.label}".',
-                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
@@ -115,7 +126,8 @@ class ActivityDetailScreen extends StatelessWidget {
                 listenable: controller,
                 builder: (context, _) {
                   final status = controller.statusOf(activity.id);
-                  final bool canEdit = controller.hasActiveAssessment && !controller.busy;
+                  final bool canEdit =
+                      controller.hasActiveAssessment && !controller.busy;
                   final content = controller.content;
 
                   return Column(
@@ -123,7 +135,10 @@ class ActivityDetailScreen extends StatelessWidget {
                     children: [
                       // Candidate Context Banner
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
@@ -174,7 +189,10 @@ class ActivityDetailScreen extends StatelessWidget {
                             ),
                             // Current Module Status Badge
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: status.bgColor,
                                 borderRadius: BorderRadius.circular(8),
@@ -216,7 +234,11 @@ class ActivityDetailScreen extends StatelessWidget {
                             '${activity.shortDescription}\n\n'
                             'Start the assessment and choose an age group on the previous '
                             'screen to see this module\'s questions.',
-                            style: const TextStyle(fontSize: 12, height: 1.45, color: Color(0xFF475569)),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.45,
+                              color: Color(0xFF475569),
+                            ),
                           ),
                         )
                       else if (status == ActivityStatus.skipped)
@@ -229,7 +251,10 @@ class ActivityDetailScreen extends StatelessWidget {
                           ),
                           child: const Text(
                             'This module was skipped. Resume it below to record data.',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF92400E),
+                            ),
                           ),
                         )
                       else
@@ -241,7 +266,8 @@ class ActivityDetailScreen extends StatelessWidget {
                       const SizedBox(height: 22),
 
                       // Module status controls
-                      if (controller.hasActiveAssessment && content != null) ...[
+                      if (controller.hasActiveAssessment &&
+                          content != null) ...[
                         if (status == ActivityStatus.skipped)
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
@@ -254,9 +280,15 @@ class ActivityDetailScreen extends StatelessWidget {
                               ),
                             ),
                             onPressed: canEdit
-                                ? () => _setStatus(context, ActivityStatus.inProgress)
+                                ? () => _setStatus(
+                                    context,
+                                    ActivityStatus.inProgress,
+                                  )
                                 : null,
-                            icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                            icon: const Icon(
+                              Icons.play_arrow_rounded,
+                              size: 16,
+                            ),
                             label: const Text('Resume Module'),
                           )
                         else
@@ -266,14 +298,21 @@ class ActivityDetailScreen extends StatelessWidget {
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: const Color(0xFFB45309),
-                                    side: const BorderSide(color: Color(0xFFFDE68A)),
+                                    side: const BorderSide(
+                                      color: Color(0xFFFDE68A),
+                                    ),
                                     minimumSize: const Size.fromHeight(46),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  onPressed: canEdit ? () => _confirmSkip(context) : null,
-                                  icon: const Icon(Icons.skip_next_rounded, size: 16),
+                                  onPressed: canEdit
+                                      ? () => _confirmSkip(context)
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.skip_next_rounded,
+                                    size: 16,
+                                  ),
                                   label: const Text('Skip Module'),
                                 ),
                               ),
@@ -288,10 +327,18 @@ class ActivityDetailScreen extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  onPressed: canEdit && status != ActivityStatus.completed
-                                      ? () => _setStatus(context, ActivityStatus.completed)
+                                  onPressed:
+                                      canEdit &&
+                                          status != ActivityStatus.completed
+                                      ? () => _setStatus(
+                                          context,
+                                          ActivityStatus.completed,
+                                        )
                                       : null,
-                                  icon: const Icon(Icons.check_rounded, size: 16),
+                                  icon: const Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                  ),
                                   label: const Text('Mark Module Completed'),
                                 ),
                               ),

@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
+
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
 import '../services/api_client.dart';
 import 'assessment_record_screen.dart';
 import 'assessment_workflow_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
+import 'privacy_policy_screen.dart';
 
 /// Screen displaying an individual child's details, screening history, and entry points.
 /// History comes from the backend; no diagnostic claims are fabricated.
 class ChildProfileScreen extends StatefulWidget {
   final ChildRecord child;
 
-  const ChildProfileScreen({
-    super.key,
-    required this.child,
-  });
+  const ChildProfileScreen({super.key, required this.child});
 
   @override
   State<ChildProfileScreen> createState() => _ChildProfileScreenState();
 }
 
 class _ChildProfileScreenState extends State<ChildProfileScreen> {
-  ChildRecord get child => widget.child;
+  late ChildRecord child = widget.child;
+  bool _savingConsent = false;
 
   ChildProgress? _progress;
   bool _loading = false;
@@ -49,6 +49,129 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     }
   }
 
+  Future<void> _setConsent(bool consent) async {
+    if (_savingConsent) return;
+    setState(() => _savingConsent = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final updated = await childrenStore.setAudioConsent(child, consent);
+      if (mounted) setState(() => child = updated);
+    } on ApiException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not save consent: ${error.message}')),
+      );
+    } finally {
+      if (mounted) setState(() => _savingConsent = false);
+    }
+  }
+
+  /// Withdrawal: asks first, then deletes this child's data and recordings.
+  Future<void> _deleteChild() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete all data for this child?'),
+        content: Text(
+          'This permanently deletes ${child.participantCode}\'s profile, all assessments, '
+          'answers, results and voice recordings from the server. It cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFB91C1C),
+            ),
+            child: const Text('Delete everything'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await childrenStore.deleteChild(child);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('All data for this child was deleted.')),
+      );
+      navigator.pop();
+    } on ApiException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not delete: ${error.message}')),
+      );
+    }
+  }
+
+  /// Consent and withdrawal, shown for real (non-demo) profiles only.
+  Widget _privacyCard() {
+    final consented = child.audioConsentAt != null;
+    return Card(
+      elevation: 1,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Privacy and consent',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: consented,
+              onChanged: _savingConsent ? null : _setConsent,
+              title: const Text(
+                'Parent/guardian consented to audio recording',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                consented
+                    ? 'Consent given on ${formatDate(child.audioConsentAt!)}.'
+                    : 'Not given yet: voice tasks cannot be recorded for this child.',
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicyScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                  label: const Text('Privacy policy'),
+                ),
+                TextButton.icon(
+                  onPressed: _deleteChild,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFB91C1C),
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                  label: const Text('Delete all data for this child'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Opens the assessment workflow, then reloads saved progress.
   Future<void> _navigateToAssessmentWorkflow(BuildContext context) async {
     await Navigator.of(context).push(
@@ -66,7 +189,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: Row(
             children: [
               Container(
@@ -75,7 +200,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                   color: const Color(0xFFE0F2FE),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.timeline_rounded, color: Color(0xFF0284C7), size: 20),
+                child: const Icon(
+                  Icons.timeline_rounded,
+                  color: Color(0xFF0284C7),
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 10),
               const Expanded(
@@ -92,23 +221,34 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
             children: [
               Text(
                 'Longitudinal Trend for ${child.name}',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 10),
               const Text(
                 'Longitudinal monitoring evaluates how a child responds to targeted instructional interventions over time.\n\n'
                 'To plot progress curves, at least two completed screening sessions (e.g., Beginning of Year vs. Mid-Year) are required.',
-                style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF475569)),
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.5,
+                  color: Color(0xFF475569),
+                ),
               ),
               const SizedBox(height: 12),
               Text(
                 progress == null
                     ? 'Saved progress could not be loaded.'
                     : 'Saved sessions: ${progress.totalAssessments} • '
-                        'Completed: ${progress.completedAssessments} • '
-                        'In progress: ${progress.inProgressAssessments} • '
-                        'Screening results: ${progress.resultsAvailable}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                          'Completed: ${progress.completedAssessments} • '
+                          'In progress: ${progress.inProgressAssessments} • '
+                          'Screening results: ${progress.resultsAvailable}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F172A),
+                ),
               ),
               const SizedBox(height: 12),
               Container(
@@ -120,12 +260,19 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.insights_rounded, size: 16, color: Color(0xFF0284C7)),
+                    Icon(
+                      Icons.insights_rounded,
+                      size: 16,
+                      color: Color(0xFF0284C7),
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Zero fabricated results. Counts come only from saved screening records.',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF334155)),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF334155),
+                        ),
                       ),
                     ),
                   ],
@@ -154,8 +301,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         : 'Not recorded';
 
     // Format registration date string
-    final String registeredText =
-        child.registeredDate != null ? formatDate(child.registeredDate!) : 'Not recorded';
+    final String registeredText = child.registeredDate != null
+        ? formatDate(child.registeredDate!)
+        : 'Not recorded';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -242,7 +390,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFF1F5F9),
-                                            borderRadius: BorderRadius.circular(6),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
                                           ),
                                           child: const Text(
                                             'DEMO',
@@ -294,11 +444,14 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                           const SizedBox(height: 10),
                           _DetailPill(
                             label: 'Status',
-                            value: _progress?.statusSummary ?? 'Status unavailable',
+                            value:
+                                _progress?.statusSummary ??
+                                'Status unavailable',
                             icon: Icons.verified_outlined,
                           ),
 
-                          if (child.notes != null && child.notes!.isNotEmpty) ...[
+                          if (child.notes != null &&
+                              child.notes!.isNotEmpty) ...[
                             const SizedBox(height: 14),
                             Container(
                               width: double.infinity,
@@ -306,7 +459,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                ),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,6 +491,10 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                       ),
                     ),
                   ),
+                  if (!child.isDemoRecord) ...[
+                    const SizedBox(height: 14),
+                    _privacyCard(),
+                  ],
                   const SizedBox(height: 20),
 
                   // Actions / Quick Entry Points
@@ -359,11 +518,15 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
-                          onPressed: () => _navigateToAssessmentWorkflow(context),
+                          onPressed: () =>
+                              _navigateToAssessmentWorkflow(context),
                           icon: const Icon(Icons.add_task_rounded, size: 18),
                           label: const Text(
                             'New Assessment',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -381,11 +544,15 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          onPressed: () => _showProgressTrackingPreview(context),
+                          onPressed: () =>
+                              _showProgressTrackingPreview(context),
                           icon: const Icon(Icons.timeline_rounded, size: 18),
                           label: const Text(
                             'Progress Tracking',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -435,7 +602,10 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             side: const BorderSide(color: Color(0xFFE2E8F0)),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 32,
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
@@ -446,7 +616,10 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF0FDFA),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: const Color(0xFFCCFBF1), width: 1.5),
+                                    border: Border.all(
+                                      color: const Color(0xFFCCFBF1),
+                                      width: 1.5,
+                                    ),
                                   ),
                                   child: const Icon(
                                     Icons.assignment_outlined,
@@ -484,13 +657,20 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: primaryTeal,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 12,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  onPressed: () => _navigateToAssessmentWorkflow(context),
-                                  icon: const Icon(Icons.add_task_rounded, size: 18),
+                                  onPressed: () =>
+                                      _navigateToAssessmentWorkflow(context),
+                                  icon: const Icon(
+                                    Icons.add_task_rounded,
+                                    size: 18,
+                                  ),
                                   label: const Text('Start New Assessment'),
                                 ),
                               ],
@@ -506,7 +686,10 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                           Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFCCFBF1),
                                   borderRadius: BorderRadius.circular(6),
@@ -522,8 +705,13 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               ),
                               const Spacer(),
                               TextButton.icon(
-                                onPressed: () => _navigateToAssessmentWorkflow(context),
-                                icon: const Icon(Icons.add_task_rounded, size: 16, color: primaryTeal),
+                                onPressed: () =>
+                                    _navigateToAssessmentWorkflow(context),
+                                icon: const Icon(
+                                  Icons.add_task_rounded,
+                                  size: 16,
+                                  color: primaryTeal,
+                                ),
                                 label: const Text(
                                   'Start New Assessment',
                                   style: TextStyle(
@@ -536,7 +724,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          ...assessments.map((record) => _AssessmentCardItem(record: record)),
+                          ...assessments.map(
+                            (record) => _AssessmentCardItem(record: record),
+                          ),
                         ],
                       );
                     },
@@ -562,7 +752,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                     child: const Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF166534)),
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: Color(0xFF166534),
+                        ),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -684,7 +878,8 @@ class _AssessmentCardItem extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         [
-                          if (record.ageGroup != null) 'Session 1 • ${ageGroupLabel(record.ageGroup!)}',
+                          if (record.ageGroup != null)
+                            'Session 1 • ${ageGroupLabel(record.ageGroup!)}',
                           dateText,
                         ].join(' • '),
                         style: const TextStyle(
@@ -696,7 +891,10 @@ class _AssessmentCardItem extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: statusBgColor,
                     borderRadius: BorderRadius.circular(6),
@@ -729,7 +927,11 @@ class _AssessmentCardItem extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.category_outlined, size: 14, color: Color(0xFF64748B)),
+                  const Icon(
+                    Icons.category_outlined,
+                    size: 14,
+                    color: Color(0xFF64748B),
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -751,7 +953,10 @@ class _AssessmentCardItem extends StatelessWidget {
               children: [
                 for (final activity in activities)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: record.statusOf(activity.id).bgColor,
                       borderRadius: BorderRadius.circular(6),
@@ -784,7 +989,8 @@ class _AssessmentCardItem extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => AssessmentRecordScreen(assessment: record),
+                      builder: (context) =>
+                          AssessmentRecordScreen(assessment: record),
                     ),
                   ),
                   icon: const Icon(Icons.fact_check_outlined, size: 16),
@@ -807,7 +1013,8 @@ class _AssessmentCardItem extends StatelessWidget {
                       'Category: ${result.resultCategory ?? 'not provided'}',
                       if (result.confidenceScore != null)
                         'Confidence: ${(result.confidenceScore! * 100).toStringAsFixed(0)}%',
-                      if (result.modelVersion != null) 'Model: ${result.modelVersion}',
+                      if (result.modelVersion != null)
+                        'Model: ${result.modelVersion}',
                     ].join(' • ')
                   : _noResultText(record),
               style: const TextStyle(
@@ -820,7 +1027,10 @@ class _AssessmentCardItem extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 result.modalityScores.entries
-                    .map((entry) => '${entry.key}: ${(entry.value * 100).toStringAsFixed(0)}%')
+                    .map(
+                      (entry) =>
+                          '${entry.key}: ${(entry.value * 100).toStringAsFixed(0)}%',
+                    )
                     .join(' • '),
                 style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
               ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'offline_banner.dart';
 import '../models/child_record.dart';
 import 'add_child_screen.dart';
 import 'child_profile_screen.dart';
@@ -50,8 +52,9 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
             builder: (context, _) => IconButton(
               tooltip: 'Reload profiles',
               icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
-              onPressed:
-                  childrenStore.state == LoadState.loading ? null : childrenStore.load,
+              onPressed: childrenStore.state == LoadState.loading
+                  ? null
+                  : childrenStore.load,
             ),
           ),
           const SizedBox(width: 8),
@@ -80,8 +83,12 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                 final state = childrenStore.state;
 
                 return ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 20,
+                  ),
                   children: [
+                    const OfflineBanner(),
                     // Header Card
                     Container(
                       padding: const EdgeInsets.all(18),
@@ -158,14 +165,21 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
 
                     // Demo Data Notice Pill
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE0F2FE),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Row(
                         children: [
-                          Icon(Icons.lock_clock_outlined, size: 16, color: Color(0xFF0369A1)),
+                          Icon(
+                            Icons.lock_clock_outlined,
+                            size: 16,
+                            color: Color(0xFF0369A1),
+                          ),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -225,7 +239,10 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                           child: Text(
                             'No child profiles are available. Restart the backend to restore the demo profiles.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                            style: TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       )
@@ -233,7 +250,8 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                       ...children.map(
                         (child) => _ChildCardItem(
                           child: child,
-                          statusLabel: childrenStore.progressFor(child)?.statusSummary ??
+                          statusLabel:
+                              childrenStore.progressFor(child)?.statusSummary ??
                               'Status unavailable',
                         ),
                       ),
@@ -277,7 +295,11 @@ class LoadErrorCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 18, color: Color(0xFFB91C1C)),
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 18,
+                color: Color(0xFFB91C1C),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -294,7 +316,11 @@ class LoadErrorCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             message,
-            style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF7F1D1D)),
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: Color(0xFF7F1D1D),
+            ),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
@@ -396,7 +422,10 @@ class _ChildCardItem extends StatelessWidget {
                       runSpacing: 4,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(6),
@@ -411,7 +440,10 @@ class _ChildCardItem extends StatelessWidget {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(6),
@@ -430,7 +462,10 @@ class _ChildCardItem extends StatelessWidget {
 
                     // Status Badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: badgeBgColor,
                         borderRadius: BorderRadius.circular(6),

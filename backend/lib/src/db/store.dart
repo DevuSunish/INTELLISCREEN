@@ -31,7 +31,20 @@ abstract interface class DatabaseStore {
     String? gender,
     String? grade,
     required int ownerId,
+    DateTime? audioConsentAt,
   });
+
+  /// Records (or, with null, withdraws) the guardian's consent to audio
+  /// recording. Returns the updated child.
+  Future<ChildProfileRecord> setAudioConsent(
+    int childId,
+    DateTime? audioConsentAt,
+  );
+
+  /// Deletes a child and everything recorded about them (assessments,
+  /// answers, results, recording rows). Returns the recording file paths so
+  /// the caller can delete the files.
+  Future<List<String>> deleteChildData(int childId);
 
   Future<List<ChildProfileRecord>> listAccessibleChildren(int userId);
   Future<ChildProfileRecord?> findAccessibleChild(int userId, int childId);

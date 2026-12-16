@@ -91,6 +91,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     String? gender,
     String? grade,
     required int ownerId,
+    DateTime? audioConsentAt,
   }) async {
     if (_children.any((c) => c.participantCode == participantCode)) {
       throw const DuplicateRecordException('Participant code already exists');
@@ -103,9 +104,50 @@ class InMemoryDatabaseStore implements DatabaseStore {
       grade: grade,
       ownerId: ownerId,
       createdAt: DateTime.now().toUtc(),
+      audioConsentAt: audioConsentAt,
     );
     _children.add(child);
     return child;
+  }
+
+  @override
+  Future<ChildProfileRecord> setAudioConsent(
+    int childId,
+    DateTime? audioConsentAt,
+  ) async {
+    final idx = _children.indexWhere((c) => c.id == childId);
+    final c = _children[idx];
+    final updated = ChildProfileRecord(
+      id: c.id,
+      participantCode: c.participantCode,
+      ageYears: c.ageYears,
+      gender: c.gender,
+      grade: c.grade,
+      ownerId: c.ownerId,
+      createdAt: c.createdAt,
+      audioConsentAt: audioConsentAt,
+    );
+    _children[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<List<String>> deleteChildData(int childId) async {
+    final ids = {
+      for (final a in _assessments)
+        if (a.childId == childId) a.id,
+    };
+    final paths = [
+      for (final r in _recordings)
+        if (ids.contains(r.assessmentId) && r.deletedAt == null) r.filePath,
+    ];
+    _activities.removeWhere((x) => ids.contains(x.assessmentId));
+    _results.removeWhere((x) => ids.contains(x.assessmentId));
+    _responses.removeWhere((x) => ids.contains(x.assessmentId));
+    _recordings.removeWhere((x) => ids.contains(x.assessmentId));
+    _assessments.removeWhere((x) => ids.contains(x.id));
+    _children.removeWhere((c) => c.id == childId);
+    return paths;
   }
 
   bool _isAccessible(ChildProfileRecord child, int userId) =>

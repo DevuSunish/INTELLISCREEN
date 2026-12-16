@@ -70,7 +70,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     }
   }
 
-  static const _label = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155));
+  static const _label = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: Color(0xFF334155),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +90,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ),
         title: const Text(
           'Create Account',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
         ),
       ),
       body: SafeArea(
@@ -111,12 +119,19 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                       children: [
                         const Text(
                           'Your details',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
                         ),
                         const SizedBox(height: 4),
                         const Text(
                           'Fields marked * are required. You will use the email and password to sign in.',
-                          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                         const SizedBox(height: 20),
 
@@ -132,7 +147,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               ),
                           ],
                           selected: {_role},
-                          onSelectionChanged: (selection) => setState(() => _role = selection.first),
+                          onSelectionChanged: (selection) =>
+                              setState(() => _role = selection.first),
                         ),
                         const SizedBox(height: 18),
 
@@ -143,7 +159,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           decoration: const InputDecoration(
                             labelText: 'Full Name *',
                             counterText: '',
-                            prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
+                            prefixIcon: Icon(
+                              Icons.person_outline_rounded,
+                              size: 20,
+                            ),
                           ),
                           validator: (value) => (value ?? '').trim().length < 2
                               ? 'Please enter your full name'
@@ -158,9 +177,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           decoration: const InputDecoration(
                             labelText: 'Email Address *',
                             hintText: 'name@example.com',
-                            prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+                            prefixIcon: Icon(
+                              Icons.mail_outline_rounded,
+                              size: 20,
+                            ),
                           ),
-                          validator: (value) => _emailPattern.hasMatch((value ?? '').trim())
+                          validator: (value) =>
+                              _emailPattern.hasMatch((value ?? '').trim())
                               ? null
                               : 'Please enter a valid email address',
                         ),
@@ -177,8 +200,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           validator: (value) {
                             final phone = (value ?? '').trim();
                             if (phone.isEmpty) return null;
-                            final digits = phone.replaceAll(RegExp(r'[^0-9]'), '').length;
-                            if (!_phonePattern.hasMatch(phone) || digits < 7 || digits > 15) {
+                            final digits = phone
+                                .replaceAll(RegExp(r'[^0-9]'), '')
+                                .length;
+                            if (!_phonePattern.hasMatch(phone) ||
+                                digits < 7 ||
+                                digits > 15) {
                               return 'Please enter a valid phone number';
                             }
                             return null;
@@ -192,14 +219,23 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           decoration: InputDecoration(
                             labelText: 'Password *',
                             helperText: 'At least 8 characters',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 20,
+                            ),
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _passwordVisible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                _passwordVisible
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
                                 size: 20,
                               ),
-                              tooltip: _passwordVisible ? 'Hide password' : 'Show password',
-                              onPressed: () => setState(() => _passwordVisible = !_passwordVisible),
+                              tooltip: _passwordVisible
+                                  ? 'Hide password'
+                                  : 'Show password',
+                              onPressed: () => setState(
+                                () => _passwordVisible = !_passwordVisible,
+                              ),
                             ),
                           ),
                           validator: (value) => (value ?? '').length < 8
@@ -213,9 +249,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           obscureText: !_passwordVisible,
                           decoration: const InputDecoration(
                             labelText: 'Confirm Password *',
-                            prefixIcon: Icon(Icons.lock_reset_rounded, size: 20),
+                            prefixIcon: Icon(
+                              Icons.lock_reset_rounded,
+                              size: 20,
+                            ),
                           ),
-                          validator: (value) => value != _passwordController.text
+                          validator: (value) =>
+                              value != _passwordController.text
                               ? 'Passwords do not match'
                               : null,
                         ),
@@ -227,14 +267,24 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
                                 )
-                              : const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                          label: Text(_saving ? 'Creating account…' : 'Create Account'),
+                              : const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                  size: 18,
+                                ),
+                          label: Text(
+                            _saving ? 'Creating account…' : 'Create Account',
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextButton(
-                          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                          onPressed: _saving
+                              ? null
+                              : () => Navigator.of(context).pop(),
                           child: const Text('Already have an account? Sign in'),
                         ),
                       ],

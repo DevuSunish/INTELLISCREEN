@@ -7,10 +7,7 @@ class AuthApiService {
   final ApiClient? _client;
   ApiClient get client => _client ?? ApiClient.shared;
 
-  Future<AuthUser> login({
-    required String email,
-    required String password,
-  }) {
+  Future<AuthUser> login({required String email, required String password}) {
     return _authenticate('/auth/login', {'email': email, 'password': password});
   }
 
@@ -39,7 +36,11 @@ class AuthApiService {
       final json = asJsonMap(data);
       final token = readString(json, 'access_token');
       if (token.isEmpty) throw const FormatException('Empty access token');
-      return (token, AuthUser.fromJson(asJsonMap(json['user'])), readInt(json, 'expires_in'));
+      return (
+        token,
+        AuthUser.fromJson(asJsonMap(json['user'])),
+        readInt(json, 'expires_in'),
+      );
     });
     client.session.signIn(token, user, expiresIn: Duration(seconds: expiresIn));
     return user;

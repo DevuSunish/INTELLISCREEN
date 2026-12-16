@@ -74,6 +74,10 @@ class ChildRecord {
   final DateTime? registeredDate;
   final bool isDemoRecord;
 
+  /// When the parent/guardian consented to audio recording; null if not yet.
+  /// Demo profiles never need consent.
+  final DateTime? audioConsentAt;
+
   const ChildRecord({
     required this.backendId,
     required this.participantCode,
@@ -85,11 +89,16 @@ class ChildRecord {
     this.notes,
     this.registeredDate,
     this.isDemoRecord = true,
+    this.audioConsentAt,
   });
+
+  bool get canRecordAudio => isDemoRecord || audioConsentAt != null;
 
   /// Maps a backend profile to the UI, adding demo presentation details if known.
   factory ChildRecord.fromBackend(BackendChild child) {
-    final presentation = child.isDemo ? demoPresentations[child.participantCode] : null;
+    final presentation = child.isDemo
+        ? demoPresentations[child.participantCode]
+        : null;
     return ChildRecord(
       backendId: child.id,
       participantCode: child.participantCode,
@@ -101,6 +110,7 @@ class ChildRecord {
       notes: presentation?.notes,
       registeredDate: child.createdAt,
       isDemoRecord: child.isDemo,
+      audioConsentAt: child.audioConsentAt,
     );
   }
 
@@ -128,14 +138,20 @@ class ChildrenStore extends ChangeNotifier {
 
   ChildProgress? progressFor(ChildRecord child) => _progress[child.backendId];
 
-  int get completedAssessmentCount =>
-      _progress.values.fold(0, (sum, progress) => sum + progress.completedAssessments);
+  int get completedAssessmentCount => _progress.values.fold(
+    0,
+    (sum, progress) => sum + progress.completedAssessments,
+  );
 
-  int get inProgressAssessmentCount =>
-      _progress.values.fold(0, (sum, progress) => sum + progress.inProgressAssessments);
+  int get inProgressAssessmentCount => _progress.values.fold(
+    0,
+    (sum, progress) => sum + progress.inProgressAssessments,
+  );
 
-  int get resultCount =>
-      _progress.values.fold(0, (sum, progress) => sum + progress.resultsAvailable);
+  int get resultCount => _progress.values.fold(
+    0,
+    (sum, progress) => sum + progress.resultsAvailable,
+  );
 
   /// Loads the profiles and each child's progress. Safe to call repeatedly.
   Future<void> load() async {
@@ -157,6 +173,29 @@ class ChildrenStore extends ChangeNotifier {
       _state = LoadState.error;
       _error = error.message;
     }
+    notifyListeners();
+  }
+
+  /// Records or withdraws the guardian's consent to audio recording and
+  /// returns the updated profile.
+  Future<ChildRecord> setAudioConsent(ChildRecord child, bool consent) async {
+    final saved = await api.setAudioConsent(child.backendId, consent);
+    final updated = ChildRecord.fromBackend(saved);
+    _children = [
+      for (final c in _children) c.backendId == child.backendId ? updated : c,
+    ];
+    notifyListeners();
+    return updated;
+  }
+
+  /// Deletes a child's profile, assessments and recordings on the server.
+  Future<void> deleteChild(ChildRecord child) async {
+    await api.deleteChild(child.backendId);
+    _children = [
+      for (final c in _children)
+        if (c.backendId != child.backendId) c,
+    ];
+    _progress = {..._progress}..remove(child.backendId);
     notifyListeners();
   }
 

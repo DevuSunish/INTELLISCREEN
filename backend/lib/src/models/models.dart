@@ -41,6 +41,9 @@ class ChildProfileRecord {
   final int? ownerId;
   final DateTime createdAt;
 
+  /// When the parent/guardian consented to audio recording; null if not yet.
+  final DateTime? audioConsentAt;
+
   const ChildProfileRecord({
     required this.id,
     required this.participantCode,
@@ -49,6 +52,7 @@ class ChildProfileRecord {
     this.grade,
     this.ownerId,
     required this.createdAt,
+    this.audioConsentAt,
   });
 
   bool get isDemo =>
@@ -61,6 +65,8 @@ class ChildProfileRecord {
         'gender': gender,
         'grade': grade,
         'is_demo': isDemo,
+        'audio_consent_at':
+            audioConsentAt == null ? null : toUtcIso(audioConsentAt!),
         'created_at': toUtcIso(createdAt),
       };
 }

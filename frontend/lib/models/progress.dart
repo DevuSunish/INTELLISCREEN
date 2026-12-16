@@ -11,6 +11,9 @@ class BackendChild {
   final bool isDemo;
   final DateTime? createdAt;
 
+  /// When the parent/guardian consented to audio recording; null if not yet.
+  final DateTime? audioConsentAt;
+
   const BackendChild({
     required this.id,
     required this.participantCode,
@@ -19,17 +22,19 @@ class BackendChild {
     this.grade,
     this.isDemo = false,
     this.createdAt,
+    this.audioConsentAt,
   });
 
   factory BackendChild.fromJson(Map<String, dynamic> json) => BackendChild(
-        id: readInt(json, 'id'),
-        participantCode: readString(json, 'participant_code'),
-        ageYears: readOptionalInt(json, 'age_years'),
-        gender: readOptionalString(json, 'gender'),
-        grade: readOptionalString(json, 'grade'),
-        isDemo: readBool(json, 'is_demo'),
-        createdAt: readOptionalDate(json, 'created_at'),
-      );
+    id: readInt(json, 'id'),
+    participantCode: readString(json, 'participant_code'),
+    ageYears: readOptionalInt(json, 'age_years'),
+    gender: readOptionalString(json, 'gender'),
+    grade: readOptionalString(json, 'grade'),
+    isDemo: readBool(json, 'is_demo'),
+    createdAt: readOptionalDate(json, 'created_at'),
+    audioConsentAt: readOptionalDate(json, 'audio_consent_at'),
+  );
 }
 
 /// Lifecycle of a saved assessment. "Not started" means no assessment exists.
@@ -109,7 +114,9 @@ class ScreeningResultSummary {
               for (final entry in asJsonMap(scores).entries)
                 entry.key: entry.value is num
                     ? (entry.value as num).toDouble()
-                    : throw FormatException('Expected number for modality "${entry.key}"'),
+                    : throw FormatException(
+                        'Expected number for modality "${entry.key}"',
+                      ),
             },
       createdAt: readOptionalDate(json, 'created_at'),
     );
@@ -169,7 +176,9 @@ class AssessmentSummary {
     return AssessmentSummary(
       id: readInt(json, 'assessment_id'),
       assessmentType: readString(json, 'assessment_type'),
-      status: AssessmentStatusApi.fromApi(readString(json, 'assessment_status')),
+      status: AssessmentStatusApi.fromApi(
+        readString(json, 'assessment_status'),
+      ),
       ageGroup: readOptionalString(json, 'age_group'),
       session: readOptionalString(json, 'session'),
       createdAt: readDate(json, 'assessment_date'),
@@ -177,7 +186,9 @@ class AssessmentSummary {
       completedAt: readOptionalDate(json, 'completed_at'),
       activityStatuses: _parseActivities(json['activities']),
       inferenceStatus: _inferenceStatusFromApi(json['inference_status']),
-      result: result == null ? null : ScreeningResultSummary.fromJson(asJsonMap(result)),
+      result: result == null
+          ? null
+          : ScreeningResultSummary.fromJson(asJsonMap(result)),
       hasResult: result != null,
     );
   }
@@ -186,7 +197,9 @@ class AssessmentSummary {
     if (value == null) return const {};
     return {
       for (final item in asJsonList(value).map(asJsonMap))
-        readString(item, 'activity_key'): ActivityStatusApi.fromApi(readString(item, 'status')),
+        readString(item, 'activity_key'): ActivityStatusApi.fromApi(
+          readString(item, 'status'),
+        ),
     };
   }
 
@@ -198,10 +211,14 @@ class AssessmentSummary {
       .length;
 
   /// Modules completed or skipped.
-  int get finishedActivityCount =>
-      ScreeningActivities.all.where((activity) => statusOf(activity.id).isFinished).length;
+  int get finishedActivityCount => ScreeningActivities.all
+      .where((activity) => statusOf(activity.id).isFinished)
+      .length;
 
-  AssessmentSummary copyWithActivity(String activityKey, ActivityStatus status) {
+  AssessmentSummary copyWithActivity(
+    String activityKey,
+    ActivityStatus status,
+  ) {
     return AssessmentSummary(
       id: id,
       assessmentType: assessmentType,
@@ -242,16 +259,16 @@ class ChildProgress {
   });
 
   factory ChildProgress.fromJson(Map<String, dynamic> json) => ChildProgress(
-        childId: readInt(json, 'child_id'),
-        participantCode: readString(json, 'participant_code'),
-        totalAssessments: readInt(json, 'total_assessments'),
-        completedAssessments: readInt(json, 'completed_assessments'),
-        inProgressAssessments: readInt(json, 'in_progress_assessments'),
-        resultsAvailable: readInt(json, 'results_available'),
-        history: asJsonList(json['assessment_history'])
-            .map((item) => AssessmentSummary.fromHistoryJson(asJsonMap(item)))
-            .toList(),
-      );
+    childId: readInt(json, 'child_id'),
+    participantCode: readString(json, 'participant_code'),
+    totalAssessments: readInt(json, 'total_assessments'),
+    completedAssessments: readInt(json, 'completed_assessments'),
+    inProgressAssessments: readInt(json, 'in_progress_assessments'),
+    resultsAvailable: readInt(json, 'results_available'),
+    history: asJsonList(json['assessment_history'])
+        .map((item) => AssessmentSummary.fromHistoryJson(asJsonMap(item)))
+        .toList(),
+  );
 
   /// Short status for profile cards, derived only from saved records.
   String get statusSummary {

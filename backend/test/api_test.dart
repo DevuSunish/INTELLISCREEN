@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:test/test.dart';
 
 import 'test_helpers.dart';
@@ -105,6 +107,114 @@ void main() {
         headers: headers,
       );
       expect(res.statusCode, 409);
+    });
+  });
+
+  group('Consent and withdrawal', () {
+    Future<Map<String, dynamic>> addChild(String code, {bool? consent}) async =>
+        readJsonBody(await app.send(
+          'POST',
+          '$apiPrefix/children/',
+          jsonBody: {
+            'participant_code': code,
+            if (consent != null) 'audio_consent': consent,
+          },
+          headers: headers,
+        ));
+
+    test('recordings need consent, except for demo profiles', () async {
+      final child = await addChild('consent-1');
+      expect(child['audio_consent_at'], isNull);
+      final assessment =
+          await startAssessment(app, headers, child['id'] as int);
+      final id = assessment['id'] as int;
+
+      expect(
+          (await uploadRecording(app, headers, id, 'reading')).statusCode, 403);
+
+      final consented = await readJsonBody(await app.send(
+        'PUT',
+        '$apiPrefix/children/${child['id']}/consent',
+        jsonBody: {'consent': true},
+        headers: headers,
+      ));
+      expect(consented['audio_consent_at'], isNotNull);
+      expect(
+          (await uploadRecording(app, headers, id, 'reading')).statusCode, 200);
+
+      final withdrawn = await readJsonBody(await app.send(
+        'PUT',
+        '$apiPrefix/children/${child['id']}/consent',
+        jsonBody: {'consent': false},
+        headers: headers,
+      ));
+      expect(withdrawn['audio_consent_at'], isNull);
+      expect(
+          (await uploadRecording(app, headers, id, 'reading')).statusCode, 403);
+
+      final demo = await demoChildId(app, headers);
+      final demoId = (await startAssessment(app, headers, demo))['id'] as int;
+      expect(
+          (await uploadRecording(app, headers, demoId, 'reading')).statusCode,
+          200);
+      expect(
+        (await app.send('PUT', '$apiPrefix/children/$demo/consent',
+                jsonBody: {'consent': true}, headers: headers))
+            .statusCode,
+        409,
+      );
+    });
+
+    test('consent can be given when the child is added', () async {
+      final child = await addChild('consent-2', consent: true);
+      expect(child['audio_consent_at'], isNotNull);
+    });
+
+    test('deleting a child removes their data and recordings', () async {
+      final child = await addChild('gone-1', consent: true);
+      final childId = child['id'] as int;
+      final id = (await startAssessment(app, headers, childId))['id'] as int;
+      final recording = await readJsonBody(
+          await uploadRecording(app, headers, id, 'reading'));
+      final file = File('${app.recordingsDir.path}/${recording['file_path']}');
+      expect(file.existsSync(), isTrue);
+
+      expect(
+        (await app.send('DELETE', '$apiPrefix/children/$childId',
+                headers: otherHeaders))
+            .statusCode,
+        404,
+      );
+      expect(
+        (await app.send('DELETE', '$apiPrefix/children/$childId',
+                headers: headers))
+            .statusCode,
+        204,
+      );
+      expect(file.existsSync(), isFalse);
+      expect(
+        (await app.send('GET', '$apiPrefix/children/$childId',
+                headers: headers))
+            .statusCode,
+        404,
+      );
+      expect(
+        (await app.send('GET', '$apiPrefix/assessments/$id', headers: headers))
+            .statusCode,
+        404,
+      );
+      // The code can be used again.
+      expect((await addChild('gone-1'))['id'], isNotNull);
+    });
+
+    test('demo profiles cannot be deleted', () async {
+      final demo = await demoChildId(app, headers);
+      expect(
+        (await app.send('DELETE', '$apiPrefix/children/$demo',
+                headers: headers))
+            .statusCode,
+        409,
+      );
     });
   });
 

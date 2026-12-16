@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'models/child_record.dart';
 import 'models/user_role.dart';
 import 'screens/children_screen.dart';
+import 'screens/privacy_policy_screen.dart';
 import 'screens/create_account_screen.dart';
 import 'services/api_client.dart';
 import 'services/auth_api_service.dart';
@@ -650,6 +651,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'Privacy policy',
+              icon: const Icon(
+                Icons.privacy_tip_outlined,
+                size: 20,
+                color: Color(0xFF64748B),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+              ),
+            ),
             // Sign Out button
             TextButton.icon(
               onPressed: () => Navigator.of(context).pop(),

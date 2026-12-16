@@ -37,9 +37,13 @@ class AudioRecorder {
   Future<void> start(String name) async {
     if (isRecording) return;
     if (!isSupported) {
-      throw const AudioRecorderException('Audio recording is not available on this device.');
+      throw const AudioRecorderException(
+        'Audio recording is not available on this device.',
+      );
     }
-    final base = Platform.isLinux ? Directory.systemTemp : await getTemporaryDirectory();
+    final base = Platform.isLinux
+        ? Directory.systemTemp
+        : await getTemporaryDirectory();
     final dir = await base.createTemp('intelliscreen-audio-');
     final path = '${dir.path}${Platform.pathSeparator}$name.wav';
     if (Platform.isLinux) {
@@ -54,10 +58,18 @@ class AudioRecorder {
   Future<void> _startArecord(String path) async {
     final Process process;
     try {
-      process = await Process.start(
-        'arecord',
-        ['-q', '-f', 'S16_LE', '-r', '16000', '-c', '1', '-t', 'wav', path],
-      );
+      process = await Process.start('arecord', [
+        '-q',
+        '-f',
+        'S16_LE',
+        '-r',
+        '16000',
+        '-c',
+        '1',
+        '-t',
+        'wav',
+        path,
+      ]);
     } on ProcessException {
       throw const AudioRecorderException(
         'Could not start the microphone. Install alsa-utils (arecord) and check the microphone.',
@@ -81,7 +93,9 @@ class AudioRecorder {
       );
     }
     if (!await plugin.isEncoderSupported(rec.AudioEncoder.wav)) {
-      throw const AudioRecorderException('This device cannot record WAV audio.');
+      throw const AudioRecorderException(
+        'This device cannot record WAV audio.',
+      );
     }
     try {
       await plugin.start(_config, path: path);
@@ -101,10 +115,13 @@ class AudioRecorder {
       if (process != null) {
         // SIGINT lets arecord finish the WAV header before exiting.
         process.kill(ProcessSignal.sigint);
-        await process.exitCode.timeout(const Duration(seconds: 5), onTimeout: () {
-          process.kill(ProcessSignal.sigkill);
-          return -1;
-        });
+        await process.exitCode.timeout(
+          const Duration(seconds: 5),
+          onTimeout: () {
+            process.kill(ProcessSignal.sigkill);
+            return -1;
+          },
+        );
       } else {
         // The plugin finishes the WAV header when it stops.
         await _plugin?.stop();

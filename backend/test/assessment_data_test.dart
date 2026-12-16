@@ -288,7 +288,11 @@ void main() {
   test('recordings are organized by child code', () async {
     final child = await readJsonBody(await app.send(
         'POST', '$apiPrefix/children/',
-        jsonBody: {'participant_code': 'P 01/a', 'age_years': 9},
+        jsonBody: {
+          'participant_code': 'P 01/a',
+          'age_years': 9,
+          'audio_consent': true
+        },
         headers: headers));
     final assessment =
         await startAssessment(app, headers, child['id'] as int, '8-10');

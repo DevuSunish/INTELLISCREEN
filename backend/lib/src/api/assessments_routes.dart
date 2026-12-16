@@ -342,6 +342,12 @@ void registerAssessmentRoutes(
 
     final child = await db.findChildById(assessment.childId);
     if (child == null) throw notFoundException('Child profile not found');
+    if (!child.isDemo && child.audioConsentAt == null) {
+      throw const ApiHttpException(
+        403,
+        'The parent/guardian has not consented to audio recording',
+      );
+    }
     final relative = recordingRelativePath(child, assessment, activityKey);
 
     // Receive into a temporary file first so a failed upload never damages a

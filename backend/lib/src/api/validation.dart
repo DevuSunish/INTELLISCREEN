@@ -122,8 +122,13 @@ String? _optionalText(Map<String, dynamic> body, String key, int maxLength) {
   return value;
 }
 
-({String participantCode, int? ageYears, String? gender, String? grade})
-    validateChildCreate(Map<String, dynamic> body) {
+({
+  String participantCode,
+  int? ageYears,
+  String? gender,
+  String? grade,
+  bool audioConsent,
+}) validateChildCreate(Map<String, dynamic> body) {
   final rawCode = body['participant_code'];
   if (rawCode is! String || rawCode.isEmpty || rawCode.length > 50) {
     throw validationException('participant_code must be 1-50 characters');
@@ -145,7 +150,24 @@ String? _optionalText(Map<String, dynamic> body, String key, int maxLength) {
     ageYears: ageYears,
     gender: _optionalText(body, 'gender', 30),
     grade: _optionalText(body, 'grade', 30),
+    audioConsent: _optionalBool(body, 'audio_consent'),
   );
+}
+
+bool _optionalBool(Map<String, dynamic> body, String key) {
+  final value = body[key];
+  if (value == null) return false;
+  if (value is! bool) throw validationException('$key must be true or false');
+  return value;
+}
+
+/// The `consent` flag of a consent update.
+bool validateConsentUpdate(Map<String, dynamic> body) {
+  final value = body['consent'];
+  if (value is! bool) {
+    throw validationException('consent must be true or false');
+  }
+  return value;
 }
 
 ({int childId, String assessmentType, String ageGroup})

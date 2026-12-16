@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
+import 'privacy_policy_screen.dart';
 
 /// Registers a child profile in the backend, owned by the signed-in account.
 /// Only a participant code, age, gender and grade are stored; no names.
@@ -24,6 +26,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
   String? _selectedGrade;
   String _selectedGender = 'Prefer not to say';
+  bool _audioConsent = false;
 
   static const List<String> _gradeOptions = [
     'Pre-K',
@@ -67,6 +70,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
         ageYears: int.parse(_ageController.text.trim()),
         gender: _selectedGender,
         grade: _selectedGrade,
+        audioConsent: _audioConsent,
       );
       if (!mounted) return;
       messenger.showSnackBar(
@@ -141,13 +145,21 @@ class _AddChildScreenState extends State<AddChildScreen> {
                       child: const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.info_outline_rounded, color: Color(0xFF166534), size: 18),
+                          Icon(
+                            Icons.info_outline_rounded,
+                            color: Color(0xFF166534),
+                            size: 18,
+                          ),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               'Use a participant code, not the child\'s name. Only the code, age, '
                               'gender and grade are saved, and only your account can see this profile.',
-                              style: TextStyle(fontSize: 11, height: 1.35, color: Color(0xFF166534)),
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.35,
+                                color: Color(0xFF166534),
+                              ),
                             ),
                           ),
                         ],
@@ -179,7 +191,10 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            const Text('Participant Code *', style: _labelStyle),
+                            const Text(
+                              'Participant Code *',
+                              style: _labelStyle,
+                            ),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _codeController,
@@ -187,9 +202,13 @@ class _AddChildScreenState extends State<AddChildScreen> {
                               decoration: const InputDecoration(
                                 hintText: 'e.g., P-001',
                                 counterText: '',
-                                prefixIcon: Icon(Icons.badge_outlined, size: 20),
+                                prefixIcon: Icon(
+                                  Icons.badge_outlined,
+                                  size: 20,
+                                ),
                               ),
-                              validator: (value) => value == null || value.trim().isEmpty
+                              validator: (value) =>
+                                  value == null || value.trim().isEmpty
                                   ? 'Please enter a participant code'
                                   : null,
                             ),
@@ -205,8 +224,12 @@ class _AddChildScreenState extends State<AddChildScreen> {
                                 prefixIcon: Icon(Icons.cake_outlined, size: 20),
                               ),
                               validator: (value) {
-                                final int? parsed = int.tryParse(value?.trim() ?? '');
-                                if (parsed == null || parsed < 3 || parsed > 18) {
+                                final int? parsed = int.tryParse(
+                                  value?.trim() ?? '',
+                                );
+                                if (parsed == null ||
+                                    parsed < 3 ||
+                                    parsed > 18) {
                                   return 'Enter an age from 3 to 18';
                                 }
                                 return null;
@@ -219,18 +242,26 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             DropdownButtonFormField<String>(
                               initialValue: _selectedGrade,
                               decoration: const InputDecoration(
-                                prefixIcon: Icon(Icons.school_outlined, size: 20),
+                                prefixIcon: Icon(
+                                  Icons.school_outlined,
+                                  size: 20,
+                                ),
                               ),
                               items: [
                                 for (final grade in _gradeOptions)
                                   DropdownMenuItem<String>(
                                     value: grade,
-                                    child: Text(grade, style: const TextStyle(fontSize: 14)),
+                                    child: Text(
+                                      grade,
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
                                   ),
                               ],
-                              onChanged: (value) => setState(() => _selectedGrade = value),
-                              validator: (value) =>
-                                  value == null ? 'Please select a grade' : null,
+                              onChanged: (value) =>
+                                  setState(() => _selectedGrade = value),
+                              validator: (value) => value == null
+                                  ? 'Please select a grade'
+                                  : null,
                             ),
                             const SizedBox(height: 18),
 
@@ -239,19 +270,61 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             DropdownButtonFormField<String>(
                               initialValue: _selectedGender,
                               decoration: const InputDecoration(
-                                prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
+                                prefixIcon: Icon(
+                                  Icons.person_outline_rounded,
+                                  size: 20,
+                                ),
                               ),
                               items: [
                                 for (final gender in _genderOptions)
                                   DropdownMenuItem<String>(
                                     value: gender,
-                                    child: Text(gender, style: const TextStyle(fontSize: 14)),
+                                    child: Text(
+                                      gender,
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
                                   ),
                               ],
-                              onChanged: (value) =>
-                                  setState(() => _selectedGender = value ?? 'Prefer not to say'),
+                              onChanged: (value) => setState(
+                                () => _selectedGender =
+                                    value ?? 'Prefer not to say',
+                              ),
                             ),
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 18),
+
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: _audioConsent,
+                              onChanged: (value) => setState(
+                                () => _audioConsent = value ?? false,
+                              ),
+                              title: const Text(
+                                'The parent/guardian consents to audio recording',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: const Text(
+                                'Voice is recorded during reading and naming tasks. Without '
+                                'consent the child can still do the other tasks, and consent '
+                                'can be added later on the profile.',
+                                style: TextStyle(fontSize: 11, height: 1.35),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const PrivacyPolicyScreen(),
+                                  ),
+                                ),
+                                child: const Text('Read the privacy policy'),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
 
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
@@ -272,15 +345,22 @@ class _AddChildScreenState extends State<AddChildScreen> {
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                              label: Text(_saving ? 'Saving...' : 'Save Profile'),
+                                  : const Icon(
+                                      Icons.person_add_alt_1_rounded,
+                                      size: 18,
+                                    ),
+                              label: Text(
+                                _saving ? 'Saving...' : 'Save Profile',
+                              ),
                             ),
                             const SizedBox(height: 12),
 
                             OutlinedButton(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFF64748B),
-                                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                side: const BorderSide(
+                                  color: Color(0xFFCBD5E1),
+                                ),
                                 minimumSize: const Size.fromHeight(48),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),

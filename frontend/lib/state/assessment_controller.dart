@@ -5,14 +5,37 @@ import 'package:flutter/foundation.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
+import '../services/offline_outbox.dart';
 
 /// State of the assessment workflow for one child, backed by the API.
 ///
 /// Every change is sent to the backend first; local state only reflects what
 /// the backend confirmed. Action methods throw [ApiException] on failure.
 class AssessmentController extends ChangeNotifier {
-  AssessmentController({required this.child, ChildApiService? api})
-      : _api = api ?? ChildApiService();
+  AssessmentController({
+    required this.child,
+    ChildApiService? api,
+    OfflineOutbox? outbox,
+  }) : _api = api ?? ChildApiService(),
+       _outbox = outbox ?? OfflineOutbox.shared;
+
+  final OfflineOutbox _outbox;
+
+  /// Sends changes made offline. Anything still waiting afterwards blocks the
+  /// steps that need the server to see all the data.
+  Future<void> _requireOutboxEmpty() async {
+    final id = _assessment?.id;
+    if (id == null) return;
+    await _outbox.flush(_api);
+    final waiting = await _outbox.countFor(id);
+    if (waiting > 0) {
+      throw ApiException(
+        '$waiting change${waiting == 1 ? ' is' : 's are'} waiting to upload. '
+        'Connect to the internet and try again.',
+        isNetworkError: true,
+      );
+    }
+  }
 
   final ChildRecord child;
   final ChildApiService _api;
@@ -36,14 +59,17 @@ class AssessmentController extends ChangeNotifier {
   bool get busy => _busy;
   String? get loadError => _loadError;
 
-  bool get hasActiveAssessment => _assessment?.status == AssessmentStatus.inProgress;
+  bool get hasActiveAssessment =>
+      _assessment?.status == AssessmentStatus.inProgress;
 
   ActivityStatus statusOf(String activityKey) =>
       _assessment?.statusOf(activityKey) ?? ActivityStatus.notStarted;
 
   /// A module's data can be recorded while the assessment runs and it is not skipped.
   bool canRecord(String activityKey) =>
-      hasActiveAssessment && !_busy && statusOf(activityKey) != ActivityStatus.skipped;
+      hasActiveAssessment &&
+      !_busy &&
+      statusOf(activityKey) != ActivityStatus.skipped;
 
   SavedResponse? responseFor(String itemId) => _responses[itemId];
   SavedRecording? recordingFor(String activityKey) => _recordings[activityKey];
@@ -63,6 +89,7 @@ class AssessmentController extends ChangeNotifier {
     _loadError = null;
     notifyListeners();
     try {
+      await _outbox.flush(_api);
       _assessment = await _api.findActiveAssessment(child.backendId);
       await _loadAssessmentData();
     } on ApiException catch (error) {
@@ -74,9 +101,9 @@ class AssessmentController extends ChangeNotifier {
   }
 
   Future<void> start(String ageGroup) => _run(() async {
-        _assessment = await _api.startAssessment(child.backendId, ageGroup);
-        await _loadAssessmentData();
-      });
+    _assessment = await _api.startAssessment(child.backendId, ageGroup);
+    await _loadAssessmentData();
+  });
 
   Future<void> _loadAssessmentData() async {
     final current = _assessment;
@@ -94,11 +121,13 @@ class AssessmentController extends ChangeNotifier {
     ]);
     _content = results[0] as AssessmentContent;
     _responses = {
-      for (final response in results[1] as List<SavedResponse>) response.itemId: response,
+      for (final response in results[1] as List<SavedResponse>)
+        response.itemId: response,
     };
     _confirmed = _responses;
     _recordings = {
-      for (final recording in results[2] as List<SavedRecording>) recording.activityKey: recording,
+      for (final recording in results[2] as List<SavedRecording>)
+        recording.activityKey: recording,
     };
   }
 
@@ -160,7 +189,18 @@ class AssessmentController extends ChangeNotifier {
         if (_answerVersion[itemId] == version) {
           _responses = {..._responses, itemId: saved};
         }
-      } on ApiException {
+      } on ApiException catch (error) {
+        if (error.isNetworkError) {
+          // No internet: keep the answer on the tablet and send it later.
+          await _outbox.addAnswer(
+            assessmentId: current.id,
+            itemId: itemId,
+            response: response,
+            mark: mark,
+            remarks: remarks,
+          );
+          return;
+        }
         // Only the newest change of an item decides what is shown.
         if (_answerVersion[itemId] == version) {
           final confirmed = _confirmed[itemId];
@@ -181,10 +221,12 @@ class AssessmentController extends ChangeNotifier {
   /// Completes when every answer sent so far has been saved or has failed.
   Future<void> _answersSettled() => Future.wait(_answerQueues.values.toList());
 
-  Future<void> setActivityStatus(String activityKey, ActivityStatus status) => _run(() async {
+  Future<void> setActivityStatus(String activityKey, ActivityStatus status) =>
+      _run(() async {
         // Answers still being saved must reach the backend first, so that
         // completing a module is checked against everything that was marked.
         await _answersSettled();
+        await _requireOutboxEmpty();
         final current = _requireActive();
         final saved = await _api.setActivityStatus(
           assessmentId: current.id,
@@ -200,31 +242,54 @@ class AssessmentController extends ChangeNotifier {
     ItemMark? mark,
     String? remarks,
     int? durationMs,
-  }) =>
-      _run(() async {
-        final current = _requireActive();
-        final saved = await _api.saveResponse(
-          assessmentId: current.id,
-          itemId: itemId,
-          response: response,
-          mark: mark,
-          remarks: remarks,
-          durationMs: durationMs,
-        );
-        _responses = {..._responses, itemId: saved};
-        _confirmed = {..._confirmed, itemId: saved};
-        _markStarted(saved.activityKey);
-      });
+  }) => _run(() async {
+    final current = _requireActive();
+    try {
+      final saved = await _api.saveResponse(
+        assessmentId: current.id,
+        itemId: itemId,
+        response: response,
+        mark: mark,
+        remarks: remarks,
+        durationMs: durationMs,
+      );
+      _responses = {..._responses, itemId: saved};
+      _confirmed = {..._confirmed, itemId: saved};
+      _markStarted(saved.activityKey);
+    } on ApiException catch (error) {
+      if (!error.isNetworkError) rethrow;
+      // No internet: keep it on the tablet and send it later.
+      await _outbox.addAnswer(
+        assessmentId: current.id,
+        itemId: itemId,
+        response: response,
+        mark: mark,
+        remarks: remarks,
+        durationMs: durationMs,
+      );
+    }
+  });
 
   /// Uploads a finished WAV file and removes the local temporary copy.
-  Future<void> uploadRecording(String activityKey, String filePath) => _run(() async {
+  Future<void> uploadRecording(String activityKey, String filePath) =>
+      _run(() async {
         final current = _requireActive();
-        final saved = await _api.uploadRecording(
-          assessmentId: current.id,
-          activityKey: activityKey,
-          filePath: filePath,
-        );
-        _recordings = {..._recordings, activityKey: saved};
+        try {
+          final saved = await _api.uploadRecording(
+            assessmentId: current.id,
+            activityKey: activityKey,
+            filePath: filePath,
+          );
+          _recordings = {..._recordings, activityKey: saved};
+        } on ApiException catch (error) {
+          if (!error.isNetworkError) rethrow;
+          // No internet: keep the recording on the tablet and upload it later.
+          await _outbox.addRecording(
+            assessmentId: current.id,
+            activityKey: activityKey,
+            filePath: filePath,
+          );
+        }
         _markStarted(activityKey);
         try {
           await File(filePath).parent.delete(recursive: true);
@@ -237,14 +302,19 @@ class AssessmentController extends ChangeNotifier {
   void _markStarted(String activityKey) {
     final current = _assessment!;
     if (current.statusOf(activityKey) == ActivityStatus.notStarted) {
-      _assessment = current.copyWithActivity(activityKey, ActivityStatus.inProgress);
+      _assessment = current.copyWithActivity(
+        activityKey,
+        ActivityStatus.inProgress,
+      );
     }
   }
 
   AssessmentSummary _requireActive() {
     final current = _assessment;
     if (current == null || current.status != AssessmentStatus.inProgress) {
-      throw const ApiException('Start the assessment before recording activity progress.');
+      throw const ApiException(
+        'Start the assessment before recording activity progress.',
+      );
     }
     return current;
   }
@@ -254,16 +324,17 @@ class AssessmentController extends ChangeNotifier {
   Future<void> cancel() => _setAssessmentStatus(AssessmentStatus.cancelled);
 
   Future<void> _setAssessmentStatus(AssessmentStatus status) => _run(() async {
-        await _answersSettled();
-        final current = _assessment;
-        if (current == null) {
-          throw const ApiException('There is no assessment in progress.');
-        }
-        _assessment = await _api.updateAssessmentStatus(
-          assessmentId: current.id,
-          status: status,
-        );
-      });
+    await _answersSettled();
+    await _requireOutboxEmpty();
+    final current = _assessment;
+    if (current == null) {
+      throw const ApiException('There is no assessment in progress.');
+    }
+    _assessment = await _api.updateAssessmentStatus(
+      assessmentId: current.id,
+      status: status,
+    );
+  });
 
   /// Runs one request at a time so repeated taps cannot send duplicates.
   Future<void> _run(Future<void> Function() action) async {

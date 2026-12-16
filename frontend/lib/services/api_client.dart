@@ -12,7 +12,9 @@ import '../models/json_utils.dart';
 ///
 /// Override with `--dart-define=INTELLISCREEN_API_URL=http://host:8000/api/v1`.
 class ApiConfig {
-  static const String _override = String.fromEnvironment('INTELLISCREEN_API_URL');
+  static const String _override = String.fromEnvironment(
+    'INTELLISCREEN_API_URL',
+  );
 
   static String get baseUrl {
     if (_override.isNotEmpty) return _override;
@@ -30,7 +32,15 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  const ApiException(this.message, {this.statusCode});
+  /// True when the server could not be reached (no internet, timeout), so the
+  /// request may succeed later.
+  final bool isNetworkError;
+
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.isNetworkError = false,
+  });
 
   bool get isUnauthorized => statusCode == 401;
 
@@ -57,20 +67,20 @@ class AuthUser {
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: readInt(json, 'id'),
-        email: readString(json, 'email'),
-        role: readString(json, 'role'),
-        fullName: readOptionalString(json, 'full_name'),
-        phone: readOptionalString(json, 'phone'),
-      );
+    id: readInt(json, 'id'),
+    email: readString(json, 'email'),
+    role: readString(json, 'role'),
+    fullName: readOptionalString(json, 'full_name'),
+    phone: readOptionalString(json, 'phone'),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'email': email,
-        'role': role,
-        'full_name': fullName,
-        'phone': phone,
-      };
+    'id': id,
+    'email': email,
+    'role': role,
+    'full_name': fullName,
+    'phone': phone,
+  };
 }
 
 /// Keeps the signed-in session on the device so the app stays signed in
@@ -79,7 +89,7 @@ class AuthUser {
 /// no child data.
 class SessionStore {
   SessionStore([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   static const _key = 'intelliscreen_session';
   final FlutterSecureStorage _storage;
@@ -111,7 +121,10 @@ class SessionStore {
         await clear();
         return null;
       }
-      return (readString(json, 'token'), AuthUser.fromJson(asJsonMap(json['user'])));
+      return (
+        readString(json, 'token'),
+        AuthUser.fromJson(asJsonMap(json['user'])),
+      );
     } catch (error) {
       debugPrint('Could not read the stored session: $error');
       await clear();
@@ -131,7 +144,8 @@ class SessionStore {
 /// Holds the access token. It is also kept in [SessionStore] until it expires
 /// or the user signs out, so the app stays signed in across restarts.
 class AuthSession extends ChangeNotifier {
-  AuthSession({SessionStore? store}) : _store = store; // ignore: prefer_initializing_formals
+  AuthSession({SessionStore? store})
+    : _store = store; // ignore: prefer_initializing_formals
 
   static final AuthSession instance = AuthSession(store: SessionStore());
 
@@ -197,9 +211,9 @@ class ApiClient {
     AuthSession? session,
     // A free Render server sleeps when idle and takes up to a minute to wake.
     this.timeout = const Duration(seconds: 60),
-  })  : _http = httpClient ?? http.Client(),
-        baseUrl = baseUrl ?? ApiConfig.baseUrl,
-        session = session ?? AuthSession.instance;
+  }) : _http = httpClient ?? http.Client(),
+       baseUrl = baseUrl ?? ApiConfig.baseUrl,
+       session = session ?? AuthSession.instance;
 
   /// Instance used by the app's services; tests may replace it.
   static ApiClient shared = ApiClient();
@@ -215,13 +229,20 @@ class ApiClient {
   Future<dynamic> post(String path, Object body, {bool authenticated = true}) =>
       _send('POST', path, body: body, authenticated: authenticated);
 
-  Future<dynamic> put(String path, Object body) => _send('PUT', path, body: body);
+  Future<dynamic> put(String path, Object body) =>
+      _send('PUT', path, body: body);
 
-  Future<dynamic> patch(String path, Object body) => _send('PATCH', path, body: body);
+  Future<dynamic> patch(String path, Object body) =>
+      _send('PATCH', path, body: body);
+
+  Future<dynamic> delete(String path) => _send('DELETE', path);
 
   /// Uploads a file as multipart form field `file`.
-  Future<dynamic> putFile(String path, String filePath, {String contentType = 'audio/wav'}) =>
-      _send('PUT', path, filePath: filePath, fileContentType: contentType);
+  Future<dynamic> putFile(
+    String path,
+    String filePath, {
+    String contentType = 'audio/wav',
+  }) => _send('PUT', path, filePath: filePath, fileContentType: contentType);
 
   /// Runs [parse] on response data, reporting malformed data as an [ApiException].
   T parse<T>(T Function() parse) {
@@ -252,11 +273,15 @@ class ApiClient {
     final http.BaseRequest request;
     if (filePath != null) {
       request = http.MultipartRequest(method, uri)
-        ..files.add(await http.MultipartFile.fromPath(
-          'file',
-          filePath,
-          contentType: MediaType.parse(fileContentType ?? 'application/octet-stream'),
-        ));
+        ..files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            filePath,
+            contentType: MediaType.parse(
+              fileContentType ?? 'application/octet-stream',
+            ),
+          ),
+        );
     } else {
       final jsonRequest = http.Request(method, uri);
       if (body != null) {
@@ -272,15 +297,20 @@ class ApiClient {
     final limit = filePath != null ? timeout * 8 : timeout;
     final http.Response response;
     try {
-      response = await _http.send(request).then(http.Response.fromStream).timeout(limit);
+      response = await _http
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(limit);
     } on TimeoutException {
       throw const ApiException(
         'The INTELLISCREEN server did not respond in time. Please try again.',
+        isNetworkError: true,
       );
     } on http.ClientException {
       throw ApiException(
         'Cannot reach the INTELLISCREEN server at $baseUrl. '
         'Check that the backend is running, then retry.',
+        isNetworkError: true,
       );
     }
 
@@ -290,8 +320,10 @@ class ApiClient {
       decoded = response.body.isEmpty ? null : jsonDecode(response.body);
     } on FormatException {
       if (ok) throw const ApiException('Unexpected response from the server.');
-      throw ApiException('Request failed (HTTP ${response.statusCode}).',
-          statusCode: response.statusCode);
+      throw ApiException(
+        'Request failed (HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
     }
     if (ok) return decoded;
 

@@ -45,8 +45,12 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
         _api.getRecordings(id),
       ]);
       _content = results[0] as AssessmentContent;
-      _responses = {for (final r in results[1] as List<SavedResponse>) r.itemId: r};
-      _recordings = {for (final r in results[2] as List<SavedRecording>) r.activityKey: r};
+      _responses = {
+        for (final r in results[1] as List<SavedResponse>) r.itemId: r,
+      };
+      _recordings = {
+        for (final r in results[2] as List<SavedRecording>) r.activityKey: r,
+      };
     } on ApiException catch (error) {
       _error = error.message;
     }
@@ -61,7 +65,9 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
   String _recordingOf(String activityKey) {
     final recording = _recordings[activityKey];
     if (recording == null) return 'not recorded';
-    final length = recording.durationMs == null ? '' : '${formatDuration(recording.durationMs!)}, ';
+    final length = recording.durationMs == null
+        ? ''
+        : '${formatDuration(recording.durationMs!)}, ';
     return 'saved ($length${(recording.sizeBytes / 1024).toStringAsFixed(0)} KB)';
   }
 
@@ -85,12 +91,20 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                 ),
                 Text(
                   status.label,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: status.textColor),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: status.textColor,
+                  ),
                 ),
               ],
             ),
@@ -103,9 +117,16 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
   }
 
   Widget _line(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Text(text, style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF334155))),
-      );
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        height: 1.4,
+        color: Color(0xFF334155),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +138,11 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
         elevation: 0,
         title: Text(
           'Assessment #${widget.assessment.id}',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
         ),
       ),
       body: SafeArea(
@@ -127,46 +152,54 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: LoadErrorCard(
-                          title: 'Could not load the saved assessment',
-                          message: _error!,
-                          onRetry: _load,
-                        ),
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.all(20),
-                        children: [
-                          _line(
-                            'Session 1 • ${ageGroupLabel(content!.ageGroup)} • ${widget.assessment.status.label}',
-                          ),
-                          const SizedBox(height: 8),
-                          _section('handwriting', 'Handwriting', [
-                            _line('Copying (${content.copy.id}): ${_durationOf(content.copy.id)}'),
-                            _line('Dictation (${content.dictation.id}): ${_durationOf(content.dictation.id)}'),
-                          ]),
-                          _section('reading', 'Reading', [
-                            _line('Audio: ${_recordingOf('reading')}'),
-                          ]),
-                          _section('phonological', 'Phonological Awareness', [
-                            for (final item in content.phonologicalItems)
-                              _line(
-                                'Q${item.number}. ${item.question}  →  '
-                                '${_responses[item.id]?.response == null ? '' : '"${_responses[item.id]!.response}" '}'
-                                '${_responses[item.id]?.mark?.label ?? 'not marked'}'
-                                '${_responses[item.id]?.remarks == null ? '' : '  • Remarks: ${_responses[item.id]!.remarks}'}',
-                              ),
-                          ]),
-                          _section('ran', 'Rapid Automatized Naming', [
-                            _line('Time (${content.ran.id}): ${_durationOf(content.ran.id)}'),
-                            _line('Audio: ${_recordingOf('ran')}'),
-                          ]),
-                          _section('memory', 'Memory (Digit Recall – ${content.memory.condition})', [
-                            _line('Audio: ${_recordingOf('memory')}'),
-                          ]),
-                        ],
+                ? Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: LoadErrorCard(
+                      title: 'Could not load the saved assessment',
+                      message: _error!,
+                      onRetry: _load,
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      _line(
+                        'Session 1 • ${ageGroupLabel(content!.ageGroup)} • ${widget.assessment.status.label}',
                       ),
+                      const SizedBox(height: 8),
+                      _section('handwriting', 'Handwriting', [
+                        _line(
+                          'Copying (${content.copy.id}): ${_durationOf(content.copy.id)}',
+                        ),
+                        _line(
+                          'Dictation (${content.dictation.id}): ${_durationOf(content.dictation.id)}',
+                        ),
+                      ]),
+                      _section('reading', 'Reading', [
+                        _line('Audio: ${_recordingOf('reading')}'),
+                      ]),
+                      _section('phonological', 'Phonological Awareness', [
+                        for (final item in content.phonologicalItems)
+                          _line(
+                            'Q${item.number}. ${item.question}  →  '
+                            '${_responses[item.id]?.response == null ? '' : '"${_responses[item.id]!.response}" '}'
+                            '${_responses[item.id]?.mark?.label ?? 'not marked'}'
+                            '${_responses[item.id]?.remarks == null ? '' : '  • Remarks: ${_responses[item.id]!.remarks}'}',
+                          ),
+                      ]),
+                      _section('ran', 'Rapid Automatized Naming', [
+                        _line(
+                          'Time (${content.ran.id}): ${_durationOf(content.ran.id)}',
+                        ),
+                        _line('Audio: ${_recordingOf('ran')}'),
+                      ]),
+                      _section(
+                        'memory',
+                        'Memory (Digit Recall – ${content.memory.condition})',
+                        [_line('Audio: ${_recordingOf('memory')}')],
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),

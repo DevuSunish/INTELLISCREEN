@@ -38,7 +38,7 @@ Handler buildApiHandler({
   });
 
   registerAuthRoutes(router, prefix, db, security);
-  registerChildrenRoutes(router, prefix, db, security);
+  registerChildrenRoutes(router, prefix, db, security, recordingStorage);
   registerAssessmentRoutes(
     router,
     prefix,

@@ -2,54 +2,75 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/models/child_record.dart';
 
 Map<String, dynamic> progressJson() => {
-      'child_id': 12,
-      'participant_code': 'demo-2',
-      'total_assessments': 2,
-      'completed_assessments': 1,
-      'in_progress_assessments': 1,
-      'results_available': 1,
-      'assessment_history': [
+  'child_id': 12,
+  'participant_code': 'demo-2',
+  'total_assessments': 2,
+  'completed_assessments': 1,
+  'in_progress_assessments': 1,
+  'results_available': 1,
+  'assessment_history': [
+    {
+      'assessment_id': 31,
+      'assessment_type': 'screening',
+      'assessment_status': 'in_progress',
+      'assessment_date': '2026-10-25T09:00:00Z',
+      'updated_at': '2026-10-25T09:05:00Z',
+      'completed_at': null,
+      'activities': [
         {
+          'id': 1,
           'assessment_id': 31,
-          'assessment_type': 'screening',
-          'assessment_status': 'in_progress',
-          'assessment_date': '2026-10-25T09:00:00Z',
-          'updated_at': '2026-10-25T09:05:00Z',
-          'completed_at': null,
-          'activities': [
-            {'id': 1, 'assessment_id': 31, 'activity_key': 'ran', 'status': 'in_progress'},
-          ],
-          'result': null,
-        },
-        {
-          'assessment_id': 30,
-          'assessment_type': 'screening',
-          'assessment_status': 'completed',
-          'assessment_date': '2026-10-20T09:00:00Z',
-          'completed_at': '2026-10-20T09:30:00Z',
-          'inference_status': 'completed',
-          'activities': [
-            for (final key in ['handwriting', 'reading', 'phonological', 'ran', 'memory'])
-              {'id': 2, 'assessment_id': 30, 'activity_key': key, 'status': 'completed'},
-          ],
-          'result': {
-            'id': 5,
-            'assessment_id': 30,
-            'model_version': 'model-v1',
-            'result_category': 'monitor',
-            'confidence_score': 0.8,
-            'modality_scores': {'reading': 0.7, 'writing': 1},
-            'created_at': '2026-10-20T09:31:00Z',
-          },
+          'activity_key': 'ran',
+          'status': 'in_progress',
         },
       ],
-    };
+      'result': null,
+    },
+    {
+      'assessment_id': 30,
+      'assessment_type': 'screening',
+      'assessment_status': 'completed',
+      'assessment_date': '2026-10-20T09:00:00Z',
+      'completed_at': '2026-10-20T09:30:00Z',
+      'inference_status': 'completed',
+      'activities': [
+        for (final key in [
+          'handwriting',
+          'reading',
+          'phonological',
+          'ran',
+          'memory',
+        ])
+          {
+            'id': 2,
+            'assessment_id': 30,
+            'activity_key': key,
+            'status': 'completed',
+          },
+      ],
+      'result': {
+        'id': 5,
+        'assessment_id': 30,
+        'model_version': 'model-v1',
+        'result_category': 'monitor',
+        'confidence_score': 0.8,
+        'modality_scores': {'reading': 0.7, 'writing': 1},
+        'created_at': '2026-10-20T09:31:00Z',
+      },
+    },
+  ],
+};
 
 void main() {
   group('ChildRecord.fromBackend', () {
     test('maps demo profiles by participant code using the backend id', () {
       final record = ChildRecord.fromBackend(
-        BackendChild(id: 57, participantCode: 'demo-3', ageYears: 5, isDemo: true),
+        BackendChild(
+          id: 57,
+          participantCode: 'demo-3',
+          ageYears: 5,
+          isDemo: true,
+        ),
       );
       expect(record.backendId, 57);
       expect(record.participantCode, 'demo-3');
@@ -71,10 +92,12 @@ void main() {
 
     test('all four demo children have presentation details', () {
       expect(demoPresentations.keys, ['demo-1', 'demo-2', 'demo-3', 'demo-4']);
-      expect(
-        demoPresentations.values.map((p) => p.name.split(' (').first),
-        ['Leo M.', 'Maya S.', 'Sam T.', 'Zoe K.'],
-      );
+      expect(demoPresentations.values.map((p) => p.name.split(' (').first), [
+        'Leo M.',
+        'Maya S.',
+        'Sam T.',
+        'Zoe K.',
+      ]);
     });
 
     test('parses backend child JSON', () {
@@ -105,14 +128,20 @@ void main() {
       for (final status in AssessmentStatus.values) {
         expect(AssessmentStatusApi.fromApi(status.apiValue), status);
       }
-      expect(() => AssessmentStatusApi.fromApi('pending'), throwsFormatException);
+      expect(
+        () => AssessmentStatusApi.fromApi('pending'),
+        throwsFormatException,
+      );
     });
 
     test('activity keys match the backend', () {
-      expect(
-        ScreeningActivities.all.map((a) => a.id),
-        ['handwriting', 'reading', 'phonological', 'ran', 'memory'],
-      );
+      expect(ScreeningActivities.all.map((a) => a.id), [
+        'handwriting',
+        'reading',
+        'phonological',
+        'ran',
+        'memory',
+      ]);
     });
   });
 
@@ -154,7 +183,10 @@ void main() {
       final json = progressJson();
       json['in_progress_assessments'] = 0;
       (json['assessment_history'] as List).removeAt(0);
-      expect(ChildProgress.fromJson(json).statusSummary, startsWith('Last screening completed'));
+      expect(
+        ChildProgress.fromJson(json).statusSummary,
+        startsWith('Last screening completed'),
+      );
     });
 
     test('rejects malformed responses', () {
@@ -162,11 +194,13 @@ void main() {
       expect(() => ChildProgress.fromJson(json), throwsFormatException);
 
       final badStatus = progressJson();
-      (badStatus['assessment_history'] as List).first['assessment_status'] = 'pending';
+      (badStatus['assessment_history'] as List).first['assessment_status'] =
+          'pending';
       expect(() => ChildProgress.fromJson(badStatus), throwsFormatException);
 
       final badInference = progressJson();
-      (badInference['assessment_history'] as List).first['inference_status'] = 'done';
+      (badInference['assessment_history'] as List).first['inference_status'] =
+          'done';
       expect(() => ChildProgress.fromJson(badInference), throwsFormatException);
     });
 
