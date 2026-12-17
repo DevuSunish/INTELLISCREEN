@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 /// Status of an individual module within an assessment session.
 enum ActivityStatus { notStarted, inProgress, completed, skipped }
 
@@ -43,26 +45,26 @@ extension ActivityStatusExtension on ActivityStatus {
   Color get textColor {
     switch (this) {
       case ActivityStatus.notStarted:
-        return const Color(0xFF64748B);
+        return AppColors.textMuted;
       case ActivityStatus.inProgress:
-        return const Color(0xFF0369A1);
+        return AppColors.primaryBtn;
       case ActivityStatus.completed:
-        return const Color(0xFF0F766E);
+        return AppColors.primaryBtn;
       case ActivityStatus.skipped:
-        return const Color(0xFFB45309);
+        return AppColors.streakSub;
     }
   }
 
   Color get bgColor {
     switch (this) {
       case ActivityStatus.notStarted:
-        return const Color(0xFFF1F5F9);
+        return AppColors.surfaceSoft;
       case ActivityStatus.inProgress:
-        return const Color(0xFFE0F2FE);
+        return AppColors.bgPage;
       case ActivityStatus.completed:
-        return const Color(0xFFCCFBF1);
+        return AppColors.surfaceSky;
       case ActivityStatus.skipped:
-        return const Color(0xFFFEF3C7);
+        return AppColors.peach;
     }
   }
 
@@ -110,35 +112,35 @@ class ScreeningActivities {
       title: 'Handwriting',
       shortDescription: 'Copying and dictation on paper. The app times each task; the sheet is photographed separately.',
       icon: Icons.draw_outlined,
-      accentColor: Color(0xFF0D9488),
+      accentColor: AppColors.primaryBtn,
     ),
     AssessmentActivity(
       id: 'reading',
       title: 'Reading',
       shortDescription: 'The child reads the passage aloud. Audio is recorded.',
       icon: Icons.menu_book_rounded,
-      accentColor: Color(0xFF0284C7),
+      accentColor: AppColors.primaryBtn,
     ),
     AssessmentActivity(
       id: 'phonological',
       title: 'Phonological Awareness',
       shortDescription: 'Each item is marked Correct, Incorrect or Not attempted, with optional remarks.',
       icon: Icons.record_voice_over_outlined,
-      accentColor: Color(0xFF0F766E),
+      accentColor: AppColors.primaryBtn,
     ),
     AssessmentActivity(
       id: 'ran',
       title: 'Rapid Automatized Naming (RAN)',
       shortDescription: 'The child names the grid items left to right. Timed and audio recorded.',
       icon: Icons.timer_outlined,
-      accentColor: Color(0xFFD97706),
+      accentColor: AppColors.streakSub,
     ),
     AssessmentActivity(
       id: 'memory',
       title: 'Memory (Digit Recall – Forward)',
       shortDescription: 'The child repeats digit sequences in the same order. Audio is recorded.',
       icon: Icons.psychology_outlined,
-      accentColor: Color(0xFF6366F1),
+      accentColor: AppColors.navy,
     ),
   ];
 }

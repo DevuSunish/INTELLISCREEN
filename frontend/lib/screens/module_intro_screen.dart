@@ -1,0 +1,224 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../models/assessment_activity.dart';
+import '../models/assessment_content.dart';
+import '../theme/app_colors.dart';
+
+/// A module's opening: its title, then its guide and rules. "Show Questions"
+/// moves on to [questions].
+class ModuleIntroScreen extends StatefulWidget {
+  const ModuleIntroScreen({
+    super.key,
+    required this.activity,
+    required this.content,
+    required this.questions,
+  });
+
+  final AssessmentActivity activity;
+  final AssessmentContent content;
+  final WidgetBuilder questions;
+
+  /// How long the title stays before the rules appear.
+  static const titleTime = Duration(seconds: 2);
+
+  @override
+  State<ModuleIntroScreen> createState() => _ModuleIntroScreenState();
+}
+
+class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
+  bool _rules = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(ModuleIntroScreen.titleTime, _showRules);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _showRules() {
+    _timer?.cancel();
+    if (mounted && !_rules) setState(() => _rules = true);
+  }
+
+  void _showQuestions() {
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 450),
+        pageBuilder: (context, _, _) => widget.questions(context),
+        transitionsBuilder: (context, animation, _, child) =>
+            _slideIn(child, animation),
+      ),
+    );
+  }
+
+  static Widget _slideIn(Widget child, Animation<double> animation) =>
+      FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: animation.drive(
+            Tween(
+              begin: const Offset(0.25, 0),
+              end: Offset.zero,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)),
+          ),
+          child: child,
+        ),
+      );
+
+  /// What the assessor reads aloud and how the module is run.
+  List<(String, String)> get _guide {
+    final content = widget.content;
+    switch (widget.activity.id) {
+      case 'handwriting':
+        return [
+          ('Say', content.handwritingIntro),
+          ('Copying', content.copy.script),
+          ('Dictation', content.dictation.script),
+          ('Rules', 'Start and stop the timer for each task. Keep the paper.'),
+        ];
+      case 'reading':
+        return [
+          ('Say', content.reading.script),
+          ('Rules', 'The child reads aloud while the voice is recorded.'),
+        ];
+      case 'phonological':
+        return [
+          (
+            'Rules',
+            'Read each question aloud. Mark every answer Correct, Incorrect '
+                'or Not Attempted.',
+          ),
+        ];
+      case 'ran':
+        return [
+          ('Say', content.ran.script),
+          ('Then', content.ran.goScript),
+          ('Rules', 'Items are named from left to right, with recording on.'),
+        ];
+      case 'memory':
+        return [
+          ('Say', content.memory.script),
+          ('Rules', 'Read out each set of numbers, with recording on.'),
+        ];
+    }
+    return const [];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.surfaceSoft,
+      appBar: AppBar(),
+      body: SafeArea(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 450),
+          transitionBuilder: _slideIn,
+          child: _rules ? _rulesPage() : _titlePage(),
+        ),
+      ),
+    );
+  }
+
+  Widget _titlePage() {
+    return GestureDetector(
+      key: const ValueKey('title'),
+      behavior: HitTestBehavior.opaque,
+      onTap: _showRules,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 56,
+                backgroundColor: AppColors.surfaceSky,
+                child: Icon(
+                  widget.activity.icon,
+                  size: 56,
+                  color: AppColors.navy,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                widget.activity.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textHeading,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rulesPage() {
+    return Center(
+      key: const ValueKey('rules'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'Guide and rules',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textHeading,
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (final (label, text) in _guide)
+              Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryBtn,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        text,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          height: 1.6,
+                          color: AppColors.textHeading,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              onPressed: _showQuestions,
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: const Text('Show Questions'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

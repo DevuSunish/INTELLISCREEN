@@ -11,7 +11,7 @@ class AuthApiService {
     return _authenticate('/auth/login', {'email': email, 'password': password});
   }
 
-  /// Creates an account (role: parent, teacher or assessor) and signs it in.
+  /// Creates an account (role: parent or assessor) and signs it in.
   Future<AuthUser> register({
     required String fullName,
     required String email,
@@ -28,10 +28,42 @@ class AuthApiService {
     });
   }
 
+  /// Signs in with a Google ID token. For a new account the first call returns
+  /// no user, only the Google details; call again with [role] to create it.
+  Future<({AuthUser? user, String email, String? fullName})> signInWithGoogle({
+    required String idToken,
+    String? fullName,
+    String? role,
+    String? phone,
+  }) async {
+    final data = await client.post('/auth/google', {
+      'id_token': idToken,
+      'full_name': ?fullName,
+      'role': ?role,
+      'phone': ?phone,
+    }, authenticated: false);
+    final json = client.parse(() => asJsonMap(data));
+    if (json['needs_profile'] == true) {
+      return client.parse(
+        () => (
+          user: null,
+          email: readString(json, 'email'),
+          fullName: json['full_name'] as String?,
+        ),
+      );
+    }
+    final user = _signIn(json);
+    return (user: user, email: user.email, fullName: user.fullName);
+  }
+
   void logout() => client.session.signOut();
 
   Future<AuthUser> _authenticate(String path, Map<String, String> body) async {
     final data = await client.post(path, body, authenticated: false);
+    return _signIn(data);
+  }
+
+  AuthUser _signIn(Object? data) {
     final (token, user, expiresIn) = client.parse(() {
       final json = asJsonMap(data);
       final token = readString(json, 'access_token');

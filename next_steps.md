@@ -3,7 +3,7 @@
 The project's to-do list. Keep it up to date: tick items off when they are
 done, add new ones as they come up. Newest decisions go in **Decisions**.
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-17_
 
 ---
 
@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/tablet-test-fixes`.
+Current working branch: `feature/blue-redesign`.
 
 ---
 
@@ -51,12 +51,35 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Contact email: intelliscreen67@gmail.com
 - [x] Card on file for Cloudflare R2: OK
 - [ ] **Merge each pull request and pull `main` back** (see GitHub steps above). Claude reminds you every round.
-- [ ] **Add `C:\Users\user\flutter\bin` to PATH** so `flutter` and `dart` work in any terminal.
-- [ ] **Start the Dart server once** (see HOW_TO_RUN.md): it adds the new consent column to the Neon database by itself.
+- [x] **Add `C:\Users\user\flutter\bin` to PATH** so `flutter` and `dart` work in any terminal.
+- [x] **Start the Dart server once** (see HOW_TO_RUN.md): it adds the new consent column to the Neon database by itself.
 - [ ] **Test on a tablet**: add a child with consent, record, then try airplane mode mid-session. Tell Claude what breaks.
+- [x] **Set up Google sign-in** (done, tried on the phone).
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
 ## ✅ Done
+
+**2026-12-17**
+- [x] Modules open with an animated title, then guide and rules, then the questions.
+- [x] "Delete child profile" button on the Profile tab (parents only).
+- [x] Age group now picked from the child's age (5–15). Session 1 text checked against ASSESSOR_QUESTION_GUIDE.md.
+- [ ] Add Session 2 from ASSESSOR_QUESTION_GUIDE.md (new item types: grapheme–phoneme, yes/no rhyming, backward memory).
+- [x] One theme file for the whole app; rounded bottom bar; info boxes and disclaimers moved to the privacy policy; home page kept in its earlier layout.
+- [x] Results tab is now Assessments: list of screenings, New Assessment button, tap a finished one for its results. Progress tab is still a preview.
+- [x] Sign-in lasts until Sign Out (up to a year). Screening restored for parents, with the New Assessment card on Home. Names notice is in the privacy policy only.
+- [x] Child name added. It stays on the phones (parent, and assessor via the invitation link); the server only has a random code such as IS-7K4Q2M. PDF shows name and code.
+- [x] Sign-in help removed. Google sign-in on an existing password account signs straight in; that account's password then stops working.
+- [ ] Publish the Google app (Google Cloud > Google Auth Platform > Audience > Publish app) so any Gmail can sign in. No payment.
+- [x] Two roles only (Parent, Assessor). Parent adds children, invites an assessor by one-time link, shares a PDF report. Both parent and assessor can run screenings. Sign Out is on Profile only.
+- [ ] Try parent -> invitation -> assessor -> screening -> PDF on a phone. Tappable links need a hosted server.
+- [x] Profile tab (name, email, role, privacy policy, sign out).
+- [x] Demo children and "Demo" labels hidden (nothing deleted; `INTELLISCREEN_DEMO_PROFILES=true` brings them back).
+- [x] Bottom navigation bar: Home, Children, Results, Progress (Results and Progress are still previews).
+- [x] Fixed a server crash when loading a child with no screenings.
+- [x] New blue colours and Lexend font on the existing screens (layout unchanged).
+- [x] Opening screen with logo, name and tagline, then the sign-in page.
+- [x] Removed the info box from the dashboard.
+- [x] Sign in with Google (code and tests; switched on for builds with the client ID). A first sign-in asks for role and phone.
 
 **2026-12-16: offline use, phase 1**
 - [x] Answers, timings and recordings made without internet are kept on the tablet and uploaded later (automatically every 20 s, or "Retry now").

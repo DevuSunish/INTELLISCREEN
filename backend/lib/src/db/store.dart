@@ -23,6 +23,9 @@ abstract interface class DatabaseStore {
   });
 
   Future<UserRecord?> findUserByEmail(String email);
+
+  /// Moves this password account over to Google sign-in.
+  Future<void> linkGoogle(int userId);
   Future<UserRecord?> findUserById(int userId);
 
   Future<ChildProfileRecord> createChild({
@@ -46,6 +49,25 @@ abstract interface class DatabaseStore {
   /// the caller can delete the files.
   Future<List<String>> deleteChildData(int childId);
 
+  /// Saves a one-time invitation to a child. Only the hash of its code is kept.
+  Future<void> createInvite({
+    required int childId,
+    required String codeHash,
+    required DateTime expiresAt,
+  });
+
+  /// Uses up an unexpired, unused invitation and gives [assessorId] access to
+  /// its child. Returns the child id, or null if the invitation is not usable.
+  Future<int?> acceptInvite({
+    required String codeHash,
+    required int assessorId,
+  });
+
+  /// The assessors who were given access to this child.
+  Future<List<UserRecord>> listAssessors(int childId);
+  Future<void> removeAssessor(int childId, int assessorId);
+
+  /// Children the account owns or was invited to.
   Future<List<ChildProfileRecord>> listAccessibleChildren(int userId);
   Future<ChildProfileRecord?> findAccessibleChild(int userId, int childId);
   Future<ChildProfileRecord?> findChildById(int childId);
@@ -61,13 +83,19 @@ abstract interface class DatabaseStore {
     required String session,
   });
 
+  /// Assessments the account may read: those of its own children, and those
+  /// it ran for a child it can still access.
   Future<List<AssessmentRecord>> listOwnedAssessments(
     int userId, {
     int? childId,
     String? status,
   });
 
+  /// An assessment the account ran and may still change.
   Future<AssessmentRecord?> findOwnedAssessment(int userId, int assessmentId);
+
+  /// An assessment the account may read (see [listOwnedAssessments]).
+  Future<AssessmentRecord?> findVisibleAssessment(int userId, int assessmentId);
 
   Future<AssessmentRecord> updateAssessmentStatus({
     required int assessmentId,

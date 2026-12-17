@@ -13,6 +13,10 @@ class InMemoryDatabaseStore implements DatabaseStore {
   final List<ItemResponseRecord> _responses = [];
   final List<AudioRecordingRecord> _recordings = [];
 
+  /// Invitations by code hash, and (child id, assessor id) grants.
+  final Map<String, ({int childId, DateTime expiresAt})> _invites = {};
+  final Set<(int, int)> _access = {};
+
   int _userSeq = 0;
   int _childSeq = 0;
   int _assessmentSeq = 0;
@@ -66,6 +70,22 @@ class InMemoryDatabaseStore implements DatabaseStore {
     );
     _users.add(user);
     return user;
+  }
+
+  @override
+  Future<void> linkGoogle(int userId) async {
+    final i = _users.indexWhere((u) => u.id == userId);
+    final u = _users[i];
+    _users[i] = UserRecord(
+      id: u.id,
+      email: u.email,
+      passwordHash: u.passwordHash,
+      role: u.role,
+      fullName: u.fullName,
+      phone: u.phone,
+      createdAt: u.createdAt,
+      googleLinked: true,
+    );
   }
 
   @override
@@ -147,11 +167,54 @@ class InMemoryDatabaseStore implements DatabaseStore {
     _recordings.removeWhere((x) => ids.contains(x.assessmentId));
     _assessments.removeWhere((x) => ids.contains(x.id));
     _children.removeWhere((c) => c.id == childId);
+    _invites.removeWhere((_, invite) => invite.childId == childId);
+    _access.removeWhere((grant) => grant.$1 == childId);
     return paths;
   }
 
+  @override
+  Future<void> createInvite({
+    required int childId,
+    required String codeHash,
+    required DateTime expiresAt,
+  }) async {
+    _invites[codeHash] = (childId: childId, expiresAt: expiresAt);
+  }
+
+  @override
+  Future<int?> acceptInvite({
+    required String codeHash,
+    required int assessorId,
+  }) async {
+    final invite = _invites.remove(codeHash);
+    if (invite == null || invite.expiresAt.isBefore(DateTime.now().toUtc())) {
+      return null;
+    }
+    _access.add((invite.childId, assessorId));
+    return invite.childId;
+  }
+
+  @override
+  Future<List<UserRecord>> listAssessors(int childId) async => [
+        for (final user in _users)
+          if (_access.contains((childId, user.id))) user,
+      ];
+
+  @override
+  Future<void> removeAssessor(int childId, int assessorId) async {
+    _access.remove((childId, assessorId));
+  }
+
+  bool _canRead(_MutableAssessment a, int userId) => _children.any(
+        (c) =>
+            c.id == a.childId &&
+            (c.ownerId == userId ||
+                (a.userId == userId && _isAccessible(c, userId))),
+      );
+
   bool _isAccessible(ChildProfileRecord child, int userId) =>
       child.ownerId == userId ||
+      _access.contains((child.id, userId)) ||
       (child.ownerId == null &&
           demoParticipantCodes.contains(child.participantCode));
 
@@ -259,7 +322,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     String? status,
   }) async {
     final matching = _assessments.where((a) {
-      if (a.userId != userId) return false;
+      if (!_canRead(a, userId)) return false;
       if (childId != null && a.childId != childId) return false;
       if (status != null && a.status != status) return false;
       return true;
@@ -274,9 +337,24 @@ class InMemoryDatabaseStore implements DatabaseStore {
     int assessmentId,
   ) async {
     for (final a in _assessments) {
-      if (a.id == assessmentId && a.userId == userId) {
+      if (a.id == assessmentId &&
+          a.userId == userId &&
+          _children.any(
+            (c) => c.id == a.childId && _isAccessible(c, userId),
+          )) {
         return _hydrate(a);
       }
+    }
+    return null;
+  }
+
+  @override
+  Future<AssessmentRecord?> findVisibleAssessment(
+    int userId,
+    int assessmentId,
+  ) async {
+    for (final a in _assessments) {
+      if (a.id == assessmentId && _canRead(a, userId)) return _hydrate(a);
     }
     return null;
   }
@@ -564,7 +642,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
   Future<List<ScreeningResultRecord>> listOwnedResults(int userId) async {
     final ownedIds = {
       for (final a in _assessments)
-        if (a.userId == userId) a.id,
+        if (_canRead(a, userId)) a.id,
     };
     return _results.where((r) => ownedIds.contains(r.assessmentId)).toList()
       ..sort((a, b) => a.id.compareTo(b.id));
@@ -577,7 +655,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
   ) async {
     final ownedIds = {
       for (final a in _assessments)
-        if (a.userId == userId) a.id,
+        if (_canRead(a, userId)) a.id,
     };
     for (final r in _results) {
       if (r.id == resultId && ownedIds.contains(r.assessmentId)) return r;

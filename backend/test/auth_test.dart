@@ -20,13 +20,13 @@ void main() {
         'full_name': '  Asha   Menon ',
         'email': 'teacher1@example.com',
         'password': 'safePassword123',
-        'role': 'teacher',
+        'role': 'parent',
         'phone': '+91 98765 43210',
       },
     );
     expect(reg.statusCode, 201);
     final body = await readJsonBody(reg);
-    expect(body['user']['role'], 'teacher');
+    expect(body['user']['role'], 'parent');
     expect(body['token_type'], 'bearer');
     expect(body['expires_in'], greaterThan(0));
     expect(body.toString().toLowerCase().contains('password'), isFalse);
@@ -52,7 +52,7 @@ void main() {
     expect(await readJsonBody(me), {
       'id': body['user']['id'],
       'email': 'teacher1@example.com',
-      'role': 'teacher',
+      'role': 'parent',
       'full_name': 'Asha Menon',
       'phone': '+91 98765 43210',
     });

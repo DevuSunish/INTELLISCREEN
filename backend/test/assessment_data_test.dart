@@ -294,15 +294,16 @@ void main() {
           'audio_consent': true
         },
         headers: headers));
+    final assessor = await inviteAssessor(app, headers, child['id'] as int);
     final assessment =
-        await startAssessment(app, headers, child['id'] as int, '8-10');
+        await startAssessment(app, assessor, child['id'] as int, '8-10');
     final id = assessment['id'] as int;
     final date = (assessment['created_at'] as String).substring(0, 10);
 
     final paths = [
       for (final key in ['reading', 'ran', 'memory'])
         (await readJsonBody(
-            await uploadRecording(app, headers, id, key)))['file_path'],
+            await uploadRecording(app, assessor, id, key)))['file_path'],
     ];
     final folder = 'P_01_a/assessment_${id}_S01_ages-8-10_$date';
     expect(paths, [
@@ -320,7 +321,7 @@ void main() {
     old.writeAsBytesSync(wavBytes());
     app.db.setRecordingPathForTest(id, 'reading', 'assessment_$id/reading.wav');
     final again =
-        await readJsonBody(await uploadRecording(app, headers, id, 'reading'));
+        await readJsonBody(await uploadRecording(app, assessor, id, 'reading'));
     expect(again['file_path'], paths[0]);
     expect(old.existsSync(), isFalse);
   });

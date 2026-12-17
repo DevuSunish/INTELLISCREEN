@@ -13,6 +13,9 @@ class UserRecord {
   final String? phone;
   final DateTime createdAt;
 
+  /// A password account now opened by Google sign-in instead of its password.
+  final bool googleLinked;
+
   const UserRecord({
     required this.id,
     required this.email,
@@ -21,6 +24,7 @@ class UserRecord {
     this.fullName,
     this.phone,
     required this.createdAt,
+    this.googleLinked = false,
   });
 
   Map<String, dynamic> toResponseJson() => {
@@ -58,8 +62,11 @@ class ChildProfileRecord {
   bool get isDemo =>
       ownerId == null && demoParticipantCodes.contains(participantCode);
 
-  Map<String, dynamic> toResponseJson() => {
+  /// [viewerId] is the account asking: the app shows owner actions only when
+  /// `is_owner` is true.
+  Map<String, dynamic> toResponseJson({int? viewerId}) => {
         'id': id,
+        'is_owner': viewerId != null && ownerId == viewerId,
         'participant_code': participantCode,
         'age_years': ageYears,
         'gender': gender,

@@ -15,8 +15,11 @@ class TestApp {
   ScreeningModelAdapter? adapter;
   late final Handler handler;
 
-  TestApp({this.adapter, RecordingStorage? storage})
-      : db = InMemoryDatabaseStore(),
+  TestApp({
+    this.adapter,
+    RecordingStorage? storage,
+    GoogleTokenVerifier? verifyGoogle,
+  })  : db = InMemoryDatabaseStore(),
         recordingsDir = Directory.systemTemp
             .createTempSync('intelliscreen-test-recordings-'),
         security = SecurityService(
@@ -28,6 +31,7 @@ class TestApp {
       security: security,
       adapterProvider: () => adapter,
       recordingStorage: storage ?? DiskRecordingStorage(recordingsDir),
+      verifyGoogle: verifyGoogle,
     );
   }
 
@@ -144,6 +148,35 @@ Future<Map<String, dynamic>> startAssessment(
     );
   }
   return readJsonBody(response);
+}
+
+/// Gives a new assessor account access to a parent's child through an
+/// invitation link, and returns the assessor's headers.
+Future<Map<String, String>> inviteAssessor(
+  TestApp app,
+  Map<String, String> parent,
+  int childId, {
+  String email = 'assessor@example.com',
+}) async {
+  final invite = await readJsonBody(
+    await app.send(
+      'POST',
+      '$apiPrefix/children/$childId/invites',
+      headers: parent,
+    ),
+  );
+  final auth = await registerUser(app, email: email, role: 'assessor');
+  final headers = {'authorization': 'Bearer ${auth['access_token']}'};
+  final accepted = await app.send(
+    'POST',
+    '$apiPrefix/invites/accept',
+    jsonBody: {'code': invite['code']},
+    headers: headers,
+  );
+  if (accepted.statusCode != 200) {
+    throw StateError('inviteAssessor failed (${accepted.statusCode})');
+  }
+  return headers;
 }
 
 /// A silent 16-bit mono PCM WAV file.

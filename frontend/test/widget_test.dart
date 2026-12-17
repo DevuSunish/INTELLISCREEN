@@ -1,10 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/models/child_record.dart';
+import 'package:frontend/models/user_role.dart';
 import 'package:frontend/screens/children_screen.dart';
+import 'package:frontend/screens/splash_screen.dart';
 import 'package:frontend/services/api_client.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -38,16 +41,37 @@ void useTallView(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// Starts the app and waits past the opening screen.
+Future<void> pumpApp(WidgetTester tester) async {
+  await tester.pumpWidget(const MyApp());
+  await tester.pump(SplashScreen.duration);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     AuthSession.instance.signOut();
     childrenStore.clear();
+  });
+
+  testWidgets('opening screen shows the name, then the sign-in screen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    expect(find.text('INTELLISCREEN'), findsOneWidget);
+    expect(find.text('Screening & Progress Monitoring Tool'), findsOneWidget);
+    expect(find.text('Sign In'), findsNothing);
+
+    await tester.pump(SplashScreen.duration);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign In'), findsOneWidget);
   });
 
   testWidgets('sign-in screen offers sign in and account creation', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester);
     expect(find.text('INTELLISCREEN'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
     expect(find.text('New here? Create an account'), findsOneWidget);
@@ -80,7 +104,7 @@ void main() {
       return jsonResponse({}, 404);
     });
     useTallView(tester);
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester);
     await tester.tap(find.text('New here? Create an account'));
     await tester.pumpAndSettle();
     expect(find.text('Create Account'), findsWidgets);
@@ -120,6 +144,36 @@ void main() {
     expect(find.text('Welcome back, Asha Menon!'), findsOneWidget);
   });
 
+  testWidgets('the bottom bar switches between separate screens', (
+    tester,
+  ) async {
+    useBackend((_) async => jsonResponse([]));
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: DashboardScreen(role: UserRole.parent, email: 'a@b.co'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Screening Overview'), findsOneWidget);
+    expect(find.text('Add Child'), findsNothing);
+
+    for (final (tab, content) in [
+      ('Children', 'Add Child'),
+      ('Tests', 'New Assessment'),
+      ('Progress', 'Progress Tracking'),
+      ('Profile', 'a@b.co'),
+      ('Home', 'Screening Overview'),
+    ]) {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      expect(find.text(content), findsWidgets);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('invalid credentials keep the user on the sign-in screen', (
     tester,
   ) async {
@@ -127,7 +181,7 @@ void main() {
       (_) async => jsonResponse({'detail': 'Invalid email or password'}, 401),
     );
     useTallView(tester);
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester);
     await tester.enterText(
       find.byType(TextFormField).at(0),
       'parent@example.com',

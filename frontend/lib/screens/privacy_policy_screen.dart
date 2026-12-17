@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 const String privacyContactEmail = 'intelliscreen67@gmail.com';
 
 /// The privacy policy: what is collected, where it is kept and how to have it
@@ -10,14 +12,35 @@ class PrivacyPolicyScreen extends StatelessWidget {
   static const List<(String, String)> sections = [
     (
       'Who is identified',
-      'Children are identified only by a participant code that you choose. '
-          'No names are collected. We also keep the child\'s age, grade and gender.',
+      'On our server a child is only a random code. The name you type stays '
+          'on your phone, is put into invitation links you send and into PDF '
+          'reports you share, and is never sent to our server. '
+          'We keep the child\'s age, grade and gender. A child who says their '
+          'name in a voice recording can be heard in it.',
     ),
     (
       'What is collected',
       'Answers and marks from the screening activities, timings, and, only '
           'when the parent/guardian has consented, voice recordings of the reading '
           'and naming tasks.',
+    ),
+    (
+      'Your account',
+      'Your name, email, role and, if you give it, phone number. With "Sign in '
+          'with Google", Google tells us your name and email address; we never see '
+          'your Google password.',
+    ),
+    (
+      'Sharing',
+      'A parent can invite an assessor with a one-time link. That assessor sees '
+          'the child\'s profile and runs screenings, until the parent removes '
+          'them. The parent can also share a PDF report, for example with a '
+          'teacher. A shared PDF is outside the app and cannot be taken back.',
+    ),
+    (
+      'Saving',
+      'Answers, timings and recordings are saved to our server as you go, and '
+          'are restored when you return.',
     ),
     (
       'Consent',
@@ -37,12 +60,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       'Withdrawal and deletion',
-      'On the child\'s profile, "Delete all data for this child" permanently removes '
+      'On the Profile tab, "Delete child profile" permanently removes '
           'the profile, assessments, answers, results and recordings.',
     ),
     (
       'Not a diagnosis',
-      'INTELLISCREEN is a screening aid. Its results are not a diagnosis.',
+      'INTELLISCREEN is an educational screening and progress-monitoring tool. '
+          'It records assessment data and does not make medical or psychological '
+          'diagnoses.',
     ),
     ('Contact', 'Questions or deletion requests: $privacyContactEmail'),
   ];
@@ -50,15 +75,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
-        backgroundColor: Colors.white,
         title: const Text(
           'Privacy policy',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.textHeading,
           ),
         ),
       ),
@@ -75,16 +99,16 @@ class PrivacyPolicyScreen extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textHeading,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     body,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       height: 1.5,
-                      color: Color(0xFF334155),
+                      color: AppColors.textHeading,
                     ),
                   ),
                   const SizedBox(height: 18),

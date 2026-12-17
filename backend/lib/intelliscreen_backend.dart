@@ -2,6 +2,7 @@ export 'src/api/assessments_routes.dart';
 export 'src/api/middleware.dart';
 export 'src/api/router.dart';
 export 'src/core/config.dart';
+export 'src/core/google_auth.dart';
 export 'src/core/constants.dart';
 export 'src/core/errors.dart';
 export 'src/core/security.dart';

@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../models/assessment_content.dart';
+import '../theme/app_colors.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
+import '../services/child_names.dart';
 import 'privacy_policy_screen.dart';
 
 /// Registers a child profile in the backend, owned by the signed-in account.
-/// Only a participant code, age, gender and grade are stored; no names.
+/// The server gets age, gender and grade and makes a code. The name stays on
+/// this device.
 /// Pops with `true` after the profile was saved.
 class AddChildScreen extends StatefulWidget {
   const AddChildScreen({super.key, this.api});
@@ -21,7 +25,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
   late final ChildApiService _api = widget.api ?? ChildApiService();
   bool _saving = false;
 
-  final TextEditingController _codeController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _ageController = TextEditingController();
 
   String? _selectedGrade;
@@ -53,7 +57,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
   @override
   void dispose() {
-    _codeController.dispose();
+    _nameController.dispose();
     _ageController.dispose();
     super.dispose();
   }
@@ -66,18 +70,18 @@ class _AddChildScreenState extends State<AddChildScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final child = await _api.createChild(
-        participantCode: _codeController.text.trim(),
         ageYears: int.parse(_ageController.text.trim()),
         gender: _selectedGender,
         grade: _selectedGrade,
         audioConsent: _audioConsent,
       );
+      await ChildNames.shared.save(child.id, _nameController.text);
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF0D9488),
+          backgroundColor: AppColors.primaryBtn,
           behavior: SnackBarBehavior.floating,
-          content: Text('Profile saved: ${child.participantCode}'),
+          content: Text('Profile saved. Child code: ${child.participantCode}'),
         ),
       );
       Navigator.of(context).pop(true);
@@ -85,7 +89,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFB91C1C),
+          backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
           content: Text('Could not save profile: $error'),
         ),
@@ -96,21 +100,21 @@ class _AddChildScreenState extends State<AddChildScreen> {
   }
 
   static const _labelStyle = TextStyle(
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: FontWeight.w600,
-    color: Color(0xFF334155),
+    color: AppColors.textHeading,
   );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textHeading,
+          ),
           tooltip: 'Return to Children',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -119,7 +123,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.textHeading,
           ),
         ),
       ),
@@ -134,73 +138,31 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Privacy Notice Banner
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFBBF7D0)),
-                      ),
-                      child: const Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline_rounded,
-                            color: Color(0xFF166534),
-                            size: 18,
-                          ),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Use a participant code, not the child\'s name. Only the code, age, '
-                              'gender and grade are saved, and only your account can see this profile.',
-                              style: TextStyle(
-                                fontSize: 11,
-                                height: 1.35,
-                                color: Color(0xFF166534),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
                     // Main Form Card
                     Card(
-                      elevation: 1,
-                      shadowColor: const Color(0x0D000000),
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
+                      color: AppColors.surfaceWhite,
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Participant Information',
+                              'Child Information',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textHeading,
                               ),
                             ),
                             const SizedBox(height: 20),
 
-                            const Text(
-                              'Participant Code *',
-                              style: _labelStyle,
-                            ),
+                            const Text('Child Name *', style: _labelStyle),
                             const SizedBox(height: 6),
                             TextFormField(
-                              controller: _codeController,
+                              controller: _nameController,
                               maxLength: 50,
+                              textCapitalization: TextCapitalization.words,
                               decoration: const InputDecoration(
-                                hintText: 'e.g., P-001',
                                 counterText: '',
                                 prefixIcon: Icon(
                                   Icons.badge_outlined,
@@ -209,7 +171,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                               ),
                               validator: (value) =>
                                   value == null || value.trim().isEmpty
-                                  ? 'Please enter a participant code'
+                                  ? "Please enter the child's name"
                                   : null,
                             ),
                             const SizedBox(height: 18),
@@ -220,7 +182,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                               controller: _ageController,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
-                                hintText: '3 - 18',
+                                hintText: '5 - 15',
                                 prefixIcon: Icon(Icons.cake_outlined, size: 20),
                               ),
                               validator: (value) {
@@ -228,9 +190,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
                                   value?.trim() ?? '',
                                 );
                                 if (parsed == null ||
-                                    parsed < 3 ||
-                                    parsed > 18) {
-                                  return 'Enter an age from 3 to 18';
+                                    ageGroupForAge(parsed) == null) {
+                                  return 'Enter an age from 5 to 15';
                                 }
                                 return null;
                               },
@@ -302,15 +263,9 @@ class _AddChildScreenState extends State<AddChildScreen> {
                               title: const Text(
                                 'The parent/guardian consents to audio recording',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                 ),
-                              ),
-                              subtitle: const Text(
-                                'Voice is recorded during reading and naming tasks. Without '
-                                'consent the child can still do the other tasks, and consent '
-                                'can be added later on the profile.',
-                                style: TextStyle(fontSize: 11, height: 1.35),
                               ),
                             ),
                             Align(
@@ -328,12 +283,9 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF0D9488),
-                                foregroundColor: Colors.white,
+                                backgroundColor: AppColors.primaryBtn,
+                                foregroundColor: AppColors.surfaceWhite,
                                 minimumSize: const Size.fromHeight(48),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
                               ),
                               onPressed: _saving ? null : _save,
                               icon: _saving
@@ -342,7 +294,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: AppColors.surfaceWhite,
                                       ),
                                     )
                                   : const Icon(
@@ -357,14 +309,9 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
                             OutlinedButton(
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF64748B),
-                                side: const BorderSide(
-                                  color: Color(0xFFCBD5E1),
-                                ),
+                                foregroundColor: AppColors.textMuted,
+                                side: const BorderSide(color: AppColors.border),
                                 minimumSize: const Size.fromHeight(48),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
                               ),
                               onPressed: () => Navigator.of(context).pop(),
                               child: const Text('Cancel'),

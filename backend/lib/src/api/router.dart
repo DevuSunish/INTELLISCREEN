@@ -2,6 +2,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../core/config.dart';
+import '../core/google_auth.dart';
 import '../core/security.dart';
 import '../db/store.dart';
 import '../storage/recording_storage.dart';
@@ -18,6 +19,7 @@ Handler buildApiHandler({
   required SecurityService security,
   required ScreeningAdapterProvider adapterProvider,
   required RecordingStorage recordingStorage,
+  GoogleTokenVerifier? verifyGoogle,
 }) {
   final router = Router();
   const prefix = BackendConfig.apiV1Prefix;
@@ -37,7 +39,7 @@ Handler buildApiHandler({
     });
   });
 
-  registerAuthRoutes(router, prefix, db, security);
+  registerAuthRoutes(router, prefix, db, security, verifyGoogle);
   registerChildrenRoutes(router, prefix, db, security, recordingStorage);
   registerAssessmentRoutes(
     router,

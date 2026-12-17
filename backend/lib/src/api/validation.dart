@@ -87,7 +87,7 @@ int parsePositiveIntId(String raw, {String name = 'id'}) {
 
   final rawRole = body['role'] ?? 'parent';
   if (rawRole is! String || !userRoles.contains(rawRole)) {
-    throw validationException('Role must be parent, teacher or assessor');
+    throw validationException('Role must be parent or assessor');
   }
 
   return (
@@ -123,19 +123,20 @@ String? _optionalText(Map<String, dynamic> body, String key, int maxLength) {
 }
 
 ({
-  String participantCode,
+  String? participantCode,
   int? ageYears,
   String? gender,
   String? grade,
   bool audioConsent,
 }) validateChildCreate(Map<String, dynamic> body) {
+  // Left out by the app, so that the server makes a random code.
   final rawCode = body['participant_code'];
-  if (rawCode is! String || rawCode.isEmpty || rawCode.length > 50) {
-    throw validationException('participant_code must be 1-50 characters');
-  }
-  final code = rawCode.trim();
-  if (code.isEmpty) {
-    throw validationException('Participant code is required');
+  String? code;
+  if (rawCode != null) {
+    if (rawCode is! String || rawCode.length > 50 || rawCode.trim().isEmpty) {
+      throw validationException('participant_code must be 1-50 characters');
+    }
+    code = rawCode.trim();
   }
   final rawAge = body['age_years'];
   int? ageYears;

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
+import '../services/child_names.dart';
 import 'progress.dart';
 
 export 'assessment_activity.dart';
@@ -74,6 +75,9 @@ class ChildRecord {
   final DateTime? registeredDate;
   final bool isDemoRecord;
 
+  /// Whether the signed-in account is this child's parent.
+  final bool isOwner;
+
   /// When the parent/guardian consented to audio recording; null if not yet.
   /// Demo profiles never need consent.
   final DateTime? audioConsentAt;
@@ -89,20 +93,21 @@ class ChildRecord {
     this.notes,
     this.registeredDate,
     this.isDemoRecord = true,
+    this.isOwner = true,
     this.audioConsentAt,
   });
 
   bool get canRecordAudio => isDemoRecord || audioConsentAt != null;
 
   /// Maps a backend profile to the UI, adding demo presentation details if known.
-  factory ChildRecord.fromBackend(BackendChild child) {
+  factory ChildRecord.fromBackend(BackendChild child, {String? localName}) {
     final presentation = child.isDemo
         ? demoPresentations[child.participantCode]
         : null;
     return ChildRecord(
       backendId: child.id,
       participantCode: child.participantCode,
-      name: presentation?.name ?? child.participantCode,
+      name: presentation?.name ?? localName ?? child.participantCode,
       age: child.ageYears,
       dateOfBirth: presentation?.dateOfBirth,
       grade: presentation?.grade ?? child.grade ?? 'Grade not recorded',
@@ -110,9 +115,13 @@ class ChildRecord {
       notes: presentation?.notes,
       registeredDate: child.createdAt,
       isDemoRecord: child.isDemo,
+      isOwner: child.isOwner,
       audioConsentAt: child.audioConsentAt,
     );
   }
+
+  /// Whether this device knows the child's name (it may only know the code).
+  bool get hasName => name != participantCode;
 
   String get ageLabel => age == null ? 'Age not recorded' : 'Age $age yrs';
 }
@@ -153,6 +162,22 @@ class ChildrenStore extends ChangeNotifier {
     (sum, progress) => sum + progress.resultsAvailable,
   );
 
+  static Future<ChildRecord> _record(BackendChild child) async =>
+      ChildRecord.fromBackend(
+        child,
+        localName: await ChildNames.shared.read(child.id),
+      );
+
+  /// Saves a child's name on this device and returns the updated profile.
+  Future<ChildRecord> rename(ChildRecord child, String name) async {
+    await ChildNames.shared.save(child.backendId, name);
+    await load();
+    return _children.firstWhere(
+      (c) => c.backendId == child.backendId,
+      orElse: () => child,
+    );
+  }
+
   /// Loads the profiles and each child's progress. Safe to call repeatedly.
   Future<void> load() async {
     if (_state == LoadState.loading) return;
@@ -162,7 +187,7 @@ class ChildrenStore extends ChangeNotifier {
 
     try {
       final profiles = await api.getChildren();
-      final children = profiles.map(ChildRecord.fromBackend).toList();
+      final children = [for (final profile in profiles) await _record(profile)];
       final progress = await Future.wait(
         children.map((child) => api.getProgress(child.backendId)),
       );
@@ -180,7 +205,7 @@ class ChildrenStore extends ChangeNotifier {
   /// returns the updated profile.
   Future<ChildRecord> setAudioConsent(ChildRecord child, bool consent) async {
     final saved = await api.setAudioConsent(child.backendId, consent);
-    final updated = ChildRecord.fromBackend(saved);
+    final updated = await _record(saved);
     _children = [
       for (final c in _children) c.backendId == child.backendId ? updated : c,
     ];
@@ -191,6 +216,7 @@ class ChildrenStore extends ChangeNotifier {
   /// Deletes a child's profile, assessments and recordings on the server.
   Future<void> deleteChild(ChildRecord child) async {
     await api.deleteChild(child.backendId);
+    await ChildNames.shared.remove(child.backendId);
     _children = [
       for (final c in _children)
         if (c.backendId != child.backendId) c,

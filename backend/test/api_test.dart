@@ -125,12 +125,13 @@ void main() {
     test('recordings need consent, except for demo profiles', () async {
       final child = await addChild('consent-1');
       expect(child['audio_consent_at'], isNull);
+      final assessor = await inviteAssessor(app, headers, child['id'] as int);
       final assessment =
-          await startAssessment(app, headers, child['id'] as int);
+          await startAssessment(app, assessor, child['id'] as int);
       final id = assessment['id'] as int;
 
-      expect(
-          (await uploadRecording(app, headers, id, 'reading')).statusCode, 403);
+      expect((await uploadRecording(app, assessor, id, 'reading')).statusCode,
+          403);
 
       final consented = await readJsonBody(await app.send(
         'PUT',
@@ -139,8 +140,8 @@ void main() {
         headers: headers,
       ));
       expect(consented['audio_consent_at'], isNotNull);
-      expect(
-          (await uploadRecording(app, headers, id, 'reading')).statusCode, 200);
+      expect((await uploadRecording(app, assessor, id, 'reading')).statusCode,
+          200);
 
       final withdrawn = await readJsonBody(await app.send(
         'PUT',
@@ -149,8 +150,8 @@ void main() {
         headers: headers,
       ));
       expect(withdrawn['audio_consent_at'], isNull);
-      expect(
-          (await uploadRecording(app, headers, id, 'reading')).statusCode, 403);
+      expect((await uploadRecording(app, assessor, id, 'reading')).statusCode,
+          403);
 
       final demo = await demoChildId(app, headers);
       final demoId = (await startAssessment(app, headers, demo))['id'] as int;
@@ -173,9 +174,10 @@ void main() {
     test('deleting a child removes their data and recordings', () async {
       final child = await addChild('gone-1', consent: true);
       final childId = child['id'] as int;
-      final id = (await startAssessment(app, headers, childId))['id'] as int;
+      final assessor = await inviteAssessor(app, headers, childId);
+      final id = (await startAssessment(app, assessor, childId))['id'] as int;
       final recording = await readJsonBody(
-          await uploadRecording(app, headers, id, 'reading'));
+          await uploadRecording(app, assessor, id, 'reading'));
       final file = File('${app.recordingsDir.path}/${recording['file_path']}');
       expect(file.existsSync(), isTrue);
 

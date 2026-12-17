@@ -4,6 +4,27 @@ import '../models/json_utils.dart';
 import '../models/progress.dart';
 import 'api_client.dart';
 
+/// An assessor the parent gave access to a child.
+class Assessor {
+  const Assessor({required this.id, required this.email, this.name});
+
+  final int id;
+  final String email;
+  final String? name;
+
+  factory Assessor.fromJson(Map<String, dynamic> json) => Assessor(
+    id: readInt(json, 'id'),
+    email: readString(json, 'email'),
+    name: readOptionalString(json, 'full_name'),
+  );
+}
+
+/// The invitation code in whatever was pasted: the link, or the code alone.
+String? inviteCodeFrom(String text) =>
+    RegExp(r'(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{24}(?![A-Za-z0-9_-])')
+        .firstMatch(text)
+        ?.group(0);
+
 /// Child profiles, assessments, activity statuses and progress.
 class ChildApiService {
   ChildApiService({this._client});
@@ -40,14 +61,14 @@ class ChildApiService {
 
   /// Creates a profile owned by the signed-in account.
   Future<BackendChild> createChild({
-    required String participantCode,
+    String? participantCode,
     required int ageYears,
     String? gender,
     String? grade,
     bool audioConsent = false,
   }) async {
     final data = await client.post('/children/', {
-      'participant_code': participantCode,
+      'participant_code': ?participantCode,
       'age_years': ageYears,
       'gender': gender,
       'grade': grade,
@@ -55,6 +76,30 @@ class ChildApiService {
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }
+
+  /// A one-time link that gives an assessor access to this child.
+  Future<String> createInvite(int childId) async {
+    final data = await client.post('/children/$childId/invites', const {});
+    return client.parse(() => readString(asJsonMap(data), 'link'));
+  }
+
+  Future<BackendChild> acceptInvite(String code) async {
+    final data = await client.post('/invites/accept', {'code': code});
+    return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
+  }
+
+  Future<List<Assessor>> getAssessors(int childId) async {
+    final data = await client.get('/children/$childId/assessors');
+    return client.parse(
+      () =>
+          asJsonList(data)
+              .map((item) => Assessor.fromJson(asJsonMap(item)))
+              .toList(),
+    );
+  }
+
+  Future<void> removeAssessor(int childId, int assessorId) =>
+      client.delete('/children/$childId/assessors/$assessorId');
 
   /// Records or withdraws the guardian's consent to audio recording.
   Future<BackendChild> setAudioConsent(int childId, bool consent) async {
