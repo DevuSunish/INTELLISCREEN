@@ -13,6 +13,14 @@ String? ageGroupForAge(int? age) {
   return null;
 }
 
+/// Whole years between [birth] and [today].
+int ageOn(DateTime birth, DateTime today) {
+  final hadBirthday =
+      today.month > birth.month ||
+      (today.month == birth.month && today.day >= birth.day);
+  return today.year - birth.year - (hadBirthday ? 0 : 1);
+}
+
 String ageGroupLabel(String ageGroup) =>
     'Ages ${ageGroup.replaceAll('-', '–')}';
 

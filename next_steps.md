@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/blue-redesign`.
+Current working branch: `feature/session-2`.
 
 ---
 
@@ -60,6 +60,18 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 ## ✅ Done
 
 **2026-12-17**
+- [x] A module now opens only once its questions have loaded (fixes the white page shown on a slow connection).
+- [x] Pressing Start on a module starts the assessment too (no white "start the assessment" page).
+- [x] Handwriting opens straight at step 1; a missing date of birth can be added by tapping it on the child page.
+- [x] Once audio consent is given, the child page shows it as a small shield icon at the top instead of a card.
+- [x] Handwriting pages fit one screen: same font and place for instructions; timer above the sentence.
+- [x] Child name card removed from the module screens.
+- [x] Handwriting is now full-screen steps; "Return to Assessment Activities" button removed (the back arrow stays).
+- [x] Test flow checked on all five modules: one question / level / step at a time; Show Questions crash risk fixed.
+- [ ] Update integration_test/app_flow_test.dart for the step-by-step modules (it has never been run).
+- [x] Handwriting is step by step (instruction, then task with Start / Stop). Pastel style on Children, Tests and the child page; smaller home text; date of birth at child creation (kept on the phone).
+- [x] Assessment screen restyled: sky header with progress ring, pastel module tiles.
+- [x] A module's guide shows one rule at a time (Next / Back), then the questions.
 - [x] Modules open with an animated title, then guide and rules, then the questions.
 - [x] "Delete child profile" button on the Profile tab (parents only).
 - [x] Age group now picked from the child's age (5–15). Session 1 text checked against ASSESSOR_QUESTION_GUIDE.md.

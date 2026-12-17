@@ -82,6 +82,21 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (mounted) setState(() => child = updated);
   }
 
+  /// Adds a missing date of birth, with the same limits as a new profile.
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      helpText: 'Date of birth',
+      initialDate: DateTime(now.year - 8, now.month, 1),
+      firstDate: DateTime(now.year - 16, now.month, now.day + 1),
+      lastDate: DateTime(now.year - 5, now.month, now.day),
+    );
+    if (picked == null) return;
+    final updated = await childrenStore.setBirthDate(child, picked);
+    if (mounted) setState(() => child = updated);
+  }
+
   Future<void> _setConsent(bool consent) async {
     if (_savingConsent) return;
     setState(() => _savingConsent = true);
@@ -102,7 +117,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
   Widget _privacyCard() {
     final consented = child.audioConsentAt != null;
     return Card(
-      color: AppColors.surfaceWhite,
+      color: AppColors.pink,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -209,7 +224,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
-                  color: AppColors.textMuted,
+                  color: AppColors.navy,
                 ),
               ),
               const SizedBox(height: 12),
@@ -236,6 +251,130 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
           ],
         );
       },
+    );
+  }
+
+  /// Once consent is given, the card becomes this: what was agreed, the policy
+  /// and a way to withdraw.
+  Future<void> _showConsent() async {
+    final withdraw = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Privacy and consent'),
+        content: Text(
+          'Parent/guardian consented to audio recording on '
+          '${formatDate(child.audioConsentAt!)}.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+            ),
+            child: const Text('Privacy policy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Withdraw consent'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+    if (withdraw == true && mounted) await _setConsent(false);
+  }
+
+  /// Who the child is, on one sky card with white detail pills.
+  Widget _header(String dobText, String registeredText) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSky,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(
+            child: CircleAvatar(
+              radius: 36,
+              backgroundColor: AppColors.surfaceWhite,
+              child: Icon(
+                Icons.child_care_rounded,
+                size: 40,
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            child.name,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textOnSky,
+            ),
+          ),
+          if (child.hasName)
+            Text(
+              'Child code: ${child.participantCode}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textOnSky),
+            ),
+          Text(
+            '${child.grade} • ${child.ageLabel} • ${child.gender}'
+            '${child.isDemoRecord ? ' • DEMO' : ''}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textOnSky),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: child.dateOfBirth == null && !child.isDemoRecord
+                    ? GestureDetector(
+                        onTap: _pickBirthDate,
+                        child: const _DetailPill(
+                          label: 'Date of Birth',
+                          value: 'Tap to add',
+                          icon: Icons.edit_calendar_outlined,
+                        ),
+                      )
+                    : _DetailPill(
+                        label: 'Date of Birth',
+                        value: dobText,
+                        icon: Icons.cake_outlined,
+                      ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _DetailPill(
+                  label: 'Registered',
+                  value: registeredText,
+                  icon: Icons.calendar_today_outlined,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _DetailPill(
+            label: 'Status',
+            value: _progress?.statusSummary ?? 'Status unavailable',
+            icon: Icons.verified_outlined,
+          ),
+          if (child.notes != null && child.notes!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Demo Profile Notes (illustrative, not saved data):\n${child.notes}',
+              style: const TextStyle(fontSize: 13, color: AppColors.textOnSky),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -273,6 +412,14 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
           ),
         ),
         actions: [
+          if (!child.isDemoRecord &&
+              child.isOwner &&
+              child.audioConsentAt != null)
+            IconButton(
+              tooltip: 'Privacy and consent',
+              icon: const Icon(Icons.verified_user_outlined),
+              onPressed: _showConsent,
+            ),
           if (!child.isDemoRecord)
             IconButton(
               tooltip: "Edit child's name",
@@ -290,177 +437,14 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Child Header Card
-                  Card(
-                    color: AppColors.surfaceWhite,
-                    child: Padding(
-                      padding: const EdgeInsets.all(22),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              // Avatar circle
-                              Container(
-                                width: 56,
-                                height: 56,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.surfaceSky,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.child_care_rounded,
-                                  color: primaryTeal,
-                                  size: 30,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-
-                              // Name and metadata
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            child.name,
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppColors.textHeading,
-                                            ),
-                                          ),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.surfaceSoft,
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                          ),
-                                          child: const Text(
-                                            'DEMO',
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.bold,
-                                              color: AppColors.textMuted,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    if (child.hasName)
-                                      Text(
-                                        'Child code: ${child.participantCode}',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${child.grade} • ${child.ageLabel} • ${child.gender}',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Divider(
-                            height: 28,
-                            color: AppColors.surfaceSoft,
-                          ),
-
-                          // Key details grid
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _DetailPill(
-                                  label: 'Date of Birth',
-                                  value: dobText,
-                                  icon: Icons.cake_outlined,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _DetailPill(
-                                  label: 'Registered On',
-                                  value: registeredText,
-                                  icon: Icons.calendar_today_outlined,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          _DetailPill(
-                            label: 'Status',
-                            value:
-                                _progress?.statusSummary ??
-                                'Status unavailable',
-                            icon: Icons.verified_outlined,
-                          ),
-
-                          if (child.notes != null &&
-                              child.notes!.isNotEmpty) ...[
-                            const SizedBox(height: 14),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceSoft,
-                                borderRadius: BorderRadius.circular(10),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: AppColors.shadow,
-                                    blurRadius: 24,
-                                    offset: Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Demo Profile Notes (illustrative, not saved data):',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    child.notes!,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      height: 1.4,
-                                      color: AppColors.textHeading,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+                  _header(dobText, registeredText),
                   if (!child.isDemoRecord && child.isOwner) ...[
                     const SizedBox(height: 14),
                     SharingCard(child: child),
-                    const SizedBox(height: 14),
-                    _privacyCard(),
+                    if (child.audioConsentAt == null) ...[
+                      const SizedBox(height: 14),
+                      _privacyCard(),
+                    ],
                   ],
                   const SizedBox(height: 20),
 
@@ -475,10 +459,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  Row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Entry Point 1: New Assessment
-                      Expanded(
+                      SizedBox(
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: primaryTeal,
@@ -497,9 +482,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(height: 10),
                       // Entry Point 2: Progress Tracking
-                      Expanded(
+                      SizedBox(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primaryBtn,
@@ -558,7 +543,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                       // EMPTY STATE: If the child has no saved assessments
                       if (assessments.isEmpty) {
                         return Card(
-                          color: AppColors.surfaceWhite,
+                          color: AppColors.peach,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 24,
@@ -572,7 +557,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                   width: 68,
                                   height: 68,
                                   decoration: BoxDecoration(
-                                    color: AppColors.surfaceSoft,
+                                    color: AppColors.surfaceWhite,
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: AppColors.surfaceSky,
@@ -605,7 +590,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                   style: const TextStyle(
                                     fontSize: 14,
                                     height: 1.5,
-                                    color: AppColors.textMuted,
+                                    color: AppColors.navy,
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -987,15 +972,8 @@ class _DetailPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [

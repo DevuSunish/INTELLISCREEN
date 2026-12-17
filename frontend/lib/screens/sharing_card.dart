@@ -121,7 +121,7 @@ class _SharingCardState extends State<SharingCard> {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: AppColors.surfaceWhite,
+      color: AppColors.lavender,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/child_names.dart';
+import 'assessment_content.dart';
 import 'progress.dart';
 
 export 'assessment_activity.dart';
@@ -100,7 +101,11 @@ class ChildRecord {
   bool get canRecordAudio => isDemoRecord || audioConsentAt != null;
 
   /// Maps a backend profile to the UI, adding demo presentation details if known.
-  factory ChildRecord.fromBackend(BackendChild child, {String? localName}) {
+  factory ChildRecord.fromBackend(
+    BackendChild child, {
+    String? localName,
+    DateTime? localBirthDate,
+  }) {
     final presentation = child.isDemo
         ? demoPresentations[child.participantCode]
         : null;
@@ -108,8 +113,11 @@ class ChildRecord {
       backendId: child.id,
       participantCode: child.participantCode,
       name: presentation?.name ?? localName ?? child.participantCode,
-      age: child.ageYears,
-      dateOfBirth: presentation?.dateOfBirth,
+      // A known date of birth keeps the age, and so the questions, current.
+      age: localBirthDate == null
+          ? child.ageYears
+          : ageOn(localBirthDate, DateTime.now()),
+      dateOfBirth: presentation?.dateOfBirth ?? localBirthDate,
       grade: presentation?.grade ?? child.grade ?? 'Grade not recorded',
       gender: presentation?.gender ?? child.gender ?? 'Not recorded',
       notes: presentation?.notes,
@@ -166,11 +174,22 @@ class ChildrenStore extends ChangeNotifier {
       ChildRecord.fromBackend(
         child,
         localName: await ChildNames.shared.read(child.id),
+        localBirthDate: await ChildNames.shared.readBirthDate(child.id),
       );
 
   /// Saves a child's name on this device and returns the updated profile.
   Future<ChildRecord> rename(ChildRecord child, String name) async {
     await ChildNames.shared.save(child.backendId, name);
+    await load();
+    return _children.firstWhere(
+      (c) => c.backendId == child.backendId,
+      orElse: () => child,
+    );
+  }
+
+  /// Saves a child's date of birth on this device and returns the profile.
+  Future<ChildRecord> setBirthDate(ChildRecord child, DateTime date) async {
+    await ChildNames.shared.saveBirthDate(child.backendId, date);
     await load();
     return _children.firstWhere(
       (c) => c.backendId == child.backendId,

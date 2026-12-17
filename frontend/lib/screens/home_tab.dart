@@ -48,14 +48,17 @@ class HomeTab extends StatelessWidget {
                       Text(
                         'Screening Overview',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textHeading,
                         ),
                       ),
                       Text(
                         '(Saved Data)',
-                        style: TextStyle(color: AppColors.textMuted),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                     ],
                   ),
@@ -96,7 +99,7 @@ class HomeTab extends StatelessWidget {
 
   Widget _welcome() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.primaryBtn,
         borderRadius: BorderRadius.circular(24),
@@ -114,6 +117,7 @@ class HomeTab extends StatelessWidget {
             child: Text(
               roleTitle,
               style: const TextStyle(
+                fontSize: 12.5,
                 color: AppColors.surfaceWhite,
                 fontWeight: FontWeight.w600,
               ),
@@ -123,13 +127,19 @@ class HomeTab extends StatelessWidget {
           Text(
             'Welcome back, $name!',
             style: const TextStyle(
-              fontSize: 24,
+              fontSize: 19,
               fontWeight: FontWeight.w700,
               color: AppColors.surfaceWhite,
             ),
           ),
           const SizedBox(height: 4),
-          Text(email, style: const TextStyle(color: AppColors.surfaceWhite)),
+          Text(
+            email,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.surfaceWhite,
+            ),
+          ),
         ],
       ),
     );
@@ -155,12 +165,18 @@ class HomeTab extends StatelessWidget {
             Text(
               value,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textHeading,
               ),
             ),
-            Text(title, style: const TextStyle(color: AppColors.textMuted)),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textMuted,
+              ),
+            ),
           ],
         ),
       ),
@@ -191,7 +207,7 @@ class HomeTab extends StatelessWidget {
                     Text(
                       'New Assessment',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textHeading,
                       ),
@@ -199,7 +215,10 @@ class HomeTab extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Choose a child to start or resume a structured screening session.',
-                      style: TextStyle(color: AppColors.textMuted),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),

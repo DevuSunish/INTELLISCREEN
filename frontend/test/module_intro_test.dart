@@ -17,13 +17,15 @@ const content = AssessmentContent(
 );
 
 void main() {
-  testWidgets('title, then guide and rules, then the questions', (
+  testWidgets('title, then one rule at a time, then the questions', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2376);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    for (final activity in ScreeningActivities.all) {
+    for (final activity in ScreeningActivities.all.where(
+      (a) => a.id != 'handwriting',
+    )) {
       await tester.pumpWidget(
         MaterialApp(
           key: ValueKey(activity.id),
@@ -35,11 +37,14 @@ void main() {
         ),
       );
       expect(find.text(activity.title), findsOneWidget);
-      expect(find.text('Guide and rules'), findsNothing);
+      expect(find.textContaining('Guide 1 of'), findsNothing);
       await tester.pump(ModuleIntroScreen.titleTime);
       await tester.pumpAndSettle();
-      expect(find.text('Guide and rules'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Show Questions'), 200);
+      expect(find.textContaining('Guide 1 of'), findsOneWidget);
+      while (find.text('Next').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Show Questions'));
       await tester.pumpAndSettle();
       expect(find.text('QUESTIONS'), findsOneWidget);

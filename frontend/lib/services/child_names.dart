@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Children's names. They are kept on this device only and are never sent to
+/// Children's names and dates of birth. They are kept on this device only and are never sent to
 /// the server, which knows each child by its code. A parent passes a name to an
 /// assessor inside the invitation link.
 class ChildNames {
@@ -40,9 +40,33 @@ class ChildNames {
     }
   }
 
+  static String _birthKey(int childId) => 'child_dob_$childId';
+
+  Future<DateTime?> readBirthDate(int childId) async {
+    try {
+      final stored = await _storage.read(key: _birthKey(childId));
+      return stored == null ? null : DateTime.tryParse(stored);
+    } catch (error) {
+      debugPrint('Could not read a date of birth: $error');
+      return null;
+    }
+  }
+
+  Future<void> saveBirthDate(int childId, DateTime date) async {
+    try {
+      await _storage.write(
+        key: _birthKey(childId),
+        value: date.toIso8601String(),
+      );
+    } catch (error) {
+      debugPrint('Could not store a date of birth: $error');
+    }
+  }
+
   Future<void> remove(int childId) async {
     _names.remove(childId);
     try {
+      await _storage.delete(key: _birthKey(childId));
       await _storage.delete(key: _key(childId));
     } catch (error) {
       debugPrint('Could not remove a child name: $error');

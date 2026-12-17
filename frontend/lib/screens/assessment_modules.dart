@@ -40,8 +40,6 @@ class ModuleContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     switch (activityKey) {
-      case 'handwriting':
-        return _HandwritingModule(controller: controller, content: content);
       case 'reading':
         return _ReadingModule(controller: controller, reading: content.reading);
       case 'phonological':
@@ -250,12 +248,16 @@ class _TimedRecorder extends StatefulWidget {
   final String? recordActivity;
   final String startLabel;
 
+  /// Large time and a full-width button, for the full screens.
+  final bool big;
+
   const _TimedRecorder({
     required this.controller,
     required this.activityKey,
     this.timedItemId,
     this.recordActivity,
     required this.startLabel,
+    this.big = false,
   });
 
   @override
@@ -377,6 +379,60 @@ class _TimedRecorderState extends State<_TimedRecorder> {
         ? null
         : controller.recordingFor(widget.recordActivity!);
 
+    if (widget.big) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _elapsedLabel(_stopwatch.elapsed),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 36,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+              color: AppColors.navy,
+            ),
+          ),
+          const SizedBox(height: 4),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.navy,
+              minimumSize: const Size.fromHeight(54),
+            ),
+            onPressed: _saving
+                ? null
+                : running
+                ? _stop
+                : canStart
+                ? _start
+                : null,
+            icon: Icon(
+              running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              size: 28,
+            ),
+            label: Text(
+              _saving
+                  ? 'Saving…'
+                  : running
+                  ? 'Stop & Save'
+                  : widget.startLabel,
+            ),
+          ),
+          if (savedDuration != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Saved time: ${formatDuration(savedDuration)}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColors.navy,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -492,58 +548,266 @@ class _TimedRecorderState extends State<_TimedRecorder> {
 
 // --- Modules ---------------------------------------------------------------------
 
-class _HandwritingModule extends StatelessWidget {
-  final AssessmentController controller;
-  final AssessmentContent content;
+/// Shows one [steps] entry at a time, with Back and Next.
+class _Steps extends StatefulWidget {
+  final String label;
+  final List<Widget> steps;
 
-  const _HandwritingModule({required this.controller, required this.content});
+  const _Steps({required this.label, required this.steps});
+
+  @override
+  State<_Steps> createState() => _StepsState();
+}
+
+class _StepsState extends State<_Steps> {
+  int _step = 0;
 
   @override
   Widget build(BuildContext context) {
-    final copy = content.copy;
-    final dictation = content.dictation;
+    final count = widget.steps.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Script(content.handwritingIntro),
-        _Panel(
-          title: 'Copying',
-          tag: copy.id,
-          children: [
-            _Script(copy.script),
-            const Text(
-              'Shown to the child:',
-              style: TextStyle(fontSize: 12.5, color: _muted),
-            ),
-            const SizedBox(height: 4),
-            _ChildText(copy.text),
-            _TimedRecorder(
-              controller: controller,
-              activityKey: 'handwriting',
-              timedItemId: copy.id,
-              startLabel: 'Start Timer',
-            ),
-          ],
+        Text(
+          '${widget.label} ${_step + 1} of $count',
+          style: const TextStyle(fontWeight: FontWeight.w600, color: _muted),
         ),
-        _Panel(
-          title: 'Dictation',
-          tag: dictation.id,
+        const SizedBox(height: 8),
+        // Every step stays built, so typed remarks and running timers survive.
+        for (var i = 0; i < count; i++)
+          Offstage(offstage: i != _step, child: widget.steps[i]),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
           children: [
-            _Script(dictation.script, note: dictation.note),
-            _AssessorText('Assessor only – read aloud', dictation.text),
-            _TimedRecorder(
-              controller: controller,
-              activityKey: 'handwriting',
-              timedItemId: dictation.id,
-              startLabel: 'Start Timer',
+            TextButton(
+              onPressed: _step > 0 ? () => setState(() => _step--) : null,
+              child: const Text('Back'),
             ),
+            if (_step < count - 1)
+              TextButton.icon(
+                onPressed: () => setState(() => _step++),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                label: const Text('Next'),
+              ),
           ],
-        ),
-        const Text(
-          'The paper sheet is kept and photographed separately.',
-          style: TextStyle(fontSize: 12.5, color: _muted),
         ),
       ],
+    );
+  }
+}
+
+/// Handwriting as full screens, one after the other: each task's instruction,
+/// then the task with its timer.
+class HandwritingPages extends StatefulWidget {
+  final AssessmentController controller;
+  final AssessmentContent content;
+
+  /// Null when the module cannot be completed or skipped right now.
+  final VoidCallback? onComplete;
+  final VoidCallback? onSkip;
+
+  const HandwritingPages({
+    super.key,
+    required this.controller,
+    required this.content,
+    this.onComplete,
+    this.onSkip,
+  });
+
+  @override
+  State<HandwritingPages> createState() => _HandwritingPagesState();
+}
+
+class _HandwritingPagesState extends State<HandwritingPages> {
+  int _step = 0;
+
+  Widget _timer(TimedTask task) => _TimedRecorder(
+    controller: widget.controller,
+    activityKey: 'handwriting',
+    timedItemId: task.id,
+    startLabel: 'Start',
+    big: true,
+  );
+
+  /// One screen without scrolling: the heading, then [top] (the timer), then
+  /// [text], which shrinks if it would not fit. Every page starts in the same
+  /// places.
+  Widget _page(
+    String title,
+    Color tint, {
+    Widget? top,
+    required List<Widget> text,
+  }) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(32),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (top != null) ...[top, const SizedBox(height: 20)],
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Instructions and questions share one font.
+  Widget _main(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 24,
+        height: 1.6,
+        fontWeight: FontWeight.w500,
+        color: AppColors.navy,
+      ),
+    ),
+  );
+
+  Widget _small(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 14, color: AppColors.navy),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final content = widget.content;
+    final copy = content.copy;
+    final dictation = content.dictation;
+    final pages = [
+      _page(
+        'Copying: instruction',
+        AppColors.peach,
+        text: [
+          _small('Assessor says:'),
+          _main('"${content.handwritingIntro}"'),
+          _main('"${copy.script}"'),
+        ],
+      ),
+      _page(
+        'Copying: look and write',
+        AppColors.surfaceWhite,
+        top: _timer(copy),
+        text: [_main(copy.text)],
+      ),
+      _page(
+        'Dictation: instruction',
+        AppColors.peach,
+        text: [
+          _small('Assessor says:'),
+          _main('"${dictation.script}"'),
+          if (dictation.note != null) _small(dictation.note!),
+        ],
+      ),
+      _page(
+        'Dictation: listen and write',
+        AppColors.surfaceWhite,
+        top: _timer(dictation),
+        text: [
+          _small('Assessor only – read aloud'),
+          _main(dictation.text),
+          _small('The paper sheet is kept and photographed separately.'),
+        ],
+      ),
+    ];
+    final last = _step == pages.length - 1;
+    final forward = last
+        ? 'Mark Module Completed'
+        : _step.isEven
+        ? 'Show Question'
+        : 'Next';
+
+    return Scaffold(
+      backgroundColor: AppColors.surfaceSoft,
+      appBar: AppBar(
+        title: const Text('Handwriting'),
+        actions: [
+          if (widget.onSkip != null)
+            TextButton(
+              onPressed: widget.onSkip,
+              child: const Text('Skip Module'),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  Text(
+                    'Step ${_step + 1} of ${pages.length}',
+                    style: const TextStyle(color: _muted),
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: (_step + 1) / pages.length,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ],
+              ),
+            ),
+            // Every page stays built, so a running timer survives moving on.
+            Expanded(
+              child: IndexedStack(index: _step, children: pages),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                children: [
+                  if (_step > 0)
+                    TextButton(
+                      onPressed: () => setState(() => _step--),
+                      child: const Text('Back'),
+                    ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: last
+                          ? widget.onComplete
+                          : () => setState(() => _step++),
+                      child: Text(forward),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -618,18 +882,23 @@ class _PhonologicalModule extends StatelessWidget {
             ],
           ),
         ),
-        for (final section in sections)
-          _Panel(
-            title: section.title,
-            children: [
+        _Steps(
+          label: 'Question',
+          steps: [
+            for (final section in sections)
               for (final item in section.items)
-                _PhonologicalItemCard(
-                  key: ValueKey(item.id),
-                  controller: controller,
-                  item: item,
+                _Panel(
+                  title: section.title,
+                  children: [
+                    _PhonologicalItemCard(
+                      key: ValueKey(item.id),
+                      controller: controller,
+                      item: item,
+                    ),
+                  ],
                 ),
-            ],
-          ),
+          ],
+        ),
       ],
     );
   }
@@ -890,33 +1159,35 @@ class _MemoryModule extends StatelessWidget {
           style: TextStyle(fontSize: 14, color: _muted),
         ),
         const SizedBox(height: 10),
-        for (final level in memory.levels)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  level.label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                for (final (index, trial) in level.trials.indexed)
+        _Steps(
+          label: 'Level',
+          steps: [
+            for (final level in memory.levels)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    'Trial ${index + 1}:  ${trial.join(' - ')}',
+                    level.label,
                     style: const TextStyle(
-                      fontSize: 18,
-                      height: 1.5,
-                      color: AppColors.textHeading,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
                     ),
                   ),
-              ],
-            ),
-          ),
+                  const SizedBox(height: 4),
+                  for (final (index, trial) in level.trials.indexed)
+                    Text(
+                      'Trial ${index + 1}:  ${trial.join(' - ')}',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        height: 1.8,
+                        color: AppColors.textHeading,
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
         const SizedBox(height: 4),
         _TimedRecorder(
           controller: controller,
