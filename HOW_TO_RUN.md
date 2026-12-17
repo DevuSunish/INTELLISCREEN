@@ -62,6 +62,23 @@ The Linux app build now needs `sudo apt install libsecret-1-dev` (to stay signed
 
 ---
 
+## 🔐 Sign in with Google (optional)
+
+The button appears only on Android, and only when the app is built with a client ID.
+
+1. In console.cloud.google.com create a project, then set up **Google Auth Platform**
+   (app name INTELLISCREEN, audience External, add your own email as a test user).
+2. Create an OAuth client of type **Android**: package `com.intelliscreen.app`, and the SHA-1 of the
+   signing key. Each computer that builds the app has its own debug key:
+   `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
+3. Create a second OAuth client of type **Web application**. Copy its client ID.
+4. Add `GOOGLE_CLIENT_ID=<web client ID>` to `backend/.env` and restart the Dart server.
+5. Build the app with `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client ID>`.
+
+An email that already has a password account must keep signing in with the password.
+
+---
+
 ## ☁️ Putting the server online (free: Render + Cloudflare R2 + Neon)
 
 Render runs the Dart server with HTTPS, R2 stores the recordings (Render has no

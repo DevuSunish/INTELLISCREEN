@@ -15,7 +15,10 @@ Future<void> main(List<String> args) async {
   // Fail at startup, not on first use, if the adapter setting is invalid.
   final adapter = loadAdapter(config.screeningAdapter);
 
-  final db = PostgresDatabaseStore.fromUrl(config.databaseUrl);
+  final db = PostgresDatabaseStore.fromUrl(
+    config.databaseUrl,
+    showDemoProfiles: config.demoProfilesEnabled,
+  );
   await db.initDb();
 
   final storage = config.recordingStorage();
@@ -31,6 +34,9 @@ Future<void> main(List<String> args) async {
     security: security,
     adapterProvider: () => adapter,
     recordingStorage: storage,
+    verifyGoogle: config.googleClientId.isEmpty
+        ? null
+        : googleTokenVerifier(config.googleClientId),
   );
 
   final server = await shelf_io.serve(handler, config.host, config.port);

@@ -2,16 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/audio_recorder.dart';
 import '../state/assessment_controller.dart';
 
-const _ink = Color(0xFF0F172A);
-const _muted = Color(0xFF64748B);
-const _border = Color(0xFFE2E8F0);
-const _teal = Color(0xFF0D9488);
-const _red = Color(0xFFB91C1C);
+const _ink = AppColors.textHeading;
+const _muted = AppColors.textMuted;
+const _border = AppColors.border;
+const _teal = AppColors.primaryBtn;
+const _red = AppColors.navy;
 
 void _showError(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(
@@ -72,7 +73,7 @@ class _Panel extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _border),
       ),
@@ -111,13 +112,13 @@ class _Tag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 10,
+          fontSize: 12.5,
           fontWeight: FontWeight.w700,
           color: _muted,
         ),
@@ -138,9 +139,9 @@ class _Script extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F9FF),
+        color: AppColors.bgPage,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
+        border: Border.all(color: AppColors.surfaceSky),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,16 +149,16 @@ class _Script extends StatelessWidget {
           const Text(
             'Assessor says:',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF0369A1),
+              color: AppColors.primaryBtn,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             '"$text"',
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               height: 1.4,
               fontStyle: FontStyle.italic,
               color: _ink,
@@ -165,7 +166,7 @@ class _Script extends StatelessWidget {
           ),
           if (note != null) ...[
             const SizedBox(height: 4),
-            Text(note!, style: const TextStyle(fontSize: 11, color: _muted)),
+            Text(note!, style: const TextStyle(fontSize: 12.5, color: _muted)),
           ],
         ],
       ),
@@ -184,9 +185,9 @@ class _ChildText extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFDF5),
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: AppColors.peach),
       ),
       child: Text(
         text,
@@ -221,9 +222,9 @@ class _AssessorText extends StatelessWidget {
           ],
         ),
         style: const TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           height: 1.4,
-          color: Color(0xFF334155),
+          color: AppColors.textHeading,
         ),
       ),
     );
@@ -379,40 +380,48 @@ class _TimedRecorderState extends State<_TimedRecorder> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: _border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Icon(
-                running
-                    ? Icons.fiber_manual_record_rounded
-                    : Icons.timer_outlined,
-                color: running ? _red : _muted,
-                size: 18,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    running
+                        ? Icons.fiber_manual_record_rounded
+                        : Icons.timer_outlined,
+                    color: running ? _red : _muted,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _elapsedLabel(_stopwatch.elapsed),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: _ink,
+                    ),
+                  ),
+                  if (running && widget.recordActivity != null) ...[
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Recording…',
+                      style: TextStyle(fontSize: 14, color: _red),
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(width: 8),
-              Text(
-                _elapsedLabel(_stopwatch.elapsed),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                  color: _ink,
-                ),
-              ),
-              if (running && widget.recordActivity != null) ...[
-                const SizedBox(width: 8),
-                const Text(
-                  'Recording…',
-                  style: TextStyle(fontSize: 12, color: _red),
-                ),
-              ],
-              const Spacer(),
               if (_saving)
                 const SizedBox(
                   width: 18,
@@ -424,7 +433,7 @@ class _TimedRecorderState extends State<_TimedRecorder> {
                   // The app theme makes buttons full width, which a Row cannot lay out.
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _red,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.surfaceWhite,
                     minimumSize: const Size(0, 42),
                   ),
                   onPressed: _stop,
@@ -435,7 +444,7 @@ class _TimedRecorderState extends State<_TimedRecorder> {
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _teal,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.surfaceWhite,
                     minimumSize: const Size(0, 42),
                   ),
                   onPressed: canStart ? _start : null,
@@ -469,8 +478,8 @@ class _TimedRecorderState extends State<_TimedRecorder> {
                       '(${(savedRecording.sizeBytes / 1024).toStringAsFixed(0)} KB)',
               ].join('   •   '),
               style: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF0F766E),
+                fontSize: 14,
+                color: AppColors.primaryBtn,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -504,7 +513,7 @@ class _HandwritingModule extends StatelessWidget {
             _Script(copy.script),
             const Text(
               'Shown to the child:',
-              style: TextStyle(fontSize: 11, color: _muted),
+              style: TextStyle(fontSize: 12.5, color: _muted),
             ),
             const SizedBox(height: 4),
             _ChildText(copy.text),
@@ -532,7 +541,7 @@ class _HandwritingModule extends StatelessWidget {
         ),
         const Text(
           'The paper sheet is kept and photographed separately.',
-          style: TextStyle(fontSize: 11, color: _muted),
+          style: TextStyle(fontSize: 12.5, color: _muted),
         ),
       ],
     );
@@ -555,7 +564,7 @@ class _ReadingModule extends StatelessWidget {
         _AssessorText('Title (assessor view only)', reading.title),
         const Text(
           'Shown to the child:',
-          style: TextStyle(fontSize: 11, color: _muted),
+          style: TextStyle(fontSize: 12.5, color: _muted),
         ),
         const SizedBox(height: 4),
         _ChildText(reading.passage),
@@ -593,17 +602,17 @@ class _PhonologicalModule extends StatelessWidget {
                 child: Text(
                   '$marked of ${items.length} items marked. Every item must be marked '
                   '(Not attempted is allowed) before the module can be completed.',
-                  style: const TextStyle(fontSize: 12, color: _muted),
+                  style: const TextStyle(fontSize: 14, color: _muted),
                 ),
               ),
               Text(
                 controller.savingAnswers ? 'Saving…' : 'All answers saved',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: controller.savingAnswers
-                      ? const Color(0xFF0369A1)
-                      : const Color(0xFF0F766E),
+                      ? AppColors.primaryBtn
+                      : AppColors.primaryBtn,
                 ),
               ),
             ],
@@ -692,10 +701,10 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: saved?.mark == null ? _border : const Color(0xFF99F6E4),
+          color: saved?.mark == null ? _border : AppColors.surfaceSky,
         ),
       ),
       child: Column(
@@ -712,7 +721,7 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
           const SizedBox(height: 4),
           Text(
             'Expected: ${item.expected}${item.note == null ? '' : '  (${item.note})'}',
-            style: const TextStyle(fontSize: 12, color: _muted),
+            style: const TextStyle(fontSize: 14, color: _muted),
           ),
           const SizedBox(height: 10),
           if (item.isMultipleChoice) ...[
@@ -743,9 +752,9 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
               Text(
                 'Auto-marked: ${saved!.mark!.label}',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F766E),
+                  color: AppColors.primaryBtn,
                 ),
               ),
             ],
@@ -791,7 +800,7 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
               padding: EdgeInsets.only(top: 4),
               child: Text(
                 'Remarks are saved together with the answer or mark.',
-                style: TextStyle(fontSize: 11, color: _muted),
+                style: TextStyle(fontSize: 12.5, color: _muted),
               ),
             ),
         ],
@@ -820,9 +829,9 @@ class _RanModule extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFDF5),
+            color: AppColors.surfaceSoft,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: AppColors.peach),
           ),
           child: Column(
             children: [
@@ -878,7 +887,7 @@ class _MemoryModule extends StatelessWidget {
         const Text(
           'Start the recording, read each sequence aloud in order, then stop after the last trial. '
           'All trials are given (no stop rule).',
-          style: TextStyle(fontSize: 12, color: _muted),
+          style: TextStyle(fontSize: 14, color: _muted),
         ),
         const SizedBox(height: 10),
         for (final level in memory.levels)
@@ -890,7 +899,7 @@ class _MemoryModule extends StatelessWidget {
                 Text(
                   level.label,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: _ink,
                   ),
@@ -902,7 +911,7 @@ class _MemoryModule extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 18,
                       height: 1.5,
-                      color: Color(0xFF334155),
+                      color: AppColors.textHeading,
                     ),
                   ),
               ],

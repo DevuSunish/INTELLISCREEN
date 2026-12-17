@@ -86,11 +86,19 @@ class PostgresConnectionConfig {
 class PostgresDatabaseStore implements DatabaseStore {
   final Pool _pool;
 
-  PostgresDatabaseStore._(this._pool);
+  /// Whether the four sample children are created and shown. Turning this off
+  /// hides them; nothing already saved is deleted.
+  final bool showDemoProfiles;
+
+  List<String> get _demoCodes =>
+      showDemoProfiles ? demoParticipantCodes.toList() : const <String>[];
+
+  PostgresDatabaseStore._(this._pool, this.showDemoProfiles);
 
   factory PostgresDatabaseStore.fromUrl(
     String databaseUrl, {
     int maxConnectionCount = 5,
+    bool showDemoProfiles = false,
   }) {
     final parsed = PostgresConnectionConfig.fromUrl(databaseUrl);
     final pool = Pool.withEndpoints(
@@ -100,7 +108,7 @@ class PostgresDatabaseStore implements DatabaseStore {
         sslMode: parsed.sslMode,
       ),
     );
-    return PostgresDatabaseStore._(pool);
+    return PostgresDatabaseStore._(pool, showDemoProfiles);
   }
 
   @override
@@ -125,6 +133,9 @@ class PostgresDatabaseStore implements DatabaseStore {
       );
       await tx.execute(
         'ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(30)',
+      );
+      await tx.execute(
+        'ALTER TABLE users ADD COLUMN IF NOT EXISTS google_linked BOOLEAN NOT NULL DEFAULT FALSE',
       );
       await tx.execute(
         'CREATE INDEX IF NOT EXISTS ix_users_email ON users (email)',
@@ -277,6 +288,25 @@ class PostgresDatabaseStore implements DatabaseStore {
         'ALTER TABLE audio_recordings ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ',
       );
 
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS child_invites (
+          code_hash VARCHAR(64) PRIMARY KEY,
+          child_id INTEGER NOT NULL REFERENCES child_profiles(id),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          expires_at TIMESTAMPTZ NOT NULL,
+          used_by INTEGER REFERENCES users(id),
+          used_at TIMESTAMPTZ
+        )
+      ''');
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS child_access (
+          child_id INTEGER NOT NULL REFERENCES child_profiles(id),
+          assessor_id INTEGER NOT NULL REFERENCES users(id),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (child_id, assessor_id)
+        )
+      ''');
+
       // Legacy normalization matching the original schema upgrades.
       await tx.execute(
         Sql.named(
@@ -293,7 +323,7 @@ class PostgresDatabaseStore implements DatabaseStore {
       );
 
       // Idempotent seeding of the 4 demo profiles.
-      for (final profile in demoProfiles) {
+      for (final profile in showDemoProfiles ? demoProfiles : const []) {
         await tx.execute(
           Sql.named(
             'INSERT INTO child_profiles (participant_code, age_years) '
@@ -341,6 +371,7 @@ class PostgresDatabaseStore implements DatabaseStore {
         fullName: row['full_name'] as String?,
         phone: row['phone'] as String?,
         createdAt: _asDateTime(row['created_at']),
+        googleLinked: row['google_linked'] == true,
       );
 
   static ChildProfileRecord _mapChild(Map<String, dynamic> row) =>
@@ -449,10 +480,18 @@ class PostgresDatabaseStore implements DatabaseStore {
   }
 
   @override
+  Future<void> linkGoogle(int userId) async {
+    await _pool.execute(
+      Sql.named('UPDATE users SET google_linked = TRUE WHERE id = @id'),
+      parameters: {'id': userId},
+    );
+  }
+
+  @override
   Future<UserRecord?> findUserByEmail(String email) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, email, password_hash, role, full_name, phone, created_at '
+        'SELECT id, email, password_hash, role, full_name, phone, created_at, google_linked '
         'FROM users WHERE email = @email LIMIT 1',
       ),
       parameters: {'email': email},
@@ -465,7 +504,7 @@ class PostgresDatabaseStore implements DatabaseStore {
   Future<UserRecord?> findUserById(int userId) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, email, password_hash, role, full_name, phone, created_at '
+        'SELECT id, email, password_hash, role, full_name, phone, created_at, google_linked '
         'FROM users WHERE id = @id LIMIT 1',
       ),
       parameters: {'id': userId},
@@ -548,10 +587,12 @@ class PostgresDatabaseStore implements DatabaseStore {
           parameters: params,
         );
       }
-      await tx.execute(
-        Sql.named('DELETE FROM assessments WHERE child_id = @childId'),
-        parameters: params,
-      );
+      for (final table in ['assessments', 'child_invites', 'child_access']) {
+        await tx.execute(
+          Sql.named('DELETE FROM $table WHERE child_id = @childId'),
+          parameters: params,
+        );
+      }
       await tx.execute(
         Sql.named('DELETE FROM child_profiles WHERE id = @childId'),
         parameters: params,
@@ -561,6 +602,97 @@ class PostgresDatabaseStore implements DatabaseStore {
   }
 
   @override
+  Future<void> createInvite({
+    required int childId,
+    required String codeHash,
+    required DateTime expiresAt,
+  }) async {
+    await _pool.execute(
+      Sql.named(
+        'INSERT INTO child_invites (code_hash, child_id, expires_at) '
+        'VALUES (@codeHash, @childId, @expiresAt)',
+      ),
+      parameters: {
+        'codeHash': codeHash,
+        'childId': childId,
+        'expiresAt': expiresAt,
+      },
+    );
+  }
+
+  @override
+  Future<int?> acceptInvite({
+    required String codeHash,
+    required int assessorId,
+  }) {
+    return _pool.runTx((tx) async {
+      final used = await tx.execute(
+        Sql.named(
+          'UPDATE child_invites SET used_by = @assessorId, used_at = NOW() '
+          'WHERE code_hash = @codeHash AND used_at IS NULL '
+          'AND expires_at > NOW() RETURNING child_id',
+        ),
+        parameters: {'codeHash': codeHash, 'assessorId': assessorId},
+      );
+      if (used.isEmpty) return null;
+      final childId = used.single[0] as int;
+      await tx.execute(
+        Sql.named(
+          'INSERT INTO child_access (child_id, assessor_id) '
+          'VALUES (@childId, @assessorId) ON CONFLICT DO NOTHING',
+        ),
+        parameters: {'childId': childId, 'assessorId': assessorId},
+      );
+      return childId;
+    });
+  }
+
+  @override
+  Future<List<UserRecord>> listAssessors(int childId) async {
+    final rows = await _pool.execute(
+      Sql.named(
+        'SELECT u.id FROM child_access c JOIN users u ON u.id = c.assessor_id '
+        'WHERE c.child_id = @childId ORDER BY u.id',
+      ),
+      parameters: {'childId': childId},
+    );
+    return [
+      for (final row in rows) (await findUserById(row[0] as int))!,
+    ];
+  }
+
+  @override
+  Future<void> removeAssessor(int childId, int assessorId) async {
+    await _pool.execute(
+      Sql.named(
+        'DELETE FROM child_access '
+        'WHERE child_id = @childId AND assessor_id = @assessorId',
+      ),
+      parameters: {'childId': childId, 'assessorId': assessorId},
+    );
+  }
+
+  /// Children the account was invited to.
+  static const String _granted =
+      'SELECT child_id FROM child_access WHERE assessor_id = @userId';
+
+  /// Condition on an `assessments` row the account may read.
+  static const String _canRead =
+      '(child_id IN (SELECT id FROM child_profiles WHERE owner_id = @userId) '
+      'OR (user_id = @userId AND child_id IN ($_writableChildren)))';
+
+  /// Children the account owns, was invited to, or (demo) may always use.
+  static const String _writableChildren =
+      'SELECT id FROM child_profiles WHERE owner_id = @userId '
+      'OR (owner_id IS NULL AND participant_code = ANY(@demoCodes)) '
+      'OR id IN ($_granted)';
+
+  Map<String, dynamic> _readerParams(int userId) => {
+        'userId': userId,
+        'demoCodes': TypedValue(Type.textArray, _demoCodes),
+      };
+
+  @override
   Future<List<ChildProfileRecord>> listAccessibleChildren(int userId) async {
     final result = await _pool.execute(
       Sql.named(
@@ -568,11 +700,12 @@ class PostgresDatabaseStore implements DatabaseStore {
         'FROM child_profiles '
         'WHERE owner_id = @userId '
         'OR (owner_id IS NULL AND participant_code = ANY(@demoCodes)) '
+        'OR id IN ($_granted) '
         'ORDER BY id ASC',
       ),
       parameters: {
         'userId': userId,
-        'demoCodes': TypedValue(Type.textArray, demoParticipantCodes),
+        'demoCodes': TypedValue(Type.textArray, _demoCodes),
       },
     );
     return [for (final row in result) _mapChild(row.toColumnMap())];
@@ -590,12 +723,13 @@ class PostgresDatabaseStore implements DatabaseStore {
         'WHERE id = @childId AND ('
         '  owner_id = @userId '
         '  OR (owner_id IS NULL AND participant_code = ANY(@demoCodes))'
+        '  OR id IN ($_granted)'
         ') LIMIT 1',
       ),
       parameters: {
         'childId': childId,
         'userId': userId,
-        'demoCodes': TypedValue(Type.textArray, demoParticipantCodes),
+        'demoCodes': TypedValue(Type.textArray, _demoCodes),
       },
     );
     if (result.isEmpty) return null;
@@ -736,8 +870,8 @@ class PostgresDatabaseStore implements DatabaseStore {
     int? childId,
     String? status,
   }) async {
-    final conditions = <String>['user_id = @userId'];
-    final params = <String, dynamic>{'userId': userId};
+    final conditions = <String>[_canRead];
+    final params = _readerParams(userId);
     if (childId != null) {
       conditions.add('child_id = @childId');
       params['childId'] = childId;
@@ -768,9 +902,27 @@ class PostgresDatabaseStore implements DatabaseStore {
       Sql.named(
         'SELECT id, child_id, user_id, assessment_type, status, age_group, session, '
         'created_at, updated_at, completed_at, inference_status, inference_error, features_extracted_at '
-        'FROM assessments WHERE id = @id AND user_id = @userId LIMIT 1',
+        'FROM assessments WHERE id = @id AND user_id = @userId '
+        'AND child_id IN ($_writableChildren) LIMIT 1',
       ),
-      parameters: {'id': assessmentId, 'userId': userId},
+      parameters: {'id': assessmentId, ..._readerParams(userId)},
+    );
+    final list = await _hydrateAssessments(_pool, rows);
+    return list.isEmpty ? null : list.single;
+  }
+
+  @override
+  Future<AssessmentRecord?> findVisibleAssessment(
+    int userId,
+    int assessmentId,
+  ) async {
+    final rows = await _pool.execute(
+      Sql.named(
+        'SELECT id, child_id, user_id, assessment_type, status, age_group, session, '
+        'created_at, updated_at, completed_at, inference_status, inference_error, features_extracted_at '
+        'FROM assessments WHERE id = @id AND $_canRead LIMIT 1',
+      ),
+      parameters: {'id': assessmentId, ..._readerParams(userId)},
     );
     final list = await _hydrateAssessments(_pool, rows);
     return list.isEmpty ? null : list.single;
@@ -1083,10 +1235,10 @@ class PostgresDatabaseStore implements DatabaseStore {
         'sr.confidence_score, sr.modality_scores, sr.created_at '
         'FROM screening_results sr '
         'JOIN assessments a ON a.id = sr.assessment_id '
-        'WHERE a.user_id = @userId '
+        'WHERE a.id IN (SELECT id FROM assessments WHERE $_canRead) '
         'ORDER BY sr.id ASC',
       ),
-      parameters: {'userId': userId},
+      parameters: _readerParams(userId),
     );
     return [for (final r in rows) _mapResult(r.toColumnMap())];
   }
@@ -1102,10 +1254,11 @@ class PostgresDatabaseStore implements DatabaseStore {
         'sr.confidence_score, sr.modality_scores, sr.created_at '
         'FROM screening_results sr '
         'JOIN assessments a ON a.id = sr.assessment_id '
-        'WHERE sr.id = @resultId AND a.user_id = @userId '
+        'WHERE sr.id = @resultId '
+        'AND a.id IN (SELECT id FROM assessments WHERE $_canRead) '
         'LIMIT 1',
       ),
-      parameters: {'resultId': resultId, 'userId': userId},
+      parameters: {'resultId': resultId, ..._readerParams(userId)},
     );
     if (rows.isEmpty) return null;
     return _mapResult(rows.single.toColumnMap());

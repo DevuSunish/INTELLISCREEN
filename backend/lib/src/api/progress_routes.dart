@@ -21,7 +21,9 @@ void registerProgressRoutes(
     final id = parsePositiveIntId(childId, name: 'child_id');
     final child = await getAccessibleChild(db, user, id);
 
-    final assessments = await db.listOwnedAssessments(user.id, childId: id);
+    // A copy: the store may return an unmodifiable empty list.
+    final assessments =
+        (await db.listOwnedAssessments(user.id, childId: id)).toList();
     assessments.sort((a, b) {
       final dateCmp = b.createdAt.compareTo(a.createdAt);
       if (dateCmp != 0) return dateCmp;

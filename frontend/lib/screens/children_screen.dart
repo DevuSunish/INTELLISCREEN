@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../services/api_client.dart';
+import '../services/child_api_service.dart';
+import '../services/child_names.dart';
+import '../theme/app_colors.dart';
 import 'offline_banner.dart';
 import '../models/child_record.dart';
 import 'add_child_screen.dart';
@@ -8,7 +12,17 @@ import 'child_profile_screen.dart';
 /// Screen displaying the list of registered child profiles.
 /// Profiles and their status are loaded from the backend.
 class ChildrenScreen extends StatefulWidget {
-  const ChildrenScreen({super.key});
+  const ChildrenScreen({
+    super.key,
+    this.showBack = true,
+    this.isAssessor = false,
+  });
+
+  /// False when shown as a tab of the bottom bar.
+  final bool showBack;
+
+  /// An assessor adds children by invitation; a parent creates them.
+  final bool isAssessor;
 
   @override
   State<ChildrenScreen> createState() => _ChildrenScreenState();
@@ -23,27 +37,75 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
     }
   }
 
+  Future<void> _useInvitation() async {
+    final messenger = ScaffoldMessenger.of(context);
+    var pasted = '';
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Use invitation'),
+        content: TextField(
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: "Paste the parent's invitation link",
+          ),
+          onChanged: (value) => pasted = value,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(pasted),
+            child: const Text('Add child'),
+          ),
+        ],
+      ),
+    );
+    if (text == null) return;
+    final code = inviteCodeFrom(text);
+    if (code == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('That is not an invitation link.')),
+      );
+      return;
+    }
+    try {
+      final child = await ChildApiService().acceptInvite(code);
+      final name = nameFromLink(text);
+      if (name != null) await ChildNames.shared.save(child.id, name);
+      messenger.showSnackBar(const SnackBar(content: Text('Child added.')));
+      await childrenStore.load();
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    const Color primaryTeal = Color(0xFF0D9488);
+    const Color primaryTeal = AppColors.primaryBtn;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
-          tooltip: 'Return to Dashboard',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        automaticallyImplyLeading: false,
+        leading: !widget.showBack
+            ? null
+            : IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textHeading,
+                ),
+                tooltip: 'Return to Dashboard',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
         title: const Text(
           'Child Profiles',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.textHeading,
           ),
         ),
         actions: [
@@ -51,7 +113,10 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
             listenable: childrenStore,
             builder: (context, _) => IconButton(
               tooltip: 'Reload profiles',
-              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+              icon: const Icon(
+                Icons.refresh_rounded,
+                color: AppColors.textMuted,
+              ),
               onPressed: childrenStore.state == LoadState.loading
                   ? null
                   : childrenStore.load,
@@ -62,15 +127,23 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: primaryTeal,
-        foregroundColor: Colors.white,
-        onPressed: () async {
-          final saved = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(builder: (context) => const AddChildScreen()),
-          );
-          if (saved == true) childrenStore.load();
-        },
-        icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Add Child'),
+        foregroundColor: AppColors.surfaceWhite,
+        onPressed: widget.isAssessor
+            ? _useInvitation
+            : () async {
+                final saved = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (context) => const AddChildScreen(),
+                  ),
+                );
+                if (saved == true) childrenStore.load();
+              },
+        icon: Icon(
+          widget.isAssessor
+              ? Icons.link_rounded
+              : Icons.person_add_alt_1_rounded,
+        ),
+        label: Text(widget.isAssessor ? 'Use invitation' : 'Add Child'),
       ),
       body: SafeArea(
         child: Center(
@@ -93,12 +166,12 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        color: AppColors.surfaceWhite,
+                        borderRadius: BorderRadius.circular(24),
+
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x0A000000),
+                            color: AppColors.shadow,
                             blurRadius: 8,
                             offset: Offset(0, 2),
                           ),
@@ -112,7 +185,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFCCFBF1),
+                                  color: AppColors.surfaceSky,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: const Icon(
@@ -131,7 +204,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0F172A),
+                                        color: AppColors.textHeading,
                                       ),
                                     ),
                                     Text(
@@ -139,9 +212,9 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                                           ? '${children.length} Profiles'
                                           : 'Loading profiles…',
                                       style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w500,
-                                        color: Color(0xFF64748B),
+                                        color: AppColors.textMuted,
                                       ),
                                     ),
                                   ],
@@ -151,11 +224,11 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'Select a demo child to view their profile, screening history, and progress.',
+                            'Select a child to view their profile, screening history, and progress.',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               height: 1.4,
-                              color: Color(0xFF475569),
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ],
@@ -163,37 +236,6 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Demo Data Notice Pill
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.lock_clock_outlined,
-                            size: 16,
-                            color: Color(0xFF0369A1),
-                          ),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Sample records only. No personal student identities are stored.',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF0369A1),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     const SizedBox(height: 16),
 
                     // Section Heading
@@ -204,7 +246,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textHeading,
                           ),
                         ),
                         const Spacer(),
@@ -212,8 +254,8 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                           Text(
                             'Showing ${children.length} profiles',
                             style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
+                              fontSize: 12.5,
+                              color: AppColors.textMuted,
                             ),
                           ),
                       ],
@@ -233,15 +275,17 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                         onRetry: childrenStore.load,
                       )
                     else if (children.isEmpty)
-                      const Center(
+                      Center(
                         child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
+                          padding: const EdgeInsets.symmetric(vertical: 40),
                           child: Text(
-                            'No child profiles are available. Restart the backend to restore the demo profiles.',
+                            widget.isAssessor
+                                ? 'No children yet. Ask a parent for an invitation link, then tap "Use invitation".'
+                                : 'No children yet. Tap "Add Child" to create one.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFF64748B),
-                              fontSize: 13,
+                              color: AppColors.textMuted,
+                              fontSize: 14,
                             ),
                           ),
                         ),
@@ -286,9 +330,9 @@ class LoadErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: AppColors.peach,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: AppColors.peach),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,16 +342,16 @@ class LoadErrorCard extends StatelessWidget {
               const Icon(
                 Icons.cloud_off_rounded,
                 size: 18,
-                color: Color(0xFFB91C1C),
+                color: AppColors.danger,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF991B1B),
+                    color: AppColors.navy,
                   ),
                 ),
               ),
@@ -317,9 +361,9 @@ class LoadErrorCard extends StatelessWidget {
           Text(
             message,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               height: 1.4,
-              color: Color(0xFF7F1D1D),
+              color: AppColors.navy,
             ),
           ),
           const SizedBox(height: 10),
@@ -349,28 +393,22 @@ class _ChildCardItem extends StatelessWidget {
     IconData badgeIcon;
 
     if (statusLabel.contains('in progress')) {
-      badgeBgColor = const Color(0xFFE0F2FE);
-      badgeTextColor = const Color(0xFF0369A1);
+      badgeBgColor = AppColors.bgPage;
+      badgeTextColor = AppColors.primaryBtn;
       badgeIcon = Icons.pending_outlined;
     } else if (statusLabel.contains('completed')) {
-      badgeBgColor = const Color(0xFFCCFBF1);
-      badgeTextColor = const Color(0xFF0F766E);
+      badgeBgColor = AppColors.surfaceSky;
+      badgeTextColor = AppColors.primaryBtn;
       badgeIcon = Icons.check_circle_outline_rounded;
     } else {
-      badgeBgColor = const Color(0xFFF1F5F9);
-      badgeTextColor = const Color(0xFF475569);
+      badgeBgColor = AppColors.surfaceSoft;
+      badgeTextColor = AppColors.textMuted;
       badgeIcon = Icons.schedule_rounded;
     }
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 1,
-      shadowColor: const Color(0x0A000000),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
+      color: AppColors.surfaceWhite,
       child: InkWell(
         onTap: () {
           Navigator.of(context).push(
@@ -390,12 +428,12 @@ class _ChildCardItem extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFCCFBF1),
+                  color: AppColors.surfaceSky,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.child_care_rounded,
-                  color: Color(0xFF0D9488),
+                  color: AppColors.primaryBtn,
                   size: 26,
                 ),
               ),
@@ -411,9 +449,17 @@ class _ChildCardItem extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textHeading,
                       ),
                     ),
+                    if (child.hasName)
+                      Text(
+                        child.participantCode,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
                     const SizedBox(height: 4),
 
                     // Age & Grade Tags
@@ -427,15 +473,15 @@ class _ChildCardItem extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             child.grade,
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
+                              color: AppColors.textHeading,
                             ),
                           ),
                         ),
@@ -445,14 +491,14 @@ class _ChildCardItem extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             child.ageLabel,
                             style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF475569),
+                              fontSize: 12.5,
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ),
@@ -481,7 +527,7 @@ class _ChildCardItem extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                                 color: badgeTextColor,
                               ),
@@ -500,7 +546,7 @@ class _ChildCardItem extends StatelessWidget {
                 padding: EdgeInsets.only(top: 12),
                 child: Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.textHint,
                   size: 22,
                 ),
               ),

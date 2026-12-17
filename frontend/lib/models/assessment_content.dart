@@ -3,6 +3,16 @@ import 'json_utils.dart';
 /// Age groups of the protocol; the assessor chooses one when starting.
 const List<String> assessmentAgeGroups = ['5-7', '8-10', '11-13', '14-15'];
 
+/// The age group whose questions suit a child, or null outside ages 5 to 15.
+String? ageGroupForAge(int? age) {
+  if (age == null) return null;
+  for (final group in assessmentAgeGroups) {
+    final [from, to] = group.split('-').map(int.parse).toList();
+    if (age >= from && age <= to) return group;
+  }
+  return null;
+}
+
 String ageGroupLabel(String ageGroup) =>
     'Ages ${ageGroup.replaceAll('-', '–')}';
 

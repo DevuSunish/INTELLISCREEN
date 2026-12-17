@@ -9,6 +9,9 @@ class BackendChild {
   final String? gender;
   final String? grade;
   final bool isDemo;
+
+  /// False for a child the account was invited to as an assessor.
+  final bool isOwner;
   final DateTime? createdAt;
 
   /// When the parent/guardian consented to audio recording; null if not yet.
@@ -21,6 +24,7 @@ class BackendChild {
     this.gender,
     this.grade,
     this.isDemo = false,
+    this.isOwner = true,
     this.createdAt,
     this.audioConsentAt,
   });
@@ -32,6 +36,7 @@ class BackendChild {
     gender: readOptionalString(json, 'gender'),
     grade: readOptionalString(json, 'grade'),
     isDemo: readBool(json, 'is_demo'),
+    isOwner: json['is_owner'] != false,
     createdAt: readOptionalDate(json, 'created_at'),
     audioConsentAt: readOptionalDate(json, 'audio_consent_at'),
   );

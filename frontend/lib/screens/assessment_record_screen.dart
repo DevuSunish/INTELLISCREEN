@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
@@ -75,12 +76,7 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
     final status = widget.assessment.statusOf(key);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
+      color: AppColors.surfaceWhite,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -94,14 +90,14 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textHeading,
                     ),
                   ),
                 ),
                 Text(
                   status.label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: status.textColor,
                   ),
@@ -116,14 +112,56 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
     );
   }
 
+  /// Counts of the saved marks and the screening result, if a model gave one.
+  Widget _results() {
+    int marked(ItemMark mark) =>
+        _responses.values.where((r) => r.mark == mark).length;
+    final result = widget.assessment.result;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: AppColors.surfaceSky,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Results',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textHeading,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _line(
+              'Activities completed: ${widget.assessment.completedActivityCount}'
+              ' of ${ScreeningActivities.all.length}',
+            ),
+            _line(
+              'Marked items: ${marked(ItemMark.correct)} correct, '
+              '${marked(ItemMark.incorrect)} incorrect, '
+              '${marked(ItemMark.notAttempted)} not attempted',
+            ),
+            _line(
+              result?.resultCategory == null
+                  ? 'Screening result: not available (no screening model yet)'
+                  : 'Screening result: ${result!.resultCategory}',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _line(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 4),
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 12,
+        fontSize: 14,
         height: 1.4,
-        color: Color(0xFF334155),
+        color: AppColors.textHeading,
       ),
     ),
   );
@@ -132,16 +170,14 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
   Widget build(BuildContext context) {
     final content = _content;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
         title: Text(
           'Assessment #${widget.assessment.id}',
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.textHeading,
           ),
         ),
       ),
@@ -167,6 +203,7 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                         'Session 1 • ${ageGroupLabel(content!.ageGroup)} • ${widget.assessment.status.label}',
                       ),
                       const SizedBox(height: 8),
+                      _results(),
                       _section('handwriting', 'Handwriting', [
                         _line(
                           'Copying (${content.copy.id}): ${_durationOf(content.copy.id)}',

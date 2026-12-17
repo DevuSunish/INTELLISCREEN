@@ -8,6 +8,7 @@
 // then again with E2E_PHASE=verify to check the saved data after a restart.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/screens/splash_screen.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/services/api_client.dart';
 import 'package:integration_test/integration_test.dart';
@@ -27,7 +28,9 @@ Future<void> tapText(WidgetTester tester, String text) async {
 /// Taps the app bar's back button (the app uses custom leading buttons).
 Future<void> goBack(WidgetTester tester) async {
   await tester.tap(
-    find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)).first,
+    find
+        .descendant(of: find.byType(AppBar), matching: find.byType(IconButton))
+        .first,
   );
   await tester.pumpAndSettle();
 }
@@ -60,7 +63,7 @@ Future<void> signIn(WidgetTester tester, {required bool register}) async {
 }
 
 Future<void> openSam(WidgetTester tester) async {
-  await tapText(tester, 'Child Profiles');
+  await tapText(tester, 'Children');
   await waitFor(tester, find.text('Sam T. (Demo Profile)'));
   for (final name in ['Leo M.', 'Maya S.', 'Zoe K.']) {
     expect(find.textContaining(name), findsOneWidget);
@@ -92,10 +95,15 @@ Future<void> completeModule(WidgetTester tester) async {
 Future<void> skipModule(WidgetTester tester, String title) async {
   await tapText(tester, title);
   await tapText(tester, 'Skip Module');
-  await tester.tap(find.text('Skip Module').last); // the dialog's confirm button
+  await tester.tap(
+    find.text('Skip Module').last,
+  ); // the dialog's confirm button
   await tester.pumpAndSettle();
   // Wait for the saved state itself; an earlier "saved as" message may still be visible.
-  await waitFor(tester, find.text('This module was skipped. Resume it below to record data.'));
+  await waitFor(
+    tester,
+    find.text('This module was skipped. Resume it below to record data.'),
+  );
   await waitFor(tester, find.text('Resume Module'));
   await goBack(tester);
 }
@@ -106,6 +114,7 @@ void main() {
   testWidgets('INTELLISCREEN flow ($phase)', (tester) async {
     expect(email, isNotEmpty, reason: 'pass --dart-define=E2E_EMAIL=...');
     await tester.pumpWidget(const MyApp());
+    await tester.pump(SplashScreen.duration);
     await tester.pumpAndSettle();
 
     if (phase == 'assess') {
@@ -144,7 +153,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(notAttempted.at(i));
         await tester.pumpAndSettle();
-        await waitFor(tester, find.textContaining('${i + 1} of 8 items marked'));
+        await waitFor(
+          tester,
+          find.textContaining('${i + 1} of 8 items marked'),
+        );
       }
       await completeModule(tester);
 
@@ -177,7 +189,10 @@ void main() {
       await tapText(tester, 'Complete & Save Screening Session');
       await waitFor(tester, find.textContaining('Screening Session #'));
       // The profile reloads its history from the backend after returning.
-      await waitFor(tester, find.textContaining('No screening result has been generated'));
+      await waitFor(
+        tester,
+        find.textContaining('No screening result has been generated'),
+      );
       expect(find.text('Modules completed or skipped: 5 of 5'), findsOneWidget);
 
       await tapText(tester, 'View saved responses');
@@ -190,6 +205,7 @@ void main() {
       // Sign out clears the token.
       await goBack(tester);
       await goBack(tester);
+      await tapText(tester, 'Profile');
       await tapText(tester, 'Sign Out');
       expect(find.text('New here? Create an account'), findsOneWidget);
       expect(AuthSession.instance.isAuthenticated, isFalse);

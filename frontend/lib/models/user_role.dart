@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 /// Account roles; the value is chosen when the account is created.
 enum UserRole {
   parent,
-  teacher,
   assessor;
 
-  /// The backend's role value ('parent', 'teacher', 'assessor').
+  /// The backend's role value ('parent', 'assessor').
   String get apiValue => name;
 
   static UserRole fromApi(String value) => UserRole.values.firstWhere(
@@ -18,8 +17,6 @@ enum UserRole {
     switch (this) {
       case UserRole.parent:
         return 'Parent';
-      case UserRole.teacher:
-        return 'Teacher';
       case UserRole.assessor:
         return 'Assessor';
     }
@@ -30,8 +27,6 @@ enum UserRole {
     switch (this) {
       case UserRole.parent:
         return 'Parent / Caregiver';
-      case UserRole.teacher:
-        return 'Teacher / Educator';
       case UserRole.assessor:
         return 'Assessor';
     }
@@ -41,8 +36,6 @@ enum UserRole {
     switch (this) {
       case UserRole.parent:
         return Icons.family_restroom_rounded;
-      case UserRole.teacher:
-        return Icons.school_rounded;
       case UserRole.assessor:
         return Icons.assignment_ind_rounded;
     }

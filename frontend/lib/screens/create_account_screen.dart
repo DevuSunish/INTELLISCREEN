@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../models/user_role.dart';
 import '../services/api_client.dart';
 import '../services/auth_api_service.dart';
@@ -60,7 +61,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFB91C1C),
+          backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
           content: Text(error.message),
         ),
@@ -71,20 +72,21 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 
   static const _label = TextStyle(
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: FontWeight.w600,
-    color: Color(0xFF334155),
+    color: AppColors.textHeading,
   );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textHeading,
+          ),
           tooltip: 'Back to Sign In',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -93,7 +95,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.textHeading,
           ),
         ),
       ),
@@ -104,12 +106,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Card(
-                elevation: 1,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
+                color: AppColors.surfaceWhite,
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Form(
@@ -122,15 +119,15 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textHeading,
                           ),
                         ),
                         const SizedBox(height: 4),
                         const Text(
                           'Fields marked * are required. You will use the email and password to sign in.',
                           style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
+                            fontSize: 14,
+                            color: AppColors.textMuted,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -269,7 +266,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                   height: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: AppColors.surfaceWhite,
                                   ),
                                 )
                               : const Icon(

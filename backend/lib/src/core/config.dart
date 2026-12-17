@@ -42,6 +42,12 @@ class BackendConfig {
   final String r2AccessKeyId;
   final String r2SecretAccessKey;
 
+  /// OAuth "Web application" client ID. Google sign-in is off while empty.
+  final String googleClientId;
+
+  /// Sample children for demonstrations (`INTELLISCREEN_DEMO_PROFILES=true`).
+  final bool demoProfilesEnabled;
+
   bool get usesR2 =>
       r2AccountId.isNotEmpty &&
       r2Bucket.isNotEmpty &&
@@ -63,6 +69,8 @@ class BackendConfig {
     this.r2Bucket = '',
     this.r2AccessKeyId = '',
     this.r2SecretAccessKey = '',
+    this.googleClientId = '',
+    this.demoProfilesEnabled = false,
   });
 
   factory BackendConfig.fromEnvironment({
@@ -112,7 +120,7 @@ class BackendConfig {
       tokenSecretFile: File(secretFilePath),
       accessTokenExpireMinutes: readIntEnv(
         'INTELLISCREEN_ACCESS_TOKEN_EXPIRE_MINUTES',
-        60 * 24 * 7, // 7 days: the app stays signed in across a working week
+        60 * 24 * 365, // a year: people stay signed in until they sign out
       ),
       passwordHashIterations: readIntEnv(
         'INTELLISCREEN_PASSWORD_HASH_ITERATIONS',
@@ -134,6 +142,9 @@ class BackendConfig {
       r2Bucket: readEnv('R2_BUCKET'),
       r2AccessKeyId: readEnv('R2_ACCESS_KEY_ID'),
       r2SecretAccessKey: readEnv('R2_SECRET_ACCESS_KEY'),
+      googleClientId: readEnv('GOOGLE_CLIENT_ID'),
+      demoProfilesEnabled:
+          readEnv('INTELLISCREEN_DEMO_PROFILES').toLowerCase() == 'true',
     );
   }
 

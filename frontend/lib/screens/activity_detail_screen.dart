@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
@@ -31,7 +32,7 @@ class ActivityDetailScreen extends StatelessWidget {
     } on ApiException catch (error) {
       messenger.showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFB91C1C),
+          backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
           content: Text('Could not save module status: $error'),
         ),
@@ -41,7 +42,7 @@ class ActivityDetailScreen extends StatelessWidget {
 
     messenger.showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF0D9488),
+        backgroundColor: AppColors.primaryBtn,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -49,7 +50,7 @@ class ActivityDetailScreen extends StatelessWidget {
           children: [
             const Icon(
               Icons.check_circle_outline,
-              color: Colors.white,
+              color: AppColors.surfaceWhite,
               size: 18,
             ),
             const SizedBox(width: 8),
@@ -58,7 +59,7 @@ class ActivityDetailScreen extends StatelessWidget {
                 '${activity.title} saved as "${newStatus.label}".',
                 style: const TextStyle(
                   fontWeight: FontWeight.w500,
-                  fontSize: 13,
+                  fontSize: 14,
                 ),
               ),
             ),
@@ -97,13 +98,13 @@ class ActivityDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textHeading,
+          ),
           tooltip: 'Return to Assessment Activities',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -112,7 +113,7 @@ class ActivityDetailScreen extends StatelessWidget {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.textHeading,
           ),
         ),
       ),
@@ -140,9 +141,15 @@ class ActivityDetailScreen extends StatelessWidget {
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          color: AppColors.surfaceWhite,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.shadow,
+                              blurRadius: 24,
+                              offset: Offset(0, 8),
+                            ),
+                          ],
                         ),
                         child: Row(
                           children: [
@@ -150,12 +157,12 @@ class ActivityDetailScreen extends StatelessWidget {
                               width: 38,
                               height: 38,
                               decoration: const BoxDecoration(
-                                color: Color(0xFFCCFBF1),
+                                color: AppColors.surfaceSky,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
                                 Icons.child_care_rounded,
-                                color: Color(0xFF0D9488),
+                                color: AppColors.primaryBtn,
                                 size: 20,
                               ),
                             ),
@@ -169,7 +176,7 @@ class ActivityDetailScreen extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
+                                      color: AppColors.textHeading,
                                     ),
                                   ),
                                   Text(
@@ -180,8 +187,8 @@ class ActivityDetailScreen extends StatelessWidget {
                                         'Session 1 • ${ageGroupLabel(content.ageGroup)}',
                                     ].join(' • '),
                                     style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFF64748B),
+                                      fontSize: 12.5,
+                                      color: AppColors.textMuted,
                                     ),
                                   ),
                                 ],
@@ -209,7 +216,7 @@ class ActivityDetailScreen extends StatelessWidget {
                                   Text(
                                     status.label,
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
                                       color: status.textColor,
                                     ),
@@ -226,18 +233,24 @@ class ActivityDetailScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            color: AppColors.surfaceWhite,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: AppColors.shadow,
+                                blurRadius: 24,
+                                offset: Offset(0, 8),
+                              ),
+                            ],
                           ),
                           child: Text(
                             '${activity.shortDescription}\n\n'
                             'Start the assessment and choose an age group on the previous '
                             'screen to see this module\'s questions.',
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               height: 1.45,
-                              color: Color(0xFF475569),
+                              color: AppColors.textMuted,
                             ),
                           ),
                         )
@@ -245,15 +258,15 @@ class ActivityDetailScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
+                            color: AppColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFFDE68A)),
+                            border: Border.all(color: AppColors.peach),
                           ),
                           child: const Text(
                             'This module was skipped. Resume it below to record data.',
                             style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF92400E),
+                              fontSize: 14,
+                              color: AppColors.streakSub,
                             ),
                           ),
                         )
@@ -271,13 +284,12 @@ class ActivityDetailScreen extends StatelessWidget {
                         if (status == ActivityStatus.skipped)
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF0284C7),
-                              side: const BorderSide(color: Color(0xFFBAE6FD)),
-                              backgroundColor: const Color(0xFFF0F9FF),
-                              minimumSize: const Size.fromHeight(46),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                              foregroundColor: AppColors.primaryBtn,
+                              side: const BorderSide(
+                                color: AppColors.surfaceSky,
                               ),
+                              backgroundColor: AppColors.bgPage,
+                              minimumSize: const Size.fromHeight(46),
                             ),
                             onPressed: canEdit
                                 ? () => _setStatus(
@@ -297,14 +309,11 @@ class ActivityDetailScreen extends StatelessWidget {
                               Expanded(
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: const Color(0xFFB45309),
+                                    foregroundColor: AppColors.streakSub,
                                     side: const BorderSide(
-                                      color: Color(0xFFFDE68A),
+                                      color: AppColors.peach,
                                     ),
                                     minimumSize: const Size.fromHeight(46),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
                                   ),
                                   onPressed: canEdit
                                       ? () => _confirmSkip(context)
@@ -320,12 +329,9 @@ class ActivityDetailScreen extends StatelessWidget {
                               Expanded(
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF0D9488),
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: AppColors.primaryBtn,
+                                    foregroundColor: AppColors.surfaceWhite,
                                     minimumSize: const Size.fromHeight(46),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
                                   ),
                                   onPressed:
                                       canEdit &&
@@ -350,30 +356,13 @@ class ActivityDetailScreen extends StatelessWidget {
                       // Return to Activities Button
                       FilledButton.tonalIcon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFF1F5F9),
-                          foregroundColor: const Color(0xFF334155),
+                          backgroundColor: AppColors.surfaceSoft,
+                          foregroundColor: AppColors.textHeading,
                           minimumSize: const Size.fromHeight(46),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
                         ),
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_rounded, size: 16),
                         label: const Text('Return to Assessment Activities'),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Footnote
-                      const Center(
-                        child: Text(
-                          'INTELLISCREEN records raw assessment data only. It does not compute scores or make diagnoses.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
                       ),
                     ],
                   );

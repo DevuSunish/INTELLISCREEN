@@ -57,7 +57,10 @@ const String markNotAttempted = 'not_attempted';
 const List<String> marks = [markCorrect, markIncorrect, markNotAttempted];
 
 /// Account roles accepted at registration.
-const List<String> userRoles = ['parent', 'teacher', 'assessor'];
+const List<String> userRoles = ['parent', 'assessor'];
+
+/// How long an invitation link to a child can be used.
+const Duration inviteLifetime = Duration(days: 7);
 
 /// Stable keys of the five screening activities; they match the Flutter catalog.
 const List<String> screeningActivityKeys = [

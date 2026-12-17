@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
 import 'activity_detail_screen.dart';
+import 'module_intro_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
 import 'offline_banner.dart';
 
@@ -44,9 +46,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: isError
-            ? const Color(0xFFB91C1C)
-            : const Color(0xFF0D9488),
+        backgroundColor: isError ? AppColors.danger : AppColors.primaryBtn,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         content: Text(
@@ -59,7 +59,9 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
 
   /// Asks the assessor for the age group, then starts Session 1 for it.
   Future<void> _startAssessment() async {
-    final ageGroup = await showDialog<String>(
+    // The child's age picks the questions. Ask only when it cannot.
+    var ageGroup = ageGroupForAge(child.age);
+    ageGroup ??= await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('Choose the age group'),
@@ -68,7 +70,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
             padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Text(
               'Session 1 questions for this age group will be used.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 14, color: AppColors.textMuted),
             ),
           ),
           for (final group in assessmentAgeGroups)
@@ -94,6 +96,31 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     }
   }
 
+  /// A module still to be done opens with its title and rules; a finished or
+  /// unstarted one goes straight to its page.
+  void _openModule(AssessmentActivity activity) {
+    Widget questions(BuildContext context) =>
+        ActivityDetailScreen(controller: _controller, activity: activity);
+    final content = _controller.content;
+    final status = _controller.statusOf(activity.id);
+    final intro =
+        content != null &&
+        _controller.hasActiveAssessment &&
+        (status == ActivityStatus.notStarted ||
+            status == ActivityStatus.inProgress);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: intro
+            ? (_) => ModuleIntroScreen(
+                activity: activity,
+                content: content,
+                questions: questions,
+              )
+            : questions,
+      ),
+    );
+  }
+
   /// Marks the saved assessment completed; the backend checks every activity is done.
   Future<void> _completeSession() async {
     try {
@@ -109,9 +136,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
       // The profile screen reloads progress and shows any error itself.
     }
 
-    _showMessage(
-      'Assessment completed and saved for ${child.name}. No score or result is generated.',
-    );
+    _showMessage('Assessment completed and saved for ${child.name}.');
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -149,16 +174,16 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color primaryTeal = Color(0xFF0D9488);
+    const Color primaryTeal = AppColors.primaryBtn;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textHeading,
+          ),
           tooltip: 'Return to Child Profile',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -167,7 +192,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.textHeading,
           ),
         ),
         actions: [
@@ -175,7 +200,10 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
             listenable: _controller,
             builder: (context, _) => IconButton(
               tooltip: 'Cancel Assessment',
-              icon: const Icon(Icons.cancel_outlined, color: Color(0xFF64748B)),
+              icon: const Icon(
+                Icons.cancel_outlined,
+                color: AppColors.textMuted,
+              ),
               onPressed: _controller.hasActiveAssessment && !_controller.busy
                   ? _cancelAssessment
                   : null,
@@ -210,12 +238,12 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          color: AppColors.surfaceWhite,
+                          borderRadius: BorderRadius.circular(24),
+
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x0A000000),
+                              color: AppColors.shadow,
                               blurRadius: 8,
                               offset: Offset(0, 2),
                             ),
@@ -227,7 +255,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                               width: 50,
                               height: 50,
                               decoration: const BoxDecoration(
-                                color: Color(0xFFCCFBF1),
+                                color: AppColors.surfaceSky,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -249,7 +277,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                           style: const TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w800,
-                                            color: Color(0xFF0F172A),
+                                            color: AppColors.textHeading,
                                           ),
                                         ),
                                       ),
@@ -260,7 +288,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                             vertical: 3,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFF1F5F9),
+                                            color: AppColors.surfaceSoft,
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
@@ -268,9 +296,9 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                           child: const Text(
                                             'DEMO',
                                             style: TextStyle(
-                                              fontSize: 10,
+                                              fontSize: 12.5,
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF64748B),
+                                              color: AppColors.textMuted,
                                             ),
                                           ),
                                         ),
@@ -280,8 +308,8 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                   Text(
                                     '${child.grade} • ${child.ageLabel} • ID: ${child.participantCode}',
                                     style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFF64748B),
+                                      fontSize: 14,
+                                      color: AppColors.textMuted,
                                     ),
                                   ),
                                 ],
@@ -297,7 +325,10 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF0D9488), Color(0xFF0284C7)],
+                            colors: [
+                              AppColors.primaryBtn,
+                              AppColors.primaryBtn,
+                            ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -308,29 +339,34 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                           children: [
                             Row(
                               children: [
-                                const Text(
-                                  'Assessment Session Status',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
+                                const Expanded(
+                                  child: Text(
+                                    'Assessment Session Status',
+                                    style: TextStyle(
+                                      color: AppColors.surfaceWhite,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                                const Spacer(),
+                                const SizedBox(width: 8),
+
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
+                                    color: AppColors.surfaceWhite.withValues(
+                                      alpha: 0.2,
+                                    ),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
                                     _controller.statusLabel,
                                     style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
+                                      color: AppColors.surfaceWhite,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -343,11 +379,10 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                               child: LinearProgressIndicator(
                                 value: progressPercent,
                                 minHeight: 8,
-                                backgroundColor: Colors.white.withValues(
-                                  alpha: 0.25,
-                                ),
+                                backgroundColor: AppColors.surfaceWhite
+                                    .withValues(alpha: 0.25),
                                 valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
+                                  AppColors.surfaceWhite,
                                 ),
                               ),
                             ),
@@ -359,42 +394,11 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                 '$finishedCount of ${activities.length} modules completed or skipped',
                               ].join('  •  '),
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.95),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Storage Notice Banner
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFBBF7D0)),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              size: 16,
-                              color: Color(0xFF166534),
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Saved to the INTELLISCREEN backend • Answers, timings and recordings are stored as you go and restored when you return.',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF166534),
+                                color: AppColors.surfaceWhite.withValues(
+                                  alpha: 0.95,
                                 ),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -418,9 +422,15 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            color: AppColors.surfaceWhite,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: AppColors.shadow,
+                                blurRadius: 24,
+                                offset: Offset(0, 8),
+                              ),
+                            ],
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -430,27 +440,26 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                  color: AppColors.textHeading,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              const Text(
-                                'Start an assessment and choose the age group to see the Session 1 questions and record responses.',
-                                style: TextStyle(
-                                  fontSize: 12,
+                              Text(
+                                ageGroupForAge(child.age) == null
+                                    ? 'Start an assessment and choose the age group to see the Session 1 questions and record responses.'
+                                    : 'Session 1 questions for ${ageGroupLabel(ageGroupForAge(child.age)!).toLowerCase()} will be shown, based on the child\'s age (${child.age}).',
+                                style: const TextStyle(
+                                  fontSize: 14,
                                   height: 1.4,
-                                  color: Color(0xFF64748B),
+                                  color: AppColors.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 12),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: primaryTeal,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: AppColors.surfaceWhite,
                                   minimumSize: const Size.fromHeight(46),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
                                 ),
                                 onPressed: busy ? null : _startAssessment,
                                 icon: busy
@@ -459,7 +468,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                                         height: 16,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.white,
+                                          color: AppColors.surfaceWhite,
                                         ),
                                       )
                                     : const Icon(
@@ -482,15 +491,15 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textHeading,
                             ),
                           ),
                           const Spacer(),
                           const Text(
                             'Tap a module to open it',
                             style: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
+                              fontSize: 12.5,
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ],
@@ -502,16 +511,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                         (activity) => _ActivityCardItem(
                           activity: activity,
                           status: _controller.statusOf(activity.id),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) => ActivityDetailScreen(
-                                  controller: _controller,
-                                  activity: activity,
-                                ),
-                              ),
-                            );
-                          },
+                          onTap: () => _openModule(activity),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -520,11 +520,8 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryTeal,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.surfaceWhite,
                           minimumSize: const Size.fromHeight(50),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
                         ),
                         onPressed:
                             active && _controller.allActivitiesFinished && !busy
@@ -548,8 +545,8 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                           'Complete or skip all five modules to finish the assessment.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
+                            fontSize: 12.5,
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ],
@@ -558,29 +555,12 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                       // Return to Profile button
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF64748B),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          foregroundColor: AppColors.textMuted,
+                          side: const BorderSide(color: AppColors.border),
                           minimumSize: const Size.fromHeight(46),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
                         ),
                         onPressed: () => Navigator.of(context).pop(),
                         child: const Text('Return to Child Profile'),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Non-diagnostic Footnote
-                      const Center(
-                        child: Text(
-                          'INTELLISCREEN provides educational screening indicators, not clinical or formal medical diagnoses.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
                       ),
                     ],
                   );
@@ -610,13 +590,7 @@ class _ActivityCardItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 1,
-      shadowColor: const Color(0x0A000000),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
+      color: AppColors.surfaceWhite,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -654,7 +628,7 @@ class _ActivityCardItem extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textHeading,
                             ),
                           ),
                         ),
@@ -681,7 +655,7 @@ class _ActivityCardItem extends StatelessWidget {
                               Text(
                                 status.label,
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: status.textColor,
                                 ),
@@ -695,11 +669,23 @@ class _ActivityCardItem extends StatelessWidget {
                     Text(
                       activity.shortDescription,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         height: 1.4,
-                        color: Color(0xFF64748B),
+                        color: AppColors.textMuted,
                       ),
                     ),
+                    if (status == ActivityStatus.notStarted ||
+                        status == ActivityStatus.inProgress) ...[
+                      const SizedBox(height: 10),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                        ),
+                        onPressed: onTap,
+                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                        label: const Text('Start'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -710,7 +696,7 @@ class _ActivityCardItem extends StatelessWidget {
                 padding: EdgeInsets.only(top: 12),
                 child: Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.textHint,
                   size: 20,
                 ),
               ),

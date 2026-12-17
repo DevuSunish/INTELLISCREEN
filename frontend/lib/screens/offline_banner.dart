@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../services/child_api_service.dart';
 import '../services/offline_outbox.dart';
 
@@ -68,25 +69,25 @@ class _OfflineBannerState extends State<OfflineBanner> {
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEF3C7),
+            color: AppColors.peach,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: AppColors.peach),
           ),
           child: Row(
             children: [
               const Icon(
                 Icons.cloud_off_rounded,
                 size: 18,
-                color: Color(0xFF92400E),
+                color: AppColors.streakSub,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '$count change${count == 1 ? '' : 's'} waiting to upload',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF92400E),
+                    color: AppColors.streakSub,
                   ),
                 ),
               ),

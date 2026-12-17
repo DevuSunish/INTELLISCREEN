@@ -35,6 +35,15 @@ void registerAssessmentRoutes(
     return getOwnedAssessment(db, user, id);
   }
 
+  Future<AssessmentRecord> visibleAssessment(
+      Request request, String rawId) async {
+    final user = await requireCurrentUser(request, db, security);
+    final id = parsePositiveIntId(rawId, name: 'assessment_id');
+    final assessment = await db.findVisibleAssessment(user.id, id);
+    if (assessment == null) throw notFoundException('Assessment not found');
+    return assessment;
+  }
+
   /// Start an assessment, or return the account's in-progress one for this
   /// child. Returning the open assessment makes retries safe and lets the app
   /// resume it.
@@ -90,6 +99,13 @@ void registerAssessmentRoutes(
       childId: childId,
       status: status,
     );
+    // An open screening can only be continued by whoever started it.
+    if (status == assessmentInProgress) {
+      return jsonResponse([
+        for (final a in list)
+          if (a.userId == user.id) a.toResponseJson(),
+      ]);
+    }
     return jsonResponse([for (final a in list) a.toResponseJson()]);
   }
 
@@ -103,7 +119,7 @@ void registerAssessmentRoutes(
     Request request,
     String assessmentId,
   ) async {
-    final assessment = await ownedAssessment(request, assessmentId);
+    final assessment = await visibleAssessment(request, assessmentId);
     return jsonResponse(assessment.toResponseJson());
   });
 
@@ -160,7 +176,7 @@ void registerAssessmentRoutes(
     Request request,
     String assessmentId,
   ) async {
-    final assessment = await ownedAssessment(request, assessmentId);
+    final assessment = await visibleAssessment(request, assessmentId);
     return jsonResponse([
       for (final a in assessment.activities) a.toResponseJson(),
     ]);
@@ -219,7 +235,7 @@ void registerAssessmentRoutes(
     Request request,
     String assessmentId,
   ) async {
-    final assessment = await ownedAssessment(request, assessmentId);
+    final assessment = await visibleAssessment(request, assessmentId);
     return jsonResponse(session1Content(_requireAgeGroup(assessment)));
   });
 
@@ -227,7 +243,7 @@ void registerAssessmentRoutes(
     Request request,
     String assessmentId,
   ) async {
-    final assessment = await ownedAssessment(request, assessmentId);
+    final assessment = await visibleAssessment(request, assessmentId);
     final responses = await db.listResponses(assessment.id);
     return jsonResponse([for (final r in responses) r.toResponseJson()]);
   });
@@ -319,7 +335,7 @@ void registerAssessmentRoutes(
     Request request,
     String assessmentId,
   ) async {
-    final assessment = await ownedAssessment(request, assessmentId);
+    final assessment = await visibleAssessment(request, assessmentId);
     final recordings = await db.listRecordings(assessment.id);
     return jsonResponse([for (final r in recordings) r.toResponseJson()]);
   });
