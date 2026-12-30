@@ -96,8 +96,27 @@ class _ProgressScreenState extends State<ProgressScreen> {
         widget.child ??
         children.firstOrNull;
     return [
-      const HighlightHeadline('Progress &', highlight: 'Report'),
-      const SizedBox(height: 18),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          const Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 18),
+              child: HighlightHeadline('Progress &', highlight: 'Report'),
+            ),
+          ),
+          // Stands on the card below, and waves for each child chosen.
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: Mascot(
+              key: ValueKey(child?.backendId),
+              size: 108,
+              mood: MascotMood.excited,
+              wave: true,
+            ),
+          ),
+        ],
+      ),
       if (childrenStore.state == LoadState.error) ...[
         LoadErrorCard(
           title: 'Could not load saved data',

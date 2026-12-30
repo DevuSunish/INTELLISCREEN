@@ -283,8 +283,6 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
                         const Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            DoodleArrow(size: 40),
-                            SizedBox(width: 8),
                             Mascot(size: 90, mood: MascotMood.curious),
                             SizedBox(width: 16),
                           ],

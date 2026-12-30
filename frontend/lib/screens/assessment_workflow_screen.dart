@@ -448,23 +448,15 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           alignment: Alignment.centerRight,
           child: Padding(
             padding: const EdgeInsets.only(right: 18),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const DoodleArrow(size: 38),
-                const SizedBox(width: 8),
-                // The card below covers the mascot's lower edge.
-                Align(
-                  widthFactor: 1,
-                  heightFactor: 0.78,
-                  alignment: Alignment.topCenter,
-                  child: Mascot(
-                    size: 104,
-                    mood: next == null ? MascotMood.excited : MascotMood.happy,
-                  ),
-                ),
-              ],
+            // The card below covers the mascot's lower edge.
+            child: Align(
+              widthFactor: 1,
+              heightFactor: 0.78,
+              alignment: Alignment.topCenter,
+              child: Mascot(
+                size: 104,
+                mood: next == null ? MascotMood.excited : MascotMood.happy,
+              ),
             ),
           ),
         ),

@@ -747,20 +747,12 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                     alignment: Alignment.centerRight,
                     child: Padding(
                       padding: EdgeInsets.only(right: 18),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          DoodleArrow(size: 36),
-                          SizedBox(width: 8),
-                          // The card below covers the mascot's lower edge.
-                          Align(
-                            widthFactor: 1,
-                            heightFactor: 0.78,
-                            alignment: Alignment.topCenter,
-                            child: Mascot(size: 92, mood: MascotMood.curious),
-                          ),
-                        ],
+                      // The card below covers the mascot's lower edge.
+                      child: Align(
+                        widthFactor: 1,
+                        heightFactor: 0.78,
+                        alignment: Alignment.topCenter,
+                        child: Mascot(size: 92, mood: MascotMood.curious),
                       ),
                     ),
                   ),

@@ -497,7 +497,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         backgroundColor: _tab == 1
             ? AppColors.pageLilac
             : AppColors.surfaceSoft,
-        appBar: _tab != 0
+        // A parent's Home brings its own top.
+        appBar: _tab != 0 || !isAssessor
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
@@ -513,14 +514,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'INTELLISCREEN',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.1,
-                                color: AppColors.textHeading,
-                              ),
+                            Wordmark(
+                              fontSize: 20,
+                              color: AppColors.navy,
+                              rays: AppColors.mascot,
                             ),
                             Text(
                               'Screening Dashboard',
@@ -589,20 +586,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
         body: IndexedStack(
           index: _tab,
           children: [
-            if (isAssessor)
-              const ChildrenScreen()
-            else
-              HomeTab(name: greetingName),
-            if (isAssessor)
-              const ChildrenScreen(forProgress: true)
-            else
-              const ProgressScreen(),
-            ProfileScreen(
-              name: widget.fullName ?? role.label,
-              email: email,
-              role: role,
-              onSignOut: () => Navigator.of(context).pop(),
-            ),
+            // Only the open tab moves, so its mascot waves when it is opened.
+            for (final (i, tab) in [
+              if (isAssessor)
+                const ChildrenScreen()
+              else
+                HomeTab(name: greetingName),
+              if (isAssessor)
+                const ChildrenScreen(forProgress: true)
+              else
+                const ProgressScreen(),
+              ProfileScreen(
+                name: widget.fullName ?? role.label,
+                email: email,
+                role: role,
+                onSignOut: () => Navigator.of(context).pop(),
+              ),
+            ].indexed)
+              TickerMode(enabled: i == _tab, child: tab),
           ],
         ),
       ),

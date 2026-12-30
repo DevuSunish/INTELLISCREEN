@@ -307,14 +307,7 @@ class _ActivityPage extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Mascot(size: 90, mood: MascotMood.curious),
-              SizedBox(width: 12),
-              DoodleArrow(),
-            ],
-          ),
+          child: Center(child: Mascot(size: 90, mood: MascotMood.curious)),
         ),
         InkCard(
           color: AppColors.spark,

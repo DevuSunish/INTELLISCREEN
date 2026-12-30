@@ -233,7 +233,7 @@ class ClappingMascot extends StatelessWidget {
     foregroundPainter: _HandsPainter(
       seconds == null ? 0 : math.sin(seconds! * math.pi * 3).abs(),
     ),
-    child: Mascot(size: size, mood: MascotMood.excited),
+    child: Mascot(size: size, mood: MascotMood.excited, hands: false),
   );
 }
 

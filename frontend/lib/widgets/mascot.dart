@@ -11,17 +11,29 @@ enum MascotMood { happy, excited, curious, calm }
 /// from screen readers because it is only decoration. It looks around and
 /// blinks, unless the phone is set to reduce animations.
 class Mascot extends StatefulWidget {
-  const Mascot({super.key, this.size = 96, this.mood = MascotMood.happy});
+  const Mascot({
+    super.key,
+    this.size = 96,
+    this.mood = MascotMood.happy,
+    this.wave = false,
+    this.hands = true,
+  });
 
   /// Width; the height is 0.8 of it.
   final double size;
   final MascotMood mood;
 
+  /// Lifts a hand and waves when it appears.
+  final bool wave;
+
+  /// False where the hands are drawn elsewhere, as when it claps.
+  final bool hands;
+
   @override
   State<Mascot> createState() => _MascotState();
 }
 
-class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
+class _MascotState extends State<Mascot> with TickerProviderStateMixin {
   /// Where the eyes go next, one after the other; null is a blink.
   static const List<Offset?> _looks = [
     Offset(-3, 0.6),
@@ -36,6 +48,10 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 260),
     value: 1,
+  );
+  late final _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3400),
   );
   Timer? _timer;
   int _next = 0;
@@ -54,6 +70,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
     super.didChangeDependencies();
     _timer?.cancel();
     if (MediaQuery.disableAnimationsOf(context)) return;
+    if (widget.wave && _wave.isDismissed) _wave.forward();
     _timer = Timer.periodic(_pause, (_) => _step());
   }
 
@@ -61,6 +78,13 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
   void didUpdateWidget(Mascot old) {
     super.didUpdateWidget(old);
     if (old.mood != widget.mood) _from = _to = _home;
+  }
+
+  /// How far the waving hand is up, 0 to 1. It waits until the page is open.
+  double get _raised {
+    final t = _wave.value;
+    final up = math.min((t - 0.12) / 0.1, (1 - t) / 0.1).clamp(0.0, 1.0);
+    return Curves.easeInOut.transform(up);
   }
 
   void _step() {
@@ -81,6 +105,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
   void dispose() {
     _timer?.cancel();
     _move.dispose();
+    _wave.dispose();
     super.dispose();
   }
 
@@ -88,7 +113,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: RepaintBoundary(
       child: AnimatedBuilder(
-        animation: _move,
+        animation: Listenable.merge([_move, _wave]),
         builder: (context, _) => CustomPaint(
           size: Size(widget.size, widget.size * 0.8),
           painter: _MascotPainter(
@@ -100,6 +125,9 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
             )!,
             // Shut halfway through a blink, open at both ends.
             open: _blink ? (2 * _move.value - 1).abs() : 1,
+            hands: widget.hands,
+            raised: _raised,
+            swing: math.sin(_wave.value * math.pi * 10) * 0.5 * _raised,
           ),
         ),
       ),
@@ -108,13 +136,26 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
 }
 
 class _MascotPainter extends CustomPainter {
-  const _MascotPainter(this.mood, {required this.look, required this.open});
+  const _MascotPainter(
+    this.mood, {
+    required this.look,
+    required this.open,
+    required this.hands,
+    required this.raised,
+    required this.swing,
+  });
 
   /// How far the pupils are from the middle of the eyes.
   final Offset look;
 
   /// 1 for open eyes, 0 for shut ones.
   final double open;
+
+  final bool hands;
+
+  /// The right hand: 0 at rest, 1 held up; [swing] tilts it to wave.
+  final double raised;
+  final double swing;
   final MascotMood mood;
 
   // Drawn on a 100 x 80 grid: centre x, centre y, radius.
@@ -168,6 +209,21 @@ class _MascotPainter extends CustomPainter {
     }
     for (final (x, y, r) in _puffs) {
       canvas.drawCircle(Offset(x, y), r - 2, fill);
+    }
+    if (hands) {
+      _hand(canvas, line, const Offset(13, 67), 0.5, -1);
+      final at = Offset.lerp(
+        const Offset(87, 65),
+        const Offset(97, 22),
+        raised,
+      )!;
+      _hand(
+        canvas,
+        line,
+        at + Offset(swing * 7, 0),
+        -0.5 + raised * 0.75 + swing,
+        1,
+      );
     }
     // Light catching the top of the head.
     canvas
@@ -255,9 +311,35 @@ class _MascotPainter extends CustomPainter {
     }
   }
 
+  /// A mitten with its thumb on the inner side. [side] is -1 for the left.
+  void _hand(Canvas canvas, Paint line, Offset at, double angle, int side) {
+    final fill = Paint()..color = const Color(0xFFFF9A45);
+    line.strokeWidth = 2;
+    final palm = Rect.fromCenter(center: Offset.zero, width: 15, height: 20);
+    final thumb = Rect.fromCenter(
+      center: Offset(-side * 7.5, 0.5),
+      width: 8,
+      height: 10,
+    );
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..rotate(angle)
+      ..drawOval(thumb, fill)
+      ..drawOval(thumb, line)
+      ..drawOval(palm, fill)
+      ..drawOval(palm, line)
+      ..restore();
+  }
+
   @override
   bool shouldRepaint(_MascotPainter old) =>
-      old.mood != mood || old.look != look || old.open != open;
+      old.mood != mood ||
+      old.look != look ||
+      old.open != open ||
+      old.hands != hands ||
+      old.raised != raised ||
+      old.swing != swing;
 }
 
 /// Short hand-drawn rays, set beside a title.
@@ -298,45 +380,6 @@ class _RaysPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RaysPainter old) => old.color != color;
-}
-
-/// A hand-drawn arrow curving down to the right.
-class DoodleArrow extends StatelessWidget {
-  const DoodleArrow({super.key, this.size = 48});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size.square(size), painter: const _ArrowPainter()),
-  );
-}
-
-class _ArrowPainter extends CustomPainter {
-  const _ArrowPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 48);
-    final path = Path()
-      ..moveTo(6, 6)
-      ..cubicTo(36, 4, 40, 20, 34, 40)
-      ..moveTo(25, 32)
-      ..lineTo(34, 41)
-      ..lineTo(43, 32);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = AppColors.border
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ArrowPainter old) => false;
 }
 
 /// The app's name with its rays, on the splash, intro and sign-in screens.
