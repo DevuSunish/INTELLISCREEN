@@ -128,17 +128,19 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
   }
 
   Widget _titlePage() {
+    // A phone on its side.
+    final short = MediaQuery.sizeOf(context).height < 520;
     return GestureDetector(
       key: const ValueKey('title'),
       behavior: HitTestBehavior.opaque,
       onTap: _showRules,
       child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(short ? 12 : 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Mascot(size: 190, mood: MascotMood.excited),
+              Mascot(size: short ? 110 : 190, mood: MascotMood.excited),
               const SizedBox(height: 20),
               Icon(widget.activity.icon, size: 40, color: AppColors.navy),
               const SizedBox(height: 12),
@@ -162,55 +164,75 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
     final guide = _guide;
     final (label, text) = guide[_step];
     final last = _step == guide.length - 1;
+    // A phone on its side: the text goes beside the headline.
+    final short = MediaQuery.sizeOf(context).height < 520;
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HighlightHeadline(
+          'Before you start:',
+          highlight: widget.activity.shortTitle,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Guide ${_step + 1} of ${guide.length}',
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+      ],
+    );
+    final card = InkCard(
+      padding: EdgeInsets.all(short ? 16 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkChip(label, color: AppColors.lavender),
+          const SizedBox(height: 8),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 20,
+              height: 1.6,
+              color: AppColors.textHeading,
+            ),
+          ),
+        ],
+      ),
+    );
     return Column(
       key: ValueKey('rule $_step'),
       children: [
         Expanded(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              constraints: BoxConstraints(maxWidth: short ? 900 : 600),
               child: ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.all(20),
-                children: [
-                  HighlightHeadline(
-                    'Before you start:',
-                    highlight: widget.activity.shortTitle,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Guide ${_step + 1} of ${guide.length}',
-                    style: const TextStyle(color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 16),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      DoodleArrow(size: 40),
-                      SizedBox(width: 8),
-                      Mascot(size: 90, mood: MascotMood.curious),
-                      SizedBox(width: 16),
-                    ],
-                  ),
-                  InkCard(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        InkChip(label, color: AppColors.lavender),
-                        const SizedBox(height: 8),
-                        Text(
-                          text,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            height: 1.6,
-                            color: AppColors.textHeading,
-                          ),
+                padding: EdgeInsets.fromLTRB(20, short ? 4 : 20, 20, 20),
+                children: short
+                    ? [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 2, child: heading),
+                            const SizedBox(width: 20),
+                            Expanded(flex: 3, child: card),
+                          ],
                         ),
+                      ]
+                    : [
+                        heading,
+                        const SizedBox(height: 16),
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            DoodleArrow(size: 40),
+                            SizedBox(width: 8),
+                            Mascot(size: 90, mood: MascotMood.curious),
+                            SizedBox(width: 16),
+                          ],
+                        ),
+                        card,
                       ],
-                    ),
-                  ),
-                ],
               ),
             ),
           ),

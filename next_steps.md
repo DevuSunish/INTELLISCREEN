@@ -68,6 +68,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Handwriting instructions are formal, on both servers and in ASSESSOR_QUESTION_GUIDE.md.
 - [x] New accounts must choose Parent or Assessor (nothing is chosen beforehand). Google sign-in says so when the email already has an account.
 - [x] New test runs a whole session and presses every assessment button (test/assessment_flow_test.dart).
+- [x] Screens fit when the phone is turned sideways, and a running timer is kept (test/landscape_test.dart).
 - [ ] Try the new look on the phone and say what to change.
 
 **2026-12-17**

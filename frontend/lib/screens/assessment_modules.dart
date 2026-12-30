@@ -252,6 +252,7 @@ class _TimedRecorder extends StatefulWidget {
   final bool big;
 
   const _TimedRecorder({
+    super.key,
     required this.controller,
     required this.activityKey,
     this.timedItemId,
@@ -631,7 +632,11 @@ class HandwritingPages extends StatefulWidget {
 class _HandwritingPagesState extends State<HandwritingPages> {
   int _step = 0;
 
+  /// Keep a running timer when turning the phone moves it on the page.
+  final _timerKeys = <String, GlobalKey>{};
+
   Widget _timer(TimedTask task) => _TimedRecorder(
+    key: _timerKeys.putIfAbsent(task.id, GlobalKey.new),
     controller: widget.controller,
     activityKey: 'handwriting',
     timedItemId: task.id,
@@ -639,65 +644,93 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     big: true,
   );
 
-  /// One screen without scrolling: the headline, then [top] (the timer), then
-  /// [text] on a card, which shrinks if it would not fit. The mascot shows on
-  /// instruction pages only, never beside the child's task.
+  /// One screen: the headline, then [top] (the timer), then [text] on a card,
+  /// which shrinks if it would not fit. With the phone on its side the card
+  /// goes beside the rest. The mascot shows on instruction pages only, never
+  /// beside the child's task.
   Widget _page(
     String title,
     String highlight, {
     Widget? top,
     bool mascot = false,
     required List<Widget> text,
-  }) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HighlightHeadline(title, highlight: highlight),
-        const SizedBox(height: 14),
-        if (top != null) ...[top, const SizedBox(height: 14)],
-        if (mascot)
-          const Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: EdgeInsets.only(right: 18),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DoodleArrow(size: 36),
-                  SizedBox(width: 8),
-                  // The card below covers the mascot's lower edge.
-                  Align(
-                    widthFactor: 1,
-                    heightFactor: 0.78,
-                    alignment: Alignment.topCenter,
-                    child: Mascot(size: 92, mood: MascotMood.curious),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        Expanded(
-          child: InkCard(
-            child: LayoutBuilder(
-              builder: (context, constraints) => FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.topLeft,
-                child: SizedBox(
-                  width: constraints.maxWidth,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: text,
-                  ),
-                ),
-              ),
+  }) {
+    final short = _isShort(context);
+    final headline = HighlightHeadline(title, highlight: highlight);
+    final card = InkCard(
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            // Long instructions sideways: longer lines, so they shrink less.
+            width: constraints.maxWidth * (short && mascot ? 1.4 : 1),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: text,
             ),
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+    return Padding(
+      padding: short
+          ? const EdgeInsets.fromLTRB(20, 2, 20, 8)
+          : const EdgeInsets.fromLTRB(20, 12, 20, 14),
+      child: short
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [headline, const SizedBox(height: 4), ?top],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(flex: 3, child: card),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                headline,
+                const SizedBox(height: 14),
+                if (top != null) ...[top, const SizedBox(height: 14)],
+                if (mascot)
+                  const Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: EdgeInsets.only(right: 18),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DoodleArrow(size: 36),
+                          SizedBox(width: 8),
+                          // The card below covers the mascot's lower edge.
+                          Align(
+                            widthFactor: 1,
+                            heightFactor: 0.78,
+                            alignment: Alignment.topCenter,
+                            child: Mascot(size: 92, mood: MascotMood.curious),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Expanded(child: card),
+              ],
+            ),
+    );
+  }
+
+  /// A phone on its side.
+  static bool _isShort(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 520;
 
   /// Instructions and questions share one font.
   Widget _main(String text) => Padding(
@@ -780,7 +813,11 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           ? AppColors.pageLilac
           : AppColors.surfaceSoft,
       appBar: AppBar(
-        title: const Text('Handwriting'),
+        title: Text(
+          _isShort(context)
+              ? 'Handwriting • Step ${_step + 1} of ${pages.length}'
+              : 'Handwriting',
+        ),
         actions: [
           if (widget.onSkip != null)
             TextButton(
@@ -797,16 +834,18 @@ class _HandwritingPagesState extends State<HandwritingPages> {
               child: IndexedStack(index: _step, children: pages),
             ),
             BottomDock(
-              header: Column(
-                children: [
-                  PaginationDots(count: pages.length, page: _step),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Step ${_step + 1} of ${pages.length}',
-                    style: const TextStyle(fontSize: 12.5, color: _muted),
-                  ),
-                ],
-              ),
+              header: _isShort(context)
+                  ? null
+                  : Column(
+                      children: [
+                        PaginationDots(count: pages.length, page: _step),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Step ${_step + 1} of ${pages.length}',
+                          style: const TextStyle(fontSize: 12.5, color: _muted),
+                        ),
+                      ],
+                    ),
               child: Row(
                 children: [
                   if (_step > 0) ...[
