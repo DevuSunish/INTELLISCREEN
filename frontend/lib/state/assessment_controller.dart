@@ -26,10 +26,12 @@ class AssessmentController extends ChangeNotifier {
   @override
   void dispose() {
     _outbox.pending.removeListener(notifyListeners);
+    _disposed = true;
     super.dispose();
   }
 
   final OfflineOutbox _outbox;
+  bool _disposed = false;
 
   /// Sends changes made offline. Anything still waiting afterwards blocks the
   /// steps that need the server to see all the data.
@@ -339,6 +341,17 @@ class AssessmentController extends ChangeNotifier {
           // Only a temporary copy; the backend has the recording.
         }
       });
+
+  /// Gets the words heard in the reading recording. It runs beside other work,
+  /// so the assessor can go on meanwhile.
+  Future<void> transcribeReading() async {
+    final before = _recordings['reading'];
+    final saved = await _api.transcribeReading(_assessment!.id);
+    // Recorded again in the meantime: these words are not of that recording.
+    if (_disposed || !identical(_recordings['reading'], before)) return;
+    _recordings = {..._recordings, 'reading': saved};
+    notifyListeners();
+  }
 
   /// Saves the photo of one handwriting task and removes the temporary file.
   Future<void> savePhoto(String itemId, String filePath) => _run(() async {

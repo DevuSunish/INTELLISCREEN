@@ -67,7 +67,7 @@ void main() {
     expect(find.text('Invite assessor'), findsOneWidget);
     expect(find.text('Share PDF report'), findsOneWidget);
     expect(find.text('Privacy and consent'), findsOneWidget);
-    expect(find.byType(SwitchListTile), findsNWidgets(2));
+    expect(find.byType(SwitchListTile), findsNWidgets(3));
     expect(find.text('New Assessment'), findsOneWidget);
     expect(find.text('Start New Assessment'), findsOneWidget);
   });

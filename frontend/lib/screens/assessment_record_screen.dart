@@ -5,6 +5,7 @@ import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../widgets/handwriting_photo.dart';
+import '../widgets/reading_words.dart';
 import 'children_screen.dart' show LoadErrorCard;
 
 /// Read-only view of what was saved for one assessment: marks, chosen options,
@@ -82,6 +83,13 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
       },
     ),
   );
+
+  Future<void> _transcribe() async {
+    final saved = await _api.transcribeReading(widget.assessment.id);
+    if (mounted) {
+      setState(() => _recordings = {..._recordings, 'reading': saved});
+    }
+  }
 
   String _recordingOf(String activityKey) {
     final recording = _recordings[activityKey];
@@ -236,6 +244,15 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                       ]),
                       _section('reading', 'Reading', [
                         _line('Audio: ${_recordingOf('reading')}'),
+                        if (_recordings['reading'] case final recording?) ...[
+                          _line('Passage: ${content.reading.passage}'),
+                          ReadingWords(
+                            recording: recording,
+                            // The server checks the parent's consent.
+                            allowed: true,
+                            convert: _transcribe,
+                          ),
+                        ],
                       ]),
                       _section('phonological', 'Phonological Awareness', [
                         for (final item in content.phonologicalItems)

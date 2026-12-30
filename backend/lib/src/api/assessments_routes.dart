@@ -10,6 +10,7 @@ import '../core/constants.dart';
 import '../core/content.dart';
 import '../core/errors.dart';
 import '../core/security.dart';
+import '../core/speech_to_text.dart';
 import '../db/store.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
@@ -29,6 +30,7 @@ void registerAssessmentRoutes(
   SecurityService security,
   ScreeningAdapterProvider adapterProvider,
   RecordingStorage storage,
+  Transcriber? transcribe,
 ) {
   Future<AssessmentRecord> ownedAssessment(
       Request request, String rawId) async {
@@ -397,6 +399,53 @@ void registerAssessmentRoutes(
     } finally {
       if (await temp.exists()) await temp.delete();
     }
+  });
+
+  /// The words heard in the reading recording, for the assessor or the parent
+  /// to check. Asked for once per recording, then kept in the database.
+  router.post('$prefix/assessments/<assessmentId>/recordings/reading/words', (
+    Request request,
+    String assessmentId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    final recording = (await db.listRecordings(assessment.id))
+        .where((r) => r.activityKey == 'reading')
+        .firstOrNull;
+    if (recording == null) throw notFoundException('No reading recording');
+    if (recording.transcript != null) {
+      return jsonResponse(recording.toResponseJson());
+    }
+    final child = await db.findChildById(assessment.childId);
+    if (child == null) throw notFoundException('Child profile not found');
+    if (!child.allowsTranscripts) {
+      throw const ApiHttpException(
+        403,
+        'The parent/guardian has not consented to speech to text',
+      );
+    }
+    if (transcribe == null) {
+      throw const ApiHttpException(
+        503,
+        'Speech to text is not set up on the server yet',
+      );
+    }
+    final wav = recording.deletedAt == null
+        ? await storage.read(recording.filePath)
+        : null;
+    if (wav == null) {
+      throw notFoundException('The reading recording is no longer kept');
+    }
+    final List<HeardWord> words;
+    try {
+      words = await transcribe(wav);
+    } on SpeechToTextException catch (error) {
+      throw ApiHttpException(502, error.message);
+    }
+    final saved = await db.saveTranscript(recording, words);
+    if (saved == null) {
+      throw conflictException('The reading was recorded again. Try again.');
+    }
+    return jsonResponse(saved.toResponseJson());
   });
 
   const photoPath = '/assessments/<assessmentId>/photos';

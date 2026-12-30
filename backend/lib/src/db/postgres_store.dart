@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:postgres/postgres.dart';
 
 import '../core/constants.dart';
+import '../core/speech_to_text.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
 import 'store.dart';
@@ -169,6 +170,9 @@ class PostgresDatabaseStore implements DatabaseStore {
         'ALTER TABLE child_profiles ADD COLUMN IF NOT EXISTS photo_consent_at TIMESTAMPTZ',
       );
       await tx.execute(
+        'ALTER TABLE child_profiles ADD COLUMN IF NOT EXISTS transcript_consent_at TIMESTAMPTZ',
+      );
+      await tx.execute(
         'CREATE INDEX IF NOT EXISTS ix_child_profiles_participant_code ON child_profiles (participant_code)',
       );
       await tx.execute(
@@ -291,6 +295,10 @@ class PostgresDatabaseStore implements DatabaseStore {
       await tx.execute(
         'ALTER TABLE audio_recordings ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ',
       );
+      // The words heard, as JSON text: [{"word": ..., "confidence": ...}].
+      await tx.execute(
+        'ALTER TABLE audio_recordings ADD COLUMN IF NOT EXISTS transcript TEXT',
+      );
 
       // The pictures themselves are kept in the database, one per task.
       await tx.execute('''
@@ -403,6 +411,7 @@ class PostgresDatabaseStore implements DatabaseStore {
             ? null
             : _asDateTime(row['audio_consent_at']),
         photoConsentAt: _asOptionalDateTime(row['photo_consent_at']),
+        transcriptConsentAt: _asOptionalDateTime(row['transcript_consent_at']),
       );
 
   static ActivityStatusRecord _mapActivity(Map<String, dynamic> row) =>
@@ -440,6 +449,16 @@ class PostgresDatabaseStore implements DatabaseStore {
         updatedAt: _asDateTime(row['updated_at']),
       );
 
+  static List<HeardWord>? _asTranscript(Object? json) => json == null
+      ? null
+      : [
+          for (final w in (jsonDecode(json as String) as List).cast<Map>())
+            (
+              word: w['word'] as String,
+              confidence: (w['confidence'] as num).toDouble(),
+            ),
+        ];
+
   static AudioRecordingRecord _mapRecording(Map<String, dynamic> row) =>
       AudioRecordingRecord(
         id: row['id'] as int,
@@ -450,6 +469,7 @@ class PostgresDatabaseStore implements DatabaseStore {
         sizeBytes: row['size_bytes'] as int,
         durationMs: row['duration_ms'] as int?,
         deletedAt: _asOptionalDateTime(row['deleted_at']),
+        transcript: _asTranscript(row['transcript']),
         createdAt: _asDateTime(row['created_at']),
         updatedAt: _asDateTime(row['updated_at']),
       );
@@ -460,7 +480,7 @@ class PostgresDatabaseStore implements DatabaseStore {
 
   static const String _recordingColumns =
       'id, assessment_id, activity_key, file_path, content_type, size_bytes, '
-      'duration_ms, deleted_at, created_at, updated_at';
+      'duration_ms, deleted_at, transcript, created_at, updated_at';
 
   @override
   Future<UserRecord> createUser({
@@ -539,13 +559,14 @@ class PostgresDatabaseStore implements DatabaseStore {
     required int ownerId,
     DateTime? audioConsentAt,
     DateTime? photoConsentAt,
+    DateTime? transcriptConsentAt,
   }) async {
     try {
       final result = await _pool.execute(
         Sql.named(
-          'INSERT INTO child_profiles (participant_code, age_years, gender, grade, owner_id, audio_consent_at, photo_consent_at) '
-          'VALUES (@code, @age, @gender, @grade, @ownerId, @consent, @photoConsent) '
-          'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at',
+          'INSERT INTO child_profiles (participant_code, age_years, gender, grade, owner_id, audio_consent_at, photo_consent_at, transcript_consent_at) '
+          'VALUES (@code, @age, @gender, @grade, @ownerId, @consent, @photoConsent, @transcriptConsent) '
+          'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at, transcript_consent_at',
         ),
         parameters: {
           'code': participantCode,
@@ -555,6 +576,7 @@ class PostgresDatabaseStore implements DatabaseStore {
           'ownerId': ownerId,
           'consent': audioConsentAt,
           'photoConsent': photoConsentAt,
+          'transcriptConsent': transcriptConsentAt,
         },
       );
       return _mapChild(result.single.toColumnMap());
@@ -580,7 +602,14 @@ class PostgresDatabaseStore implements DatabaseStore {
   ) =>
       _setConsent(childId, 'photo_consent_at', photoConsentAt);
 
-  /// [column] is one of the two fixed names above, never user input.
+  @override
+  Future<ChildProfileRecord> setTranscriptConsent(
+    int childId,
+    DateTime? transcriptConsentAt,
+  ) =>
+      _setConsent(childId, 'transcript_consent_at', transcriptConsentAt);
+
+  /// [column] is one of the three fixed names above, never user input.
   Future<ChildProfileRecord> _setConsent(
     int childId,
     String column,
@@ -590,7 +619,7 @@ class PostgresDatabaseStore implements DatabaseStore {
       Sql.named(
         'UPDATE child_profiles SET $column = @consent '
         'WHERE id = @childId '
-        'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at',
+        'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at, transcript_consent_at',
       ),
       parameters: {'childId': childId, 'consent': consentAt},
     );
@@ -731,7 +760,7 @@ class PostgresDatabaseStore implements DatabaseStore {
   Future<List<ChildProfileRecord>> listAccessibleChildren(int userId) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at '
+        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at, transcript_consent_at '
         'FROM child_profiles '
         'WHERE owner_id = @userId '
         'OR (owner_id IS NULL AND participant_code = ANY(@demoCodes)) '
@@ -753,7 +782,7 @@ class PostgresDatabaseStore implements DatabaseStore {
   ) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at '
+        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at, transcript_consent_at '
         'FROM child_profiles '
         'WHERE id = @childId AND ('
         '  owner_id = @userId '
@@ -775,7 +804,7 @@ class PostgresDatabaseStore implements DatabaseStore {
   Future<ChildProfileRecord?> findChildById(int childId) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at '
+        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at, transcript_consent_at '
         'FROM child_profiles WHERE id = @childId LIMIT 1',
       ),
       parameters: {'childId': childId},
@@ -1232,7 +1261,7 @@ class PostgresDatabaseStore implements DatabaseStore {
           'ON CONFLICT (assessment_id, activity_key) DO UPDATE SET '
           'file_path = EXCLUDED.file_path, content_type = EXCLUDED.content_type, '
           'size_bytes = EXCLUDED.size_bytes, duration_ms = EXCLUDED.duration_ms, '
-          'deleted_at = NULL, updated_at = NOW() '
+          'deleted_at = NULL, transcript = NULL, updated_at = NOW() '
           'RETURNING $_recordingColumns',
         ),
         parameters: {
@@ -1250,6 +1279,26 @@ class PostgresDatabaseStore implements DatabaseStore {
             : null,
       );
     });
+  }
+
+  @override
+  Future<AudioRecordingRecord?> saveTranscript(
+    AudioRecordingRecord recording,
+    List<HeardWord> words,
+  ) async {
+    final rows = await _pool.execute(
+      Sql.named(
+        'UPDATE audio_recordings SET transcript = @transcript '
+        'WHERE id = @id AND updated_at = @updatedAt AND deleted_at IS NULL '
+        'RETURNING $_recordingColumns',
+      ),
+      parameters: {
+        'id': recording.id,
+        'updatedAt': TypedValue(Type.timestampTz, recording.updatedAt),
+        'transcript': jsonEncode(transcriptToJson(words)),
+      },
+    );
+    return rows.isEmpty ? null : _mapRecording(rows.single.toColumnMap());
   }
 
   @override

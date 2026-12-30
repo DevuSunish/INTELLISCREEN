@@ -20,6 +20,7 @@ class TestApp {
     this.adapter,
     RecordingStorage? storage,
     GoogleTokenVerifier? verifyGoogle,
+    Transcriber? transcribe,
   })  : db = InMemoryDatabaseStore(),
         recordingsDir = Directory.systemTemp
             .createTempSync('intelliscreen-test-recordings-'),
@@ -33,6 +34,7 @@ class TestApp {
       adapterProvider: () => adapter,
       recordingStorage: storage ?? DiskRecordingStorage(recordingsDir),
       verifyGoogle: verifyGoogle,
+      transcribe: transcribe,
     );
   }
 

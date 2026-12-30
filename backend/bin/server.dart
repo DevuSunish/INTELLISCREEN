@@ -37,12 +37,16 @@ Future<void> main(List<String> args) async {
     verifyGoogle: config.googleClientId.isEmpty
         ? null
         : googleTokenVerifier(config.googleClientId),
+    transcribe: config.deepgramApiKey.isEmpty
+        ? null
+        : deepgramTranscriber(config.deepgramApiKey),
   );
 
   final server = await shelf_io.serve(handler, config.host, config.port);
   stdout.writeln(
     'INTELLISCREEN Dart Shelf API listening on http://${server.address.host}:${server.port} '
-    '(Neon PostgreSQL, ${storage.description})',
+    '(Neon PostgreSQL, ${storage.description}, '
+    'speech to text ${config.deepgramApiKey.isEmpty ? 'off' : 'on'})',
   );
 
   Future<void> shutdown(ProcessSignal _) async {

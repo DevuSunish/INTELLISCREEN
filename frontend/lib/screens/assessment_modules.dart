@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../widgets/handwriting_photo.dart';
+import '../widgets/reading_words.dart';
 import '../services/photo_picker.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ink_card.dart';
@@ -1037,6 +1038,13 @@ class _ReadingModule extends StatelessWidget {
           recordActivity: 'reading',
           startLabel: 'Start Recording',
         ),
+        if (controller.recordingFor('reading') case final recording?)
+          ReadingWords(
+            recording: recording,
+            allowed: controller.child.canTranscribe,
+            convert: controller.transcribeReading,
+            automatic: true,
+          ),
       ],
     );
   }

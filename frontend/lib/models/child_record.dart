@@ -86,6 +86,9 @@ class ChildRecord {
   /// The same for photos of the child's handwriting.
   final DateTime? photoConsentAt;
 
+  /// The same for turning the reading recording into words with Deepgram.
+  final DateTime? transcriptConsentAt;
+
   const ChildRecord({
     required this.backendId,
     required this.participantCode,
@@ -100,10 +103,12 @@ class ChildRecord {
     this.isOwner = true,
     this.audioConsentAt,
     this.photoConsentAt,
+    this.transcriptConsentAt,
   });
 
   bool get canRecordAudio => isDemoRecord || audioConsentAt != null;
   bool get canTakePhotos => isDemoRecord || photoConsentAt != null;
+  bool get canTranscribe => isDemoRecord || transcriptConsentAt != null;
 
   /// Maps a backend profile to the UI, adding demo presentation details if known.
   factory ChildRecord.fromBackend(
@@ -131,6 +136,7 @@ class ChildRecord {
       isOwner: child.isOwner,
       audioConsentAt: child.audioConsentAt,
       photoConsentAt: child.photoConsentAt,
+      transcriptConsentAt: child.transcriptConsentAt,
     );
   }
 
@@ -232,11 +238,13 @@ class ChildrenStore extends ChangeNotifier {
     ChildRecord child, {
     bool? audio,
     bool? photo,
+    bool? transcript,
   }) async {
     final saved = await api.setConsent(
       child.backendId,
       audio: audio,
       photo: photo,
+      transcript: transcript,
     );
     final updated = await _record(saved);
     _children = [

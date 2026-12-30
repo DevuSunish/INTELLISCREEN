@@ -99,7 +99,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (mounted) setState(() => child = updated);
   }
 
-  Future<void> _setConsent({bool? audio, bool? photo}) async {
+  Future<void> _setConsent({bool? audio, bool? photo, bool? transcript}) async {
     if (_savingConsent) return;
     setState(() => _savingConsent = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -108,6 +108,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         child,
         audio: audio,
         photo: photo,
+        transcript: transcript,
       );
       if (mounted) setState(() => child = updated);
     } on ApiException catch (error) {
@@ -120,7 +121,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
   }
 
   bool get _allConsented =>
-      child.audioConsentAt != null && child.photoConsentAt != null;
+      child.audioConsentAt != null &&
+      child.photoConsentAt != null &&
+      child.transcriptConsentAt != null;
 
   Widget _consentSwitch({
     required String title,
@@ -172,6 +175,17 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
               missing: 'handwriting tasks are completed without photos.',
               givenAt: child.photoConsentAt,
               onChanged: (given) => _setConsent(photo: given),
+            ),
+            _consentSwitch(
+              title: 'Parent/guardian consented to speech to text',
+              missing: 'the reading is not turned into words.',
+              givenAt: child.transcriptConsentAt,
+              onChanged: (given) => _setConsent(transcript: given),
+            ),
+            const Text(
+              'Speech to text sends the reading recording to Deepgram, a company '
+              'in the United States, which returns the words.',
+              style: TextStyle(fontSize: 12.5),
             ),
             Wrap(
               spacing: 8,
@@ -281,7 +295,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     );
   }
 
-  /// Once both consents are given, the card becomes this: what was agreed, the policy
+  /// Once all consents are given, the card becomes this: what was agreed, the policy
   /// and a way to withdraw.
   Future<void> _showConsent() async {
     final withdraw = await showDialog<String>(
@@ -290,9 +304,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         title: const Text('Privacy and consent'),
         content: Text(
           'Parent/guardian consented to audio recording on '
-          '${formatDate(child.audioConsentAt!)} and to photographs of the '
-          'handwriting on ${formatDate(child.photoConsentAt!)}.\n\n'
-          'After withdrawal nothing new is recorded or photographed. A saved '
+          '${formatDate(child.audioConsentAt!)}, to photographs of the '
+          'handwriting on ${formatDate(child.photoConsentAt!)} and to speech '
+          'to text by Deepgram on ${formatDate(child.transcriptConsentAt!)}.\n\n'
+          'After withdrawal nothing new is recorded, photographed or turned '
+          'into words. A saved '
           'handwriting photo can be deleted where it is shown.',
         ),
         actions: [
@@ -313,6 +329,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
             child: const Text('Withdraw photo consent'),
           ),
           TextButton(
+            onPressed: () => Navigator.of(context).pop('transcript'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Withdraw speech to text consent'),
+          ),
+          TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Close'),
           ),
@@ -320,9 +341,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       ),
     );
     if (withdraw == null || !mounted) return;
-    await (withdraw == 'audio'
-        ? _setConsent(audio: false)
-        : _setConsent(photo: false));
+    await switch (withdraw) {
+      'audio' => _setConsent(audio: false),
+      'photo' => _setConsent(photo: false),
+      _ => _setConsent(transcript: false),
+    };
   }
 
   /// Who the child is, on one sky card with white detail pills.

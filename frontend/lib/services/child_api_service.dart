@@ -70,6 +70,7 @@ class ChildApiService {
     String? grade,
     bool audioConsent = false,
     bool photoConsent = false,
+    bool transcriptConsent = false,
   }) async {
     final data = await client.post('/children/', {
       'participant_code': ?participantCode,
@@ -78,6 +79,7 @@ class ChildApiService {
       'grade': grade,
       'audio_consent': audioConsent,
       'photo_consent': photoConsent,
+      'transcript_consent': transcriptConsent,
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }
@@ -106,16 +108,18 @@ class ChildApiService {
   Future<void> removeAssessor(int childId, int assessorId) =>
       client.delete('/children/$childId/assessors/$assessorId');
 
-  /// Records or withdraws the guardian's consent to audio recording and to
-  /// handwriting photos. One left out stays as it is.
+  /// Records or withdraws the guardian's consent to audio recording, to
+  /// handwriting photos and to speech to text. One left out stays as it is.
   Future<BackendChild> setConsent(
     int childId, {
     bool? audio,
     bool? photo,
+    bool? transcript,
   }) async {
     final data = await client.put('/children/$childId/consent', {
       'consent': ?audio,
       'photo_consent': ?photo,
+      'transcript_consent': ?transcript,
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }
@@ -194,6 +198,15 @@ class ChildApiService {
     final data = await client.putFile(
       '/assessments/$assessmentId/recordings/${Uri.encodeComponent(activityKey)}',
       filePath,
+    );
+    return client.parse(() => SavedRecording.fromJson(asJsonMap(data)));
+  }
+
+  /// Turns the reading recording into words, or returns those already saved.
+  Future<SavedRecording> transcribeReading(int assessmentId) async {
+    final data = await client.post(
+      '/assessments/$assessmentId/recordings/reading/words',
+      const <String, Object>{},
     );
     return client.parse(() => SavedRecording.fromJson(asJsonMap(data)));
   }

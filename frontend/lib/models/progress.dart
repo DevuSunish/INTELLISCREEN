@@ -20,6 +20,9 @@ class BackendChild {
   /// The same for photos of the child's handwriting.
   final DateTime? photoConsentAt;
 
+  /// The same for turning the reading recording into words with Deepgram.
+  final DateTime? transcriptConsentAt;
+
   const BackendChild({
     required this.id,
     required this.participantCode,
@@ -31,6 +34,7 @@ class BackendChild {
     this.createdAt,
     this.audioConsentAt,
     this.photoConsentAt,
+    this.transcriptConsentAt,
   });
 
   factory BackendChild.fromJson(Map<String, dynamic> json) => BackendChild(
@@ -44,6 +48,7 @@ class BackendChild {
     createdAt: readOptionalDate(json, 'created_at'),
     audioConsentAt: readOptionalDate(json, 'audio_consent_at'),
     photoConsentAt: readOptionalDate(json, 'photo_consent_at'),
+    transcriptConsentAt: readOptionalDate(json, 'transcript_consent_at'),
   );
 }
 

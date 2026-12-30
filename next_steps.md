@@ -55,6 +55,8 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] **Start the Dart server once** (see HOW_TO_RUN.md): it adds the new consent column to the Neon database by itself.
 - [ ] **Test on a tablet**: add a child with consent, record, then try airplane mode mid-session. Tell Claude what breaks.
 - [x] **Set up Google sign-in** (done, tried on the phone).
+- [ ] **Speech to text:** make a free Deepgram account (no card), create an API key and add `DEEPGRAM_API_KEY=...` to `backend\.env`, then restart the server. Never paste the key in chat or GitHub.
+- [ ] **Ask your guide/college** whether children's voices may be sent to Deepgram: its terms do not mention children.
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
 ## ✅ Done
@@ -73,6 +75,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [ ] Try a handwriting photo on the phone (camera, gallery, delete).
 - [x] The photo is required before the next task. Photos have their own parent consent (Add Child and the child page); without it the steps go on without photos. Children added earlier need this consent switched on.
 - [x] Handwriting text has one readable size for every age; long text scrolls instead of shrinking.
+- [x] Reading: the recording is turned into words by Deepgram and shown to the assessor and the parent to check. Needs its own parent consent; works once the key is on the server. Words are kept in `audio_recordings.transcript`.
 - [ ] Try the new look on the phone and say what to change.
 
 **2026-12-17**

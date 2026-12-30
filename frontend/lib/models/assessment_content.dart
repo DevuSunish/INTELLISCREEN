@@ -311,17 +311,50 @@ class SavedRecording {
   final int sizeBytes;
   final int? durationMs;
 
+  /// Changes when the activity is recorded again.
+  final String? updatedAt;
+
+  /// The words heard in it (reading only); null until converted.
+  final List<HeardWord>? transcript;
+
   const SavedRecording({
     required this.activityKey,
     required this.sizeBytes,
     this.durationMs,
+    this.updatedAt,
+    this.transcript,
   });
 
   factory SavedRecording.fromJson(Map<String, dynamic> json) => SavedRecording(
     activityKey: readString(json, 'activity_key'),
     sizeBytes: readInt(json, 'size_bytes'),
     durationMs: readOptionalInt(json, 'duration_ms'),
+    updatedAt: readOptionalString(json, 'updated_at'),
+    transcript: json['transcript'] == null
+        ? null
+        : [
+            for (final word in asJsonList(json['transcript']))
+              HeardWord.fromJson(asJsonMap(word)),
+          ],
   );
+}
+
+/// One word the speech-to-text service heard.
+class HeardWord {
+  final String word;
+
+  /// The service was not sure of it. This says nothing about how the child read.
+  final bool unsure;
+
+  const HeardWord(this.word, {this.unsure = false});
+
+  factory HeardWord.fromJson(Map<String, dynamic> json) {
+    final confidence = json['confidence'];
+    return HeardWord(
+      readString(json, 'word'),
+      unsure: confidence is num && confidence < 0.7,
+    );
+  }
 }
 
 /// A handwriting photo saved in the backend's database.

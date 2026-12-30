@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../core/constants.dart';
+import '../core/speech_to_text.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
 import 'store.dart';
@@ -116,6 +117,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     required int ownerId,
     DateTime? audioConsentAt,
     DateTime? photoConsentAt,
+    DateTime? transcriptConsentAt,
   }) async {
     if (_children.any((c) => c.participantCode == participantCode)) {
       throw const DuplicateRecordException('Participant code already exists');
@@ -130,6 +132,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
       createdAt: DateTime.now().toUtc(),
       audioConsentAt: audioConsentAt,
       photoConsentAt: photoConsentAt,
+      transcriptConsentAt: transcriptConsentAt,
     );
     _children.add(child);
     return child;
@@ -140,22 +143,32 @@ class InMemoryDatabaseStore implements DatabaseStore {
     int childId,
     DateTime? audioConsentAt,
   ) async =>
-      _replaceConsent(childId, (c) => (audioConsentAt, c.photoConsentAt));
+      _replaceConsent(childId,
+          (c) => (audioConsentAt, c.photoConsentAt, c.transcriptConsentAt));
 
   @override
   Future<ChildProfileRecord> setPhotoConsent(
     int childId,
     DateTime? photoConsentAt,
   ) async =>
-      _replaceConsent(childId, (c) => (c.audioConsentAt, photoConsentAt));
+      _replaceConsent(childId,
+          (c) => (c.audioConsentAt, photoConsentAt, c.transcriptConsentAt));
+
+  @override
+  Future<ChildProfileRecord> setTranscriptConsent(
+    int childId,
+    DateTime? transcriptConsentAt,
+  ) async =>
+      _replaceConsent(childId,
+          (c) => (c.audioConsentAt, c.photoConsentAt, transcriptConsentAt));
 
   ChildProfileRecord _replaceConsent(
     int childId,
-    (DateTime?, DateTime?) Function(ChildProfileRecord) consents,
+    (DateTime?, DateTime?, DateTime?) Function(ChildProfileRecord) consents,
   ) {
     final idx = _children.indexWhere((c) => c.id == childId);
     final c = _children[idx];
-    final (audio, photo) = consents(c);
+    final (audio, photo, transcript) = consents(c);
     return _children[idx] = ChildProfileRecord(
       id: c.id,
       participantCode: c.participantCode,
@@ -166,6 +179,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
       createdAt: c.createdAt,
       audioConsentAt: audio,
       photoConsentAt: photo,
+      transcriptConsentAt: transcript,
     );
   }
 
@@ -633,8 +647,33 @@ class InMemoryDatabaseStore implements DatabaseStore {
       sizeBytes: r.sizeBytes,
       durationMs: r.durationMs,
       deletedAt: DateTime.now().toUtc(),
+      transcript: r.transcript,
       createdAt: r.createdAt,
       updatedAt: DateTime.now().toUtc(),
+    );
+  }
+
+  @override
+  Future<AudioRecordingRecord?> saveTranscript(
+    AudioRecordingRecord recording,
+    List<HeardWord> words,
+  ) async {
+    final idx = _recordings.indexWhere((r) =>
+        r.id == recording.id &&
+        r.updatedAt == recording.updatedAt &&
+        r.deletedAt == null);
+    if (idx == -1) return null;
+    final r = _recordings[idx];
+    return _recordings[idx] = AudioRecordingRecord(
+      id: r.id,
+      assessmentId: r.assessmentId,
+      activityKey: r.activityKey,
+      filePath: r.filePath,
+      sizeBytes: r.sizeBytes,
+      durationMs: r.durationMs,
+      transcript: words,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
     );
   }
 

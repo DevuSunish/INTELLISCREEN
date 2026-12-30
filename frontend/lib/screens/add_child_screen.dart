@@ -33,6 +33,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
   String _selectedGender = 'Prefer not to say';
   bool _audioConsent = false;
   bool _photoConsent = false;
+  bool _transcriptConsent = false;
 
   static const List<String> _gradeOptions = [
     'Pre-K',
@@ -77,6 +78,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
         grade: _selectedGrade,
         audioConsent: _audioConsent,
         photoConsent: _photoConsent,
+        transcriptConsent: _transcriptConsent,
       );
       await ChildNames.shared.save(child.id, _nameController.text);
       await ChildNames.shared.saveBirthDate(child.id, _birthDate!);
@@ -295,6 +297,21 @@ class _AddChildScreenState extends State<AddChildScreen> {
                               ),
                               title: const Text(
                                 'The parent/guardian consents to photographs of the handwriting',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: _transcriptConsent,
+                              onChanged: (value) => setState(
+                                () => _transcriptConsent = value ?? false,
+                              ),
+                              title: const Text(
+                                'The parent/guardian consents to speech to text: the reading recording is sent to Deepgram (United States), which returns the words',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,

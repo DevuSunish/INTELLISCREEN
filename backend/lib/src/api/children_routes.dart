@@ -41,6 +41,8 @@ void registerChildrenRoutes(
         ownerId: user.id,
         audioConsentAt: data.audioConsent ? DateTime.now().toUtc() : null,
         photoConsentAt: data.photoConsent ? DateTime.now().toUtc() : null,
+        transcriptConsentAt:
+            data.transcriptConsent ? DateTime.now().toUtc() : null,
       );
       return jsonResponse(
         child.toResponseJson(viewerId: user.id),
@@ -153,8 +155,8 @@ void registerChildrenRoutes(
     return Response(204);
   });
 
-  /// Records or withdraws the guardian's consent to audio recording
-  /// and to handwriting photos.
+  /// Records or withdraws the guardian's consent to audio recording, to
+  /// handwriting photos and to turning the reading into words.
   router.put('$prefix/children/<childId>/consent',
       (Request request, String childId) async {
     final child = await ownChild(request, childId);
@@ -169,6 +171,9 @@ void registerChildrenRoutes(
     }
     if (consent.photo case final given?) {
       updated = await db.setPhotoConsent(child.id, when(given));
+    }
+    if (consent.transcript case final given?) {
+      updated = await db.setTranscriptConsent(child.id, when(given));
     }
     return jsonResponse(updated.toResponseJson(viewerId: child.ownerId));
   });

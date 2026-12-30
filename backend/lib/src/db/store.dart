@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../core/speech_to_text.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
 
@@ -38,6 +39,7 @@ abstract interface class DatabaseStore {
     required int ownerId,
     DateTime? audioConsentAt,
     DateTime? photoConsentAt,
+    DateTime? transcriptConsentAt,
   });
 
   /// Records (or, with null, withdraws) the guardian's consent to audio
@@ -51,6 +53,12 @@ abstract interface class DatabaseStore {
   Future<ChildProfileRecord> setPhotoConsent(
     int childId,
     DateTime? photoConsentAt,
+  );
+
+  /// The same for turning the reading recording into words with Deepgram.
+  Future<ChildProfileRecord> setTranscriptConsent(
+    int childId,
+    DateTime? transcriptConsentAt,
   );
 
   /// Deletes a child and everything recorded about them (assessments,
@@ -137,6 +145,13 @@ abstract interface class DatabaseStore {
   });
 
   Future<List<AudioRecordingRecord>> listRecordings(int assessmentId);
+
+  /// Saves the words heard in [recording]. Returns null, saving nothing, if it
+  /// was recorded again or deleted in the meantime. A new recording clears them.
+  Future<AudioRecordingRecord?> saveTranscript(
+    AudioRecordingRecord recording,
+    List<HeardWord> words,
+  );
 
   /// The handwriting photos of an assessment, without the pictures.
   Future<List<HandwritingPhotoRecord>> listPhotos(int assessmentId);

@@ -56,6 +56,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
           'photos. Consent can be withdrawn at any time on the profile.',
     ),
     (
+      'Speech to text',
+      'Only with a separate consent, the reading recording is sent to Deepgram, '
+          'a company in the United States, which returns the words heard. We '
+          'send no name or code with it, and ask Deepgram each time not to keep '
+          'it or train its models with it. The words are saved with the '
+          'assessment, so that they can be checked, until the profile is deleted.',
+    ),
+    (
       'Where it is stored',
       'On the INTELLISCREEN server and its database. Only the account that '
           'created a profile can see it.',
@@ -63,7 +71,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       'How long recordings are kept',
       'Recordings are used to extract speech features. After that they are deleted '
-          'and only the features are kept.',
+          'and only the features and the words heard are kept.',
     ),
     (
       'Withdrawal and deletion',
