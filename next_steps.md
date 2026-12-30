@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/session-2-progress` (also holds `feature/database-overview`).
+Current working branch: `feature/faster-sign-in`.
 
 ---
 
@@ -75,6 +75,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Celebration: the orange figure claps after each completed module; a full page with confetti when the assessment is finished. The praise never depends on the answers.
 - [x] integration_test/app_flow_test.dart rewritten for the current app (sign-up, both sessions, comparison).
 - [x] Fixed: signing in could fail after the server had been unused for a while (Neon closes idle connections).
+- [x] Password sign-in is faster (about 1 second instead of 3); existing passwords still work.
 - [ ] Try Session 2, the celebrations, the comparison and deleting a child on the phone.
 
 **2026-12-30: three tabs, typed Memory answers**
