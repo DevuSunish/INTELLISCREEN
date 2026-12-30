@@ -145,7 +145,8 @@ void main() {
       'phone': '+91 98765 43210',
     });
     expect(find.text('Screening Dashboard'), findsOneWidget);
-    expect(find.text('Welcome back, Asha Menon!'), findsOneWidget);
+    // An assessor starts on the list of children.
+    expect(find.text('Use invitation'), findsOneWidget);
   });
 
   testWidgets('the bottom bar switches between separate screens', (
@@ -201,44 +202,49 @@ void main() {
     expect(AuthSession.instance.isAuthenticated, isFalse);
   });
 
-  testWidgets('children screen lists backend profiles and offers Add Child', (
-    tester,
-  ) async {
-    AuthSession.instance.signIn(
-      't',
-      const AuthUser(id: 1, email: 'a@b.co', role: 'parent'),
-    );
-    final ids = {'demo-1': 21, 'demo-2': 22, 'demo-3': 23, 'demo-4': 24};
-    useBackend((request) async {
-      expect(request.headers['Authorization'], 'Bearer t');
-      if (request.url.path.endsWith('/children/')) {
-        return jsonResponse([
-          for (final entry in ids.entries)
-            {
-              'id': entry.value,
-              'participant_code': entry.key,
-              'age_years': 6,
-              'is_demo': true,
-            },
-        ]);
+  testWidgets(
+    'children screen lists backend profiles and offers an invitation',
+    (tester) async {
+      AuthSession.instance.signIn(
+        't',
+        const AuthUser(id: 1, email: 'a@b.co', role: 'parent'),
+      );
+      final ids = {'demo-1': 21, 'demo-2': 22, 'demo-3': 23, 'demo-4': 24};
+      useBackend((request) async {
+        expect(request.headers['Authorization'], 'Bearer t');
+        if (request.url.path.endsWith('/children/')) {
+          return jsonResponse([
+            for (final entry in ids.entries)
+              {
+                'id': entry.value,
+                'participant_code': entry.key,
+                'age_years': 6,
+                'is_demo': true,
+              },
+          ]);
+        }
+        final id = int.parse(request.url.pathSegments.last);
+        final code = ids.entries.firstWhere((entry) => entry.value == id).key;
+        return jsonResponse(emptyProgress(id, code));
+      });
+
+      useTallView(tester);
+      await childrenStore.load();
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: ChildrenScreen())),
+      );
+      await tester.pumpAndSettle();
+
+      for (final name in ['Leo M.', 'Maya S.', 'Sam T.', 'Zoe K.']) {
+        expect(find.textContaining(name), findsOneWidget);
       }
-      final id = int.parse(request.url.pathSegments.last);
-      final code = ids.entries.firstWhere((entry) => entry.value == id).key;
-      return jsonResponse(emptyProgress(id, code));
-    });
-
-    useTallView(tester);
-    await tester.pumpWidget(const MaterialApp(home: ChildrenScreen()));
-    await tester.pumpAndSettle();
-
-    for (final name in ['Leo M.', 'Maya S.', 'Sam T.', 'Zoe K.']) {
-      expect(find.textContaining(name), findsOneWidget);
-    }
-    expect(find.text('Not screened yet'), findsNWidgets(4));
-    expect(find.textContaining('Backend Profiles'), findsNothing);
-    expect(find.text('Add Child'), findsOneWidget);
-    expect(childrenStore.children.map((c) => c.backendId), [21, 22, 23, 24]);
-  });
+      // One filter tile and four children.
+      expect(find.text('Not started'), findsNWidgets(5));
+      expect(find.textContaining('Backend Profiles'), findsNothing);
+      expect(find.text('Use invitation'), findsOneWidget);
+      expect(childrenStore.children.map((c) => c.backendId), [21, 22, 23, 24]);
+    },
+  );
 
   testWidgets(
     'children screen shows an error with retry when the backend is down',
@@ -253,10 +259,13 @@ void main() {
         throw http.ClientException('Connection refused');
       });
 
-      await tester.pumpWidget(const MaterialApp(home: ChildrenScreen()));
+      await childrenStore.load();
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: ChildrenScreen())),
+      );
       await tester.pumpAndSettle();
 
-      expect(find.text('Could not load child profiles'), findsOneWidget);
+      expect(find.text('Could not load the children'), findsOneWidget);
       expect(
         find.textContaining('Cannot reach the INTELLISCREEN server'),
         findsOneWidget,

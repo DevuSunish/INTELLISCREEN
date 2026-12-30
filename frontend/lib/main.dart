@@ -9,6 +9,7 @@ import 'models/child_record.dart';
 import 'models/user_role.dart';
 import 'screens/privacy_policy_screen.dart';
 import 'screens/create_account_screen.dart';
+import 'screens/children_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/google_profile_screen.dart';
 import 'screens/profile_screen.dart';
@@ -457,12 +458,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     childrenStore.load();
   }
 
-  /// Selected tab of the bottom bar: Home, Progress, Profile.
+  /// Selected tab of the bottom bar: Home (Children for an assessor),
+  /// Progress, Profile.
   int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
-    final String roleTitle = role.label;
+    final isAssessor = role == UserRole.assessor;
     final String greetingName = widget.fullName ?? role.label;
 
     // The system back button returns to Home, then leaves the app without
@@ -546,17 +548,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
             elevation: 0,
             backgroundColor: AppColors.navy,
             indicatorColor: AppColors.primaryBtn,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Home',
-              ),
-              NavigationDestination(
+            destinations: [
+              if (isAssessor)
+                const NavigationDestination(
+                  icon: Icon(Icons.people_alt_outlined),
+                  selectedIcon: Icon(Icons.people_alt_rounded),
+                  label: 'Children',
+                )
+              else
+                const NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Home',
+                ),
+              const NavigationDestination(
                 icon: Icon(Icons.bar_chart_rounded),
                 label: 'Progress',
               ),
-              NavigationDestination(
+              const NavigationDestination(
                 icon: Icon(Icons.person_outline_rounded),
                 selectedIcon: Icon(Icons.person_rounded),
                 label: 'Profile',
@@ -567,14 +576,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         body: IndexedStack(
           index: _tab,
           children: [
-            HomeTab(
-              name: greetingName,
-              email: email,
-              roleTitle: roleTitle,
-              isAssessor: role == UserRole.assessor,
-              onShowProgress: () => setState(() => _tab = 1),
-            ),
-            const ProgressScreen(),
+            if (isAssessor)
+              const ChildrenScreen()
+            else
+              HomeTab(name: greetingName),
+            if (isAssessor)
+              const ChildrenScreen(forProgress: true)
+            else
+              const ProgressScreen(),
             ProfileScreen(
               name: widget.fullName ?? role.label,
               email: email,

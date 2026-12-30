@@ -18,8 +18,8 @@ import 'pastel_tile.dart';
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key, this.child});
 
-  /// The child to show, when opened from their page. As a tab this is null and
-  /// a child is chosen at the top, if there is more than one.
+  /// The child an assessor picked from the list. For a parent this is null and
+  /// the child is chosen at the top, if there is more than one.
   final ChildRecord? child;
 
   @override
@@ -59,7 +59,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.pageLilac,
-    // Opened from a child's page it needs a way back; as a tab it does not.
+    // Opened from the list it needs a way back; as a tab it does not.
     appBar: widget.child == null ? null : AppBar(),
     body: SafeArea(
       child: Center(
