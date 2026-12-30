@@ -55,6 +55,7 @@ void main() {
       'role': 'parent',
       'full_name': 'Asha Menon',
       'phone': '+91 98765 43210',
+      'uses_google': false,
     });
   });
 

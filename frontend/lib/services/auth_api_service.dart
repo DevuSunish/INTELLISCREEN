@@ -56,6 +56,27 @@ class AuthApiService {
     return (user: user, email: user.email, fullName: user.fullName);
   }
 
+  Future<void> updateProfile({
+    required String fullName,
+    required String phone,
+  }) async {
+    final data = await client.put('/auth/me', {
+      'full_name': fullName,
+      'phone': phone,
+    });
+    client.session.updateUser(
+      client.parse(() => AuthUser.fromJson(asJsonMap(data))),
+    );
+  }
+
+  Future<void> changePassword({
+    required String current,
+    required String next,
+  }) => client.put('/auth/password', {
+    'current_password': current,
+    'new_password': next,
+  });
+
   void logout() => client.session.signOut();
 
   Future<AuthUser> _authenticate(String path, Map<String, String> body) async {
@@ -87,7 +108,11 @@ class AuthApiService {
     if (stored == null) return null;
     try {
       final data = await client.get('/auth/me');
-      return client.parse<AuthUser>(() => AuthUser.fromJson(asJsonMap(data)));
+      final user = client.parse<AuthUser>(
+        () => AuthUser.fromJson(asJsonMap(data)),
+      );
+      client.session.updateUser(user);
+      return user;
     } on ApiException catch (error) {
       if (error.isUnauthorized) return null;
       return stored;

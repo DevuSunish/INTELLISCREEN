@@ -58,12 +58,16 @@ class AuthUser {
   final String? fullName;
   final String? phone;
 
+  /// Signs in with Google, so there is no password to change.
+  final bool usesGoogle;
+
   const AuthUser({
     required this.id,
     required this.email,
     required this.role,
     this.fullName,
     this.phone,
+    this.usesGoogle = false,
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
@@ -72,6 +76,7 @@ class AuthUser {
     role: readString(json, 'role'),
     fullName: readOptionalString(json, 'full_name'),
     phone: readOptionalString(json, 'phone'),
+    usesGoogle: json['uses_google'] == true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -80,6 +85,7 @@ class AuthUser {
     'role': role,
     'full_name': fullName,
     'phone': phone,
+    'uses_google': usesGoogle,
   };
 }
 
@@ -107,6 +113,18 @@ class SessionStore {
     } catch (error) {
       // Not fatal: the app still works, the user just signs in after a restart.
       debugPrint('Could not store the session: $error');
+    }
+  }
+
+  /// Stores changed details of the account; the sign-in stays as it is.
+  Future<void> updateUser(AuthUser user) async {
+    try {
+      final raw = await _storage.read(key: _key);
+      if (raw == null) return;
+      final json = asJsonMap(jsonDecode(raw))..['user'] = user.toJson();
+      await _storage.write(key: _key, value: jsonEncode(json));
+    } catch (error) {
+      debugPrint('Could not store the changed account: $error');
     }
   }
 
@@ -172,6 +190,14 @@ class AuthSession extends ChangeNotifier {
     if (expiresIn != null) {
       _store?.save(token, user, DateTime.now().toUtc().add(expiresIn));
     }
+    notifyListeners();
+  }
+
+  /// Takes over details of the account as the server has them now.
+  void updateUser(AuthUser user) {
+    if (_token == null) return;
+    _user = user;
+    _store?.updateUser(user);
     notifyListeners();
   }
 

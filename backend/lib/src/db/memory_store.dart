@@ -80,17 +80,44 @@ class InMemoryDatabaseStore implements DatabaseStore {
 
   @override
   Future<void> linkGoogle(int userId) async {
+    _change(userId, (u) => (u.fullName, u.phone, u.passwordHash, true));
+  }
+
+  @override
+  Future<UserRecord> updateUser(
+    int userId, {
+    required String fullName,
+    required String? phone,
+  }) async =>
+      _change(
+        userId,
+        (u) => (fullName, phone, u.passwordHash, u.googleLinked),
+      );
+
+  @override
+  Future<void> setPasswordHash(int userId, String passwordHash) async {
+    _change(
+      userId,
+      (u) => (u.fullName, u.phone, passwordHash, u.googleLinked),
+    );
+  }
+
+  UserRecord _change(
+    int userId,
+    (String?, String?, String, bool) Function(UserRecord u) to,
+  ) {
     final i = _users.indexWhere((u) => u.id == userId);
     final u = _users[i];
-    _users[i] = UserRecord(
+    final (fullName, phone, passwordHash, googleLinked) = to(u);
+    return _users[i] = UserRecord(
       id: u.id,
       email: u.email,
-      passwordHash: u.passwordHash,
+      passwordHash: passwordHash,
       role: u.role,
-      fullName: u.fullName,
-      phone: u.phone,
+      fullName: fullName,
+      phone: phone,
       createdAt: u.createdAt,
-      googleLinked: true,
+      googleLinked: googleLinked,
     );
   }
 

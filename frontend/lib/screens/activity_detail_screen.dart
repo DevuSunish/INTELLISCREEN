@@ -20,7 +20,11 @@ class ActivityDetailScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.activity,
+    this.onNext,
   });
+
+  /// Opens the module after this one.
+  final void Function(AssessmentActivity next)? onNext;
 
   /// Saves the new status of this module, then confirms it.
   Future<void> _setStatus(
@@ -28,7 +32,7 @@ class ActivityDetailScreen extends StatelessWidget {
     ActivityStatus newStatus,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final overlay = Overlay.of(context, rootOverlay: true);
+    final navigator = Navigator.of(context);
     try {
       await controller.setActivityStatus(activity.id, newStatus);
     } on ApiException catch (error) {
@@ -42,8 +46,26 @@ class ActivityDetailScreen extends StatelessWidget {
       return;
     }
 
-    if (newStatus == ActivityStatus.completed && overlay.mounted) {
-      showSmallCelebration(overlay);
+    if (newStatus == ActivityStatus.completed) {
+      if (!navigator.mounted) return;
+      final next = controller.activities
+          .where(
+            (a) => switch (controller.statusOf(a.id)) {
+              ActivityStatus.completed || ActivityStatus.skipped => false,
+              _ => true,
+            },
+          )
+          .firstOrNull;
+      await navigator.pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ModuleDoneScreen(
+            title: activity.title,
+            next: next?.title,
+            onNext: next == null ? null : () => onNext?.call(next),
+          ),
+        ),
+      );
+      return;
     }
     messenger.showSnackBar(
       SnackBar(
@@ -118,20 +140,11 @@ class ActivityDetailScreen extends StatelessWidget {
           content: content,
           onSkip: canEdit ? () => _confirmSkip(context) : null,
           onComplete: canEdit && status != ActivityStatus.completed
-              ? () => _completeAndLeave(context)
+              ? () => _setStatus(context, ActivityStatus.completed)
               : null,
         );
       },
     );
-  }
-
-  Future<void> _completeAndLeave(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    await _setStatus(context, ActivityStatus.completed);
-    if (context.mounted &&
-        controller.statusOf(activity.id) == ActivityStatus.completed) {
-      navigator.pop();
-    }
   }
 
   /// The headline of each page: plain words, then the highlighted ones.

@@ -133,6 +133,15 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
 
   Future<void> _openModule(AssessmentActivity activity) async {
     if (_opening) return;
+    // A finished module is not done twice in one assessment.
+    if (_controller.hasActiveAssessment &&
+        _controller.statusOf(activity.id) == ActivityStatus.completed) {
+      _showMessage(
+        '${activity.title} is finished and cannot be repeated in this '
+        'assessment. A new assessment has it again.',
+      );
+      return;
+    }
     _opening = true;
     try {
       // Stay here until the questions have arrived, so nothing shows between
@@ -159,8 +168,13 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
   }
 
   void _showModule(AssessmentActivity activity) {
-    Widget questions(BuildContext context) =>
-        ActivityDetailScreen(controller: _controller, activity: activity);
+    Widget questions(BuildContext context) => ActivityDetailScreen(
+      controller: _controller,
+      activity: activity,
+      onNext: (next) {
+        if (mounted) _openModule(next);
+      },
+    );
     final content = _controller.content;
     final status = _controller.statusOf(activity.id);
     // Handwriting opens straight at its first step.
@@ -448,18 +462,12 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           alignment: Alignment.centerRight,
           child: Padding(
             padding: const EdgeInsets.only(right: 18),
-            // The card below covers the mascot's lower edge.
-            child: Align(
-              widthFactor: 1,
-              heightFactor: 0.78,
-              alignment: Alignment.topCenter,
-              child: Mascot(
-                size: 104,
-                mood: next == null ? MascotMood.excited : MascotMood.happy,
-                acts: [
-                  next == null ? MascotAct.wave : MascotAct.ofModule(next.id),
-                ],
-              ),
+            child: Mascot(
+              size: 104,
+              mood: next == null ? MascotMood.excited : MascotMood.happy,
+              acts: [
+                next == null ? MascotAct.wave : MascotAct.ofModule(next.id),
+              ],
             ),
           ),
         ),

@@ -558,6 +558,29 @@ class PostgresDatabaseStore implements DatabaseStore {
   }
 
   @override
+  Future<UserRecord> updateUser(
+    int userId, {
+    required String fullName,
+    required String? phone,
+  }) async {
+    await _pool.execute(
+      Sql.named(
+        'UPDATE users SET full_name = @name, phone = @phone WHERE id = @id',
+      ),
+      parameters: {'id': userId, 'name': fullName, 'phone': phone},
+    );
+    return (await findUserById(userId))!;
+  }
+
+  @override
+  Future<void> setPasswordHash(int userId, String passwordHash) async {
+    await _pool.execute(
+      Sql.named('UPDATE users SET password_hash = @hash WHERE id = @id'),
+      parameters: {'id': userId, 'hash': passwordHash},
+    );
+  }
+
+  @override
   Future<UserRecord?> findUserByEmail(String email) async {
     final result = await _pool.execute(
       Sql.named(

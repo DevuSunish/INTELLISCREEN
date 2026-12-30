@@ -42,7 +42,7 @@ class Mascot extends StatefulWidget {
     this.hands = true,
   });
 
-  /// Width; the height is 0.8 of it.
+  /// Width; the height is 0.88 of it, with room for what it holds.
   final double size;
   final MascotMood mood;
 
@@ -158,7 +158,7 @@ class _MascotState extends State<Mascot> with TickerProviderStateMixin {
       child: AnimatedBuilder(
         animation: Listenable.merge([_move, _act]),
         builder: (context, _) => CustomPaint(
-          size: Size(widget.size, widget.size * 0.8),
+          size: Size(widget.size, widget.size * 0.88),
           painter: _MascotPainter(
             widget.mood,
             look: Offset.lerp(

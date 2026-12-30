@@ -31,6 +31,13 @@ abstract interface class DatabaseStore {
   Future<void> linkGoogle(int userId);
   Future<UserRecord?> findUserById(int userId);
 
+  Future<UserRecord> updateUser(
+    int userId, {
+    required String fullName,
+    required String? phone,
+  });
+  Future<void> setPasswordHash(int userId, String passwordHash);
+
   Future<ChildProfileRecord> createChild({
     required String participantCode,
     int? ageYears,

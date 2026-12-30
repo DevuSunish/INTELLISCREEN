@@ -1,4 +1,5 @@
 import '../core/constants.dart';
+import '../core/google_auth.dart' show googleAccountHash;
 import '../core/speech_to_text.dart';
 
 String? toUtcIso(DateTime? value) => value?.toUtc().toIso8601String();
@@ -34,6 +35,8 @@ class UserRecord {
         'role': role,
         'full_name': fullName,
         'phone': phone,
+        // Such an account has no password to change.
+        'uses_google': googleLinked || passwordHash == googleAccountHash,
       };
 }
 

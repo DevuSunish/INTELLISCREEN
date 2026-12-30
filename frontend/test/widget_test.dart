@@ -167,9 +167,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Add your child'), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
 
     for (final (tab, content) in [
+      ('Adaptive', 'Add a child first. Their tests then appear here.'),
       ('Progress', 'Progress &'),
       ('Profile', 'a@b.co'),
       ('Home', 'Add your child'),
@@ -223,6 +224,7 @@ void main() {
               },
           ]);
         }
+        if (request.url.path.endsWith('/adaptive')) return jsonResponse([]);
         final id = int.parse(request.url.pathSegments.last);
         final code = ids.entries.firstWhere((entry) => entry.value == id).key;
         return jsonResponse(emptyProgress(id, code));

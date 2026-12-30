@@ -479,7 +479,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final isAssessor = role == UserRole.assessor;
-    final String greetingName = widget.fullName ?? role.label;
+    // The session has the newest name, after it was edited on Profile.
+    final String greetingName =
+        AuthSession.instance.user?.fullName ?? widget.fullName ?? role.label;
 
     // The system back button returns to Home, then leaves the app without
     // signing out, so the session stays; Sign Out signs out.
@@ -613,9 +615,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               else
                 const ProgressScreen(),
               ProfileScreen(
-                name: widget.fullName ?? role.label,
+                name: greetingName,
                 email: email,
                 role: role,
+                onEdited: () => setState(() {}),
                 onSignOut: () => Navigator.of(context).pop(),
               ),
             ].indexed)

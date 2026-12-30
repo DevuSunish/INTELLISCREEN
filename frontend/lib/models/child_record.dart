@@ -242,8 +242,8 @@ class ChildrenStore extends ChangeNotifier {
       _adaptive = {for (final item in adaptive) item.childId: item};
       _state = LoadState.ready;
     } on ParallelWaitError<dynamic, dynamic> catch (error) {
-      // Only the progress can fail here.
-      final cause = (error.errors.$1 as AsyncError).error;
+      final (AsyncError? first, AsyncError? second) = error.errors;
+      final cause = (first ?? second)?.error;
       if (cause is! ApiException) rethrow;
       _state = LoadState.error;
       _error = cause.message;

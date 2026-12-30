@@ -70,6 +70,109 @@ class _SmallCelebration extends StatelessWidget {
   );
 }
 
+/// A module is finished: the clapping mascot, and under it the way on.
+class ModuleDoneScreen extends StatelessWidget {
+  const ModuleDoneScreen({
+    super.key,
+    required this.title,
+    this.next,
+    this.onNext,
+  });
+
+  /// The module that was finished.
+  final String title;
+
+  /// The one to do now; null when all are done.
+  final String? next;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final short = MediaQuery.sizeOf(context).height < 520;
+    final navigator = Navigator.of(context);
+    return Scaffold(
+      backgroundColor: AppColors.spark,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      _Party(
+                        length: const Duration(seconds: 5),
+                        builder: (context, seconds, still) => ClappingMascot(
+                          size: short ? 130 : 230,
+                          // The hands stay together at the end.
+                          seconds: still || seconds >= 5 ? null : seconds,
+                        ),
+                      ),
+                      SizedBox(height: short ? 10 : 26),
+                      Semantics(
+                        liveRegion: true,
+                        child: const Text(
+                          'Well done!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$title is finished and saved.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 17, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            BottomDock(
+              header: next == null
+                  ? null
+                  : Text(
+                      'Next: $next',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      navigator.pop();
+                      if (next != null) onNext?.call();
+                    },
+                    iconAlignment: IconAlignment.end,
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                    label: Text(
+                      next == null ? 'Finish the assessment' : 'Next module',
+                    ),
+                  ),
+                  if (next != null)
+                    TextButton(
+                      onPressed: navigator.pop,
+                      child: const Text('All modules'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The whole assessment is finished: a full page with falling confetti and a
 /// large jumping, clapping mascot. [saved] is the line for the adult.
 class BigCelebrationScreen extends StatelessWidget {

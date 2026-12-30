@@ -127,4 +127,35 @@ void registerAuthRoutes(
     final user = await requireCurrentUser(request, db, security);
     return jsonResponse(user.toResponseJson());
   });
+
+  // The account's own name and phone number.
+  router.put('$prefix/auth/me', (Request request) async {
+    final user = await requireCurrentUser(request, db, security);
+    final data = validateNameAndPhone(await readJsonObject(request));
+    final saved = await db.updateUser(
+      user.id,
+      fullName: data.fullName,
+      phone: data.phone,
+    );
+    return jsonResponse(saved.toResponseJson());
+  });
+
+  // Needs the current password, so a phone left open is not enough.
+  router.put('$prefix/auth/password', (Request request) async {
+    final user = await requireCurrentUser(request, db, security);
+    final body = await readJsonObject(request);
+    if (user.googleLinked || user.passwordHash == googleAccountHash) {
+      throw conflictException('This account signs in with Google');
+    }
+    final current = body['current_password'];
+    if (current is! String ||
+        current.length > 128 ||
+        !security.verifyPassword(current, user.passwordHash)) {
+      // Not 401: that would sign the app out.
+      throw const ApiHttpException(403, 'The current password is not correct');
+    }
+    final next = validateNewPassword(body['new_password']);
+    await db.setPasswordHash(user.id, security.hashPassword(next));
+    return jsonResponse({'changed': true});
+  });
 }

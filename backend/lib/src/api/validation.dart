@@ -46,6 +46,43 @@ int parsePositiveIntId(String raw, {String name = 'id'}) {
   String fullName,
   String? phone,
 }) validateRegisterRequest(Map<String, dynamic> body) {
+  final (:fullName, :phone) = validateNameAndPhone(body);
+
+  final rawEmail = body['email'];
+  if (rawEmail is! String || rawEmail.length > 255) {
+    throw validationException('A valid email address is required');
+  }
+  final email = normalizeEmail(rawEmail);
+  if (!_emailPattern.hasMatch(email)) {
+    throw validationException('A valid email address is required');
+  }
+
+  final password = validateNewPassword(body['password']);
+
+  final rawRole = body['role'] ?? 'parent';
+  if (rawRole is! String || !userRoles.contains(rawRole)) {
+    throw validationException('Role must be parent or assessor');
+  }
+
+  return (
+    email: email,
+    password: password,
+    role: rawRole,
+    fullName: fullName,
+    phone: phone,
+  );
+}
+
+String validateNewPassword(Object? password) {
+  if (password is! String || password.length < 8 || password.length > 128) {
+    throw validationException('Password must be between 8 and 128 characters');
+  }
+  return password;
+}
+
+({String fullName, String? phone}) validateNameAndPhone(
+  Map<String, dynamic> body,
+) {
   final rawName = body['full_name'];
   if (rawName is! String || rawName.length > 100) {
     throw validationException('Full name is required');
@@ -70,33 +107,7 @@ int parsePositiveIntId(String raw, {String name = 'id'}) {
       phone = trimmed;
     }
   }
-
-  final rawEmail = body['email'];
-  if (rawEmail is! String || rawEmail.length > 255) {
-    throw validationException('A valid email address is required');
-  }
-  final email = normalizeEmail(rawEmail);
-  if (!_emailPattern.hasMatch(email)) {
-    throw validationException('A valid email address is required');
-  }
-
-  final password = body['password'];
-  if (password is! String || password.length < 8 || password.length > 128) {
-    throw validationException('Password must be between 8 and 128 characters');
-  }
-
-  final rawRole = body['role'] ?? 'parent';
-  if (rawRole is! String || !userRoles.contains(rawRole)) {
-    throw validationException('Role must be parent or assessor');
-  }
-
-  return (
-    email: email,
-    password: password,
-    role: rawRole,
-    fullName: fullName,
-    phone: phone,
-  );
+  return (fullName: fullName, phone: phone);
 }
 
 ({String email, String password}) validateLoginRequest(

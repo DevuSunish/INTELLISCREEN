@@ -14,7 +14,8 @@ import '../widgets/mascot.dart';
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.next});
 
-  final Widget next;
+  /// Null when it is opened again from Profile: it then just closes.
+  final Widget? next;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -55,10 +56,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   );
 
   void _finish() {
+    final next = widget.next;
+    if (next == null) return Navigator.of(context).pop();
     unawaited(IntroStore().markSeen());
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (context) => widget.next),
-    );
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (context) => next));
   }
 
   @override

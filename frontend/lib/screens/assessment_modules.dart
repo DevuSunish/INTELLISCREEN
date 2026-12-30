@@ -922,13 +922,7 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                     alignment: Alignment.centerRight,
                     child: Padding(
                       padding: EdgeInsets.only(right: 18),
-                      // The card below covers the mascot's lower edge.
-                      child: Align(
-                        widthFactor: 1,
-                        heightFactor: 0.78,
-                        alignment: Alignment.topCenter,
-                        child: Mascot(size: 92, acts: [MascotAct.write]),
-                      ),
+                      child: Mascot(size: 92, acts: [MascotAct.write]),
                     ),
                   ),
                 Expanded(child: card),

@@ -137,6 +137,7 @@ Future<void> checkProgress(WidgetTester tester) async {
 
   await tapText(tester, 'Profile');
   await tapText(tester, 'Sign Out');
+  await tapText(tester, 'Yes, sign out');
   await waitFor(tester, find.text('New here? Create an account'));
   expect(AuthSession.instance.isAuthenticated, isFalse);
 }
@@ -144,8 +145,9 @@ Future<void> checkProgress(WidgetTester tester) async {
 Future<void> _runSession(WidgetTester tester) async {
   Future<void> leaveModule() async {
     await tapText(tester, 'Mark Module Completed');
-    await waitFor(tester, find.textContaining('saved as "Completed"'));
-    await tap(tester, find.byTooltip('Return to Assessment Activities'));
+    await waitFor(tester, find.text('Well done!'));
+    final more = find.text('All modules').evaluate().isNotEmpty;
+    await tapText(tester, more ? 'All modules' : 'Finish the assessment');
   }
 
   /// Past the title and the guide of the next module.
@@ -185,6 +187,8 @@ Future<void> _runSession(WidgetTester tester) async {
     await waitFor(tester, find.textContaining('has not consented'));
     await tapText(tester, task == 0 ? 'Next Task' : 'Mark Module Completed');
   }
+  await waitFor(tester, find.text('Well done!'));
+  await tapText(tester, 'All modules');
   await waitFor(tester, find.text('1 of 5 modules'));
 
   await openNext();
