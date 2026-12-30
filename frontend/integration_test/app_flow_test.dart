@@ -116,6 +116,8 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await tester.pump(SplashScreen.duration);
     await tester.pumpAndSettle();
+    // A new device shows the introduction first.
+    if (find.text('Skip').evaluate().isNotEmpty) await tapText(tester, 'Skip');
 
     if (phase == 'assess') {
       await signIn(tester, register: true);

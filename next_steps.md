@@ -3,7 +3,7 @@
 The project's to-do list. Keep it up to date: tick items off when they are
 done, add new ones as they come up. Newest decisions go in **Decisions**.
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-30_
 
 ---
 
@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/blue-redesign`.
+Current working branch: `feature/session-2`.
 
 ---
 
@@ -59,7 +59,26 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 ## ✅ Done
 
+**2026-12-30: new look**
+- [x] Whole app restyled: mint and lilac pages, outlined cards, violet pill buttons and an orange cloud mascot (drawn in code, no image files). All functions kept.
+- [x] New opening screen, and a five-page introduction shown once on a new device (Skip leaves it).
+- [x] No mascot beside the child's task itself, so it does not distract.
+- [x] Module buttons are full width; screens checked on a small phone with large text.
+- [ ] Try the new look on the phone and say what to change.
+
 **2026-12-17**
+- [x] A module now opens only once its questions have loaded (fixes the white page shown on a slow connection).
+- [x] Pressing Start on a module starts the assessment too (no white "start the assessment" page).
+- [x] Handwriting opens straight at step 1; a missing date of birth can be added by tapping it on the child page.
+- [x] Once audio consent is given, the child page shows it as a small shield icon at the top instead of a card.
+- [x] Handwriting pages fit one screen: same font and place for instructions; timer above the sentence.
+- [x] Child name card removed from the module screens.
+- [x] Handwriting is now full-screen steps; "Return to Assessment Activities" button removed (the back arrow stays).
+- [x] Test flow checked on all five modules: one question / level / step at a time; Show Questions crash risk fixed.
+- [ ] Update integration_test/app_flow_test.dart for the step-by-step modules (it has never been run).
+- [x] Handwriting is step by step (instruction, then task with Start / Stop). Pastel style on Children, Tests and the child page; smaller home text; date of birth at child creation (kept on the phone).
+- [x] Assessment screen restyled: sky header with progress ring, pastel module tiles.
+- [x] A module's guide shows one rule at a time (Next / Back), then the questions.
 - [x] Modules open with an animated title, then guide and rules, then the questions.
 - [x] "Delete child profile" button on the Profile tab (parents only).
 - [x] Age group now picked from the child's age (5–15). Session 1 text checked against ASSESSOR_QUESTION_GUIDE.md.
@@ -124,6 +143,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 ## 📌 Decisions
 
+- 2026-12-30: New look follows the "Maker" reference; green-lime is used where the reference has yellow, because of the "remove yellow" note below.
 - 2026-12-10: Backend moves to Dart; Python is kept as a backup for now.
 - 2026-12-10: Target devices: Android tablets and phones.
 - 2026-12-10: App ID `com.intelliscreen.app`.
@@ -133,3 +153,10 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - 2026-12-10: Parents consent to recordings; children are identified only by codes; contact intelliscreen67@gmail.com.
 - 2026-12-16: Consent and withdrawal built on the Dart server first; Python backup not updated, to be deleted once the Dart server is proven.
 - 2026-12-10: Recordings are deleted after features are extracted: on command for now, automatically once the model is good.
+
+
+remove yellow
+make instructions formal
+handwriting dataset photo saved to db
+reading audio extraction of words using deepgram
+memory data should be typed

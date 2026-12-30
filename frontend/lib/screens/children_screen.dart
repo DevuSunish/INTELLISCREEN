@@ -4,10 +4,12 @@ import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/child_names.dart';
 import '../theme/app_colors.dart';
+import '../widgets/mascot.dart';
 import 'offline_banner.dart';
 import '../models/child_record.dart';
 import 'add_child_screen.dart';
 import 'child_profile_screen.dart';
+import 'pastel_tile.dart';
 
 /// Screen displaying the list of registered child profiles.
 /// Profiles and their status are loaded from the backend.
@@ -87,7 +89,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
     const Color primaryTeal = AppColors.primaryBtn;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceSoft,
+      backgroundColor: AppColors.pageLilac,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: !widget.showBack
@@ -103,8 +105,8 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
         title: const Text(
           'Child Profiles',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -162,105 +164,16 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                   ),
                   children: [
                     const OfflineBanner(),
-                    // Header Card
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceWhite,
-                        borderRadius: BorderRadius.circular(24),
-
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.shadow,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceSky,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.people_alt_rounded,
-                                  color: primaryTeal,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Registered Learners',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.textHeading,
-                                      ),
-                                    ),
-                                    Text(
-                                      state == LoadState.ready
-                                          ? '${children.length} Profiles'
-                                          : 'Loading profiles…',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Select a child to view their profile, screening history, and progress.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 1.4,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      state == LoadState.ready
+                          ? '${children.length} ${children.length == 1 ? 'child' : 'children'}'
+                          : 'Loading profiles…',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textMuted,
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    const SizedBox(height: 16),
-
-                    // Section Heading
-                    Row(
-                      children: [
-                        const Text(
-                          'Learner Roster',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textHeading,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (state == LoadState.ready)
-                          Text(
-                            'Showing ${children.length} profiles',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
                     // List of Child Profile Cards
                     if (state == LoadState.loading || state == LoadState.idle)
@@ -278,29 +191,46 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                       Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: Text(
-                            widget.isAssessor
-                                ? 'No children yet. Ask a parent for an invitation link, then tap "Use invitation".'
-                                : 'No children yet. Tap "Add Child" to create one.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 14,
-                            ),
+                          child: Column(
+                            children: [
+                              const Mascot(size: 130, mood: MascotMood.curious),
+                              const SizedBox(height: 16),
+                              Text(
+                                widget.isAssessor
+                                    ? 'No children yet. Ask a parent for an invitation link, then tap "Use invitation".'
+                                    : 'No children yet. Tap "Add Child" to create one.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )
                     else
-                      ...children.map(
-                        (child) => _ChildCardItem(
-                          child: child,
-                          statusLabel:
+                      for (final (i, child) in children.indexed)
+                        PastelTile(
+                          index: i,
+                          icon: Icons.child_care_rounded,
+                          title: child.name,
+                          lines: [
+                            if (child.hasName) child.participantCode,
+                            '${child.grade} • ${child.ageLabel}',
+                          ],
+                          tag:
                               childrenStore.progressFor(child)?.statusSummary ??
                               'Status unavailable',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ChildProfileScreen(child: child),
+                            ),
+                          ),
                         ),
-                      ),
 
-                    const SizedBox(height: 24),
+                    // Room for the button that floats over the list.
+                    const SizedBox(height: 80),
                   ],
                 );
               },
@@ -332,7 +262,7 @@ class LoadErrorCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.peach,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.peach),
+        border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,186 +303,6 @@ class LoadErrorCard extends StatelessWidget {
             label: const Text('Retry'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Individual card displaying a child profile item in the roster list.
-class _ChildCardItem extends StatelessWidget {
-  final ChildRecord child;
-  final String statusLabel;
-
-  const _ChildCardItem({required this.child, required this.statusLabel});
-
-  @override
-  Widget build(BuildContext context) {
-    // Dynamic status badge styling
-    Color badgeBgColor;
-    Color badgeTextColor;
-    IconData badgeIcon;
-
-    if (statusLabel.contains('in progress')) {
-      badgeBgColor = AppColors.bgPage;
-      badgeTextColor = AppColors.primaryBtn;
-      badgeIcon = Icons.pending_outlined;
-    } else if (statusLabel.contains('completed')) {
-      badgeBgColor = AppColors.surfaceSky;
-      badgeTextColor = AppColors.primaryBtn;
-      badgeIcon = Icons.check_circle_outline_rounded;
-    } else {
-      badgeBgColor = AppColors.surfaceSoft;
-      badgeTextColor = AppColors.textMuted;
-      badgeIcon = Icons.schedule_rounded;
-    }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: AppColors.surfaceWhite,
-      child: InkWell(
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => ChildProfileScreen(child: child),
-            ),
-          );
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar
-              Container(
-                width: 48,
-                height: 48,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceSky,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.child_care_rounded,
-                  color: AppColors.primaryBtn,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: 14),
-
-              // Child Details
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      child.name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textHeading,
-                      ),
-                    ),
-                    if (child.hasName)
-                      Text(
-                        child.participantCode,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    const SizedBox(height: 4),
-
-                    // Age & Grade Tags
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            child.grade,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textHeading,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            child.ageLabel,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Status Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: badgeBgColor,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(badgeIcon, size: 12, color: badgeTextColor),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              statusLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: badgeTextColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Chevron Icon
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textHint,
-                  size: 22,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

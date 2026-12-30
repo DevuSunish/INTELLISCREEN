@@ -7,6 +7,7 @@
 - **Your account:** your name, email, role and, if you give it, phone number. With "Sign in with Google", Google tells us your name and email address; we never see your Google password.
 - **Consent:** voice is recorded only after a parent or guardian consented; the date is saved on the profile. The server refuses recordings without it. Consent can be withdrawn at any time on the profile.
 - **Where it is stored:** on the INTELLISCREEN server and its database. Only the account that created a profile can see it.
+- **Date of birth:** kept on the parent's phone only; the server receives the age in years.
 - **Recordings:** used to extract speech features, then deleted; only the features are kept.
 - **Withdrawal:** "Delete child profile" on the Profile tab permanently removes the profile, assessments, answers, results and recordings.
 - **Not a diagnosis:** INTELLISCREEN is a screening aid.

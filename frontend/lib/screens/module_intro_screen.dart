@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../models/assessment_activity.dart';
 import '../models/assessment_content.dart';
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
+import '../widgets/mascot.dart';
 
 /// A module's opening: its title, then its guide and rules. "Show Questions"
 /// moves on to [questions].
@@ -29,6 +31,9 @@ class ModuleIntroScreen extends StatefulWidget {
 
 class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
   bool _rules = false;
+
+  /// Which rule is on screen; they are shown one at a time.
+  int _step = 0;
   Timer? _timer;
 
   @override
@@ -45,14 +50,16 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
 
   void _showRules() {
     _timer?.cancel();
-    if (mounted && !_rules) setState(() => _rules = true);
+    if (!mounted || _rules) return;
+    setState(() => _rules = true);
   }
 
   void _showQuestions() {
+    final questions = widget.questions;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (context, _, _) => widget.questions(context),
+        pageBuilder: (context, _, _) => questions(context),
         transitionsBuilder: (context, animation, _, child) =>
             _slideIn(child, animation),
       ),
@@ -77,13 +84,6 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
   List<(String, String)> get _guide {
     final content = widget.content;
     switch (widget.activity.id) {
-      case 'handwriting':
-        return [
-          ('Say', content.handwritingIntro),
-          ('Copying', content.copy.script),
-          ('Dictation', content.dictation.script),
-          ('Rules', 'Start and stop the timer for each task. Keep the paper.'),
-        ];
       case 'reading':
         return [
           ('Say', content.reading.script),
@@ -115,13 +115,13 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceSoft,
+      backgroundColor: _rules ? AppColors.surfaceSoft : AppColors.pageLilac,
       appBar: AppBar(),
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 450),
           transitionBuilder: _slideIn,
-          child: _rules ? _rulesPage() : _titlePage(),
+          child: _rules ? _rulePage() : _titlePage(),
         ),
       ),
     );
@@ -138,16 +138,10 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 56,
-                backgroundColor: AppColors.surfaceSky,
-                child: Icon(
-                  widget.activity.icon,
-                  size: 56,
-                  color: AppColors.navy,
-                ),
-              ),
-              const SizedBox(height: 24),
+              const Mascot(size: 190, mood: MascotMood.excited),
+              const SizedBox(height: 20),
+              Icon(widget.activity.icon, size: 40, color: AppColors.navy),
+              const SizedBox(height: 12),
               Text(
                 widget.activity.title,
                 textAlign: TextAlign.center,
@@ -164,58 +158,66 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
     );
   }
 
-  Widget _rulesPage() {
+  Widget _rulePage() {
+    final guide = _guide;
+    final (label, text) = guide[_step];
+    final last = _step == guide.length - 1;
     return Center(
-      key: const ValueKey('rules'),
+      key: ValueKey('rule $_step'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Guide and rules',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textHeading,
+            Text(
+              'Guide ${_step + 1} of ${guide.length}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
               ),
             ),
             const SizedBox(height: 16),
-            for (final (label, text) in _guide)
-              Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryBtn,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        text,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          height: 1.6,
-                          color: AppColors.textHeading,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: _showQuestions,
-              icon: const Icon(Icons.arrow_forward_rounded),
-              label: const Text('Show Questions'),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                DoodleArrow(size: 40),
+                SizedBox(width: 8),
+                Mascot(size: 90, mood: MascotMood.curious),
+                SizedBox(width: 16),
+              ],
             ),
+            InkCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkChip(label, color: AppColors.lavender),
+                  const SizedBox(height: 8),
+                  Text(
+                    text,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      height: 1.6,
+                      color: AppColors.textHeading,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: last ? _showQuestions : () => setState(() => _step++),
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: Text(last ? 'Show Questions' : 'Next'),
+            ),
+            if (_step > 0)
+              TextButton(
+                onPressed: () => setState(() => _step--),
+                child: const Text('Back'),
+              ),
           ],
         ),
       ),

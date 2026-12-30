@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/screens/splash_screen.dart';
@@ -21,6 +22,10 @@ void main() {
   testWidgets('a first Google sign-in collects the role and phone', (
     tester,
   ) async {
+    // Not a new device, so the introduction is not shown.
+    FlutterSecureStorage.setMockInitialValues({
+      'intelliscreen_intro_seen': 'yes',
+    });
     AuthSession.instance.signOut();
     final real = GoogleIdentity.shared;
     GoogleIdentity.shared = FakeGoogle();

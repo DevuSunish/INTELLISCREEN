@@ -19,8 +19,6 @@ class ActivityDetailScreen extends StatelessWidget {
     required this.activity,
   });
 
-  ChildRecord get child => controller.child;
-
   /// Saves the new status of this module, then confirms it.
   Future<void> _setStatus(
     BuildContext context,
@@ -97,6 +95,39 @@ class ActivityDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (activity.id != 'handwriting') return _page(context);
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final content = controller.content;
+        final status = controller.statusOf(activity.id);
+        // Nothing to show yet, or skipped: the ordinary page explains that.
+        if (content == null || status == ActivityStatus.skipped) {
+          return _page(context);
+        }
+        final canEdit = controller.hasActiveAssessment && !controller.busy;
+        return HandwritingPages(
+          controller: controller,
+          content: content,
+          onSkip: canEdit ? () => _confirmSkip(context) : null,
+          onComplete: canEdit && status != ActivityStatus.completed
+              ? () => _completeAndLeave(context)
+              : null,
+        );
+      },
+    );
+  }
+
+  Future<void> _completeAndLeave(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    await _setStatus(context, ActivityStatus.completed);
+    if (context.mounted &&
+        controller.statusOf(activity.id) == ActivityStatus.completed) {
+      navigator.pop();
+    }
+  }
+
+  Widget _page(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
@@ -111,8 +142,8 @@ class ActivityDetailScreen extends StatelessWidget {
         title: Text(
           activity.title,
           style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -134,114 +165,13 @@ class ActivityDetailScreen extends StatelessWidget {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Candidate Context Banner
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceWhite,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: AppColors.shadow,
-                              blurRadius: 24,
-                              offset: Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: const BoxDecoration(
-                                color: AppColors.surfaceSky,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.child_care_rounded,
-                                color: AppColors.primaryBtn,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    child.name,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textHeading,
-                                    ),
-                                  ),
-                                  Text(
-                                    [
-                                      child.grade,
-                                      child.ageLabel,
-                                      if (content != null)
-                                        'Session 1 • ${ageGroupLabel(content.ageGroup)}',
-                                    ].join(' • '),
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: AppColors.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Current Module Status Badge
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: status.bgColor,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    status.icon,
-                                    size: 13,
-                                    color: status.textColor,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    status.label,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: status.textColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
                       if (content == null)
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceWhite,
                             borderRadius: BorderRadius.circular(24),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: AppColors.shadow,
-                                blurRadius: 24,
-                                offset: Offset(0, 8),
-                              ),
-                            ],
+                            border: AppShapes.inkBorder,
                           ),
                           child: Text(
                             '${activity.shortDescription}\n\n'
@@ -260,7 +190,10 @@ class ActivityDetailScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.peach),
+                            border: Border.all(
+                              color: AppColors.border,
+                              width: 1.5,
+                            ),
                           ),
                           child: const Text(
                             'This module was skipped. Resume it below to record data.',
@@ -285,9 +218,7 @@ class ActivityDetailScreen extends StatelessWidget {
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.primaryBtn,
-                              side: const BorderSide(
-                                color: AppColors.surfaceSky,
-                              ),
+                              side: AppShapes.ink,
                               backgroundColor: AppColors.bgPage,
                               minimumSize: const Size.fromHeight(46),
                             ),
@@ -304,66 +235,46 @@ class ActivityDetailScreen extends StatelessWidget {
                             label: const Text('Resume Module'),
                           )
                         else
-                          Row(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.streakSub,
-                                    side: const BorderSide(
-                                      color: AppColors.peach,
-                                    ),
-                                    minimumSize: const Size.fromHeight(46),
-                                  ),
-                                  onPressed: canEdit
-                                      ? () => _confirmSkip(context)
-                                      : null,
-                                  icon: const Icon(
-                                    Icons.skip_next_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Skip Module'),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primaryBtn,
+                                  foregroundColor: AppColors.surfaceWhite,
+                                  minimumSize: const Size.fromHeight(46),
                                 ),
+                                onPressed:
+                                    canEdit &&
+                                        status != ActivityStatus.completed
+                                    ? () => _setStatus(
+                                        context,
+                                        ActivityStatus.completed,
+                                      )
+                                    : null,
+                                icon: const Icon(Icons.check_rounded, size: 16),
+                                label: const Text('Mark Module Completed'),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryBtn,
-                                    foregroundColor: AppColors.surfaceWhite,
-                                    minimumSize: const Size.fromHeight(46),
-                                  ),
-                                  onPressed:
-                                      canEdit &&
-                                          status != ActivityStatus.completed
-                                      ? () => _setStatus(
-                                          context,
-                                          ActivityStatus.completed,
-                                        )
-                                      : null,
-                                  icon: const Icon(
-                                    Icons.check_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Mark Module Completed'),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.streakSub,
+                                  side: AppShapes.ink,
+                                  minimumSize: const Size.fromHeight(46),
                                 ),
+                                onPressed: canEdit
+                                    ? () => _confirmSkip(context)
+                                    : null,
+                                icon: const Icon(
+                                  Icons.skip_next_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('Skip Module'),
                               ),
                             ],
                           ),
                         const SizedBox(height: 12),
                       ],
-
-                      // Return to Activities Button
-                      FilledButton.tonalIcon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.surfaceSoft,
-                          foregroundColor: AppColors.textHeading,
-                          minimumSize: const Size.fromHeight(46),
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                        label: const Text('Return to Assessment Activities'),
-                      ),
                     ],
                   );
                 },

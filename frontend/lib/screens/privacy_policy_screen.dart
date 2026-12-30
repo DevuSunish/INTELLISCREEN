@@ -38,6 +38,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
           'teacher. A shared PDF is outside the app and cannot be taken back.',
     ),
     (
+      'Date of birth',
+      'A child\'s date of birth is kept on the parent\'s phone only. The server '
+          'receives the age in years.',
+    ),
+    (
       'Saving',
       'Answers, timings and recordings are saved to our server as you go, and '
           'are restored when you return.',
@@ -80,8 +85,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
         title: const Text(
           'Privacy policy',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),

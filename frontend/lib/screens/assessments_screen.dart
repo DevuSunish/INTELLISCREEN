@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
 import '../theme/app_colors.dart';
+import '../widgets/mascot.dart';
 import 'assessment_record_screen.dart';
 import 'assessment_workflow_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
+import 'pastel_tile.dart';
 
 /// Every saved screening of the account's children. A finished one opens its
 /// results; an open one is continued.
@@ -58,8 +60,8 @@ class AssessmentsScreen extends StatelessWidget {
         title: const Text(
           'Assessments',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -99,14 +101,20 @@ class AssessmentsScreen extends StatelessWidget {
                     else if (saved.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Text(
-                          'No assessments yet. Tap "New Assessment" to start one.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textMuted),
+                        child: Column(
+                          children: [
+                            Mascot(size: 130, mood: MascotMood.calm),
+                            SizedBox(height: 16),
+                            Text(
+                              'No assessments yet. Tap "New Assessment" to start one.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.textMuted),
+                            ),
+                          ],
                         ),
                       ),
-                    for (final (child, record) in saved)
-                      _tile(context, child, record),
+                    for (final (i, (child, record)) in saved.indexed)
+                      _tile(context, i, child, record),
                   ],
                 );
               },
@@ -119,35 +127,26 @@ class AssessmentsScreen extends StatelessWidget {
 
   Widget _tile(
     BuildContext context,
+    int index,
     ChildRecord child,
     AssessmentSummary record,
   ) {
     final open = record.status == AssessmentStatus.inProgress;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: AppColors.surfaceWhite,
-      child: ListTile(
-        leading: Icon(
-          open ? Icons.pending_outlined : Icons.check_circle_outline_rounded,
-          color: AppColors.primaryBtn,
-        ),
-        title: Text(child.name),
-        subtitle: Text(
-          '${formatDate(record.createdAt)} • ${record.status.label}\n'
-          '${open ? 'Tap to continue' : 'Tap to see results'}',
-        ),
-        isThreeLine: true,
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: open
-            ? () => _run(context, child)
-            : record.ageGroup == null
-            ? null
-            : () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AssessmentRecordScreen(assessment: record),
-                ),
+    return PastelTile(
+      index: index,
+      icon: open ? Icons.pending_outlined : Icons.check_circle_outline_rounded,
+      title: child.name,
+      lines: ['${formatDate(record.createdAt)} • ${record.status.label}'],
+      tag: open ? 'Tap to continue' : 'Tap to see results',
+      onTap: open
+          ? () => _run(context, child)
+          : record.ageGroup == null
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => AssessmentRecordScreen(assessment: record),
               ),
-      ),
+            ),
     );
   }
 }

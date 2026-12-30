@@ -93,8 +93,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         title: const Text(
           'Create Account',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),

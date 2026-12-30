@@ -17,6 +17,8 @@ import 'screens/splash_screen.dart';
 import 'services/api_client.dart';
 import 'services/auth_api_service.dart';
 import 'services/google_identity.dart';
+import 'widgets/ink_card.dart';
+import 'widgets/mascot.dart';
 
 void main() {
   runApp(const MyApp());
@@ -61,8 +63,6 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Soft teal & serene blue palette for a calm, professional, child-friendly look. // Serene teal
-
     return MaterialApp(
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
@@ -219,21 +219,11 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
   @override
   Widget build(BuildContext context) {
     // Responsive layout wrapper
-    return Scaffold(
-      body: Container(
-        // Subtle gradient background: soft teal to gentle sky blue
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.surfaceSky, // Soft mint / teal
-              AppColors.bgPage, // Soft sky blue
-              AppColors.surfaceWhite, // Crisp white
-            ],
-          ),
-        ),
-        child: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -242,200 +232,178 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Form(
                   key: _formKey,
-                  child: Card(
-                    color: AppColors.surfaceWhite,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 32,
+                  child: Column(
+                    children: [
+                      const Wordmark(fontSize: 32),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Academic Screening & Progress Monitoring',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.surfaceWhite,
+                        ),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // App Icon / Logo Badge
-                          Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceSky,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.surfaceSky,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.auto_stories_rounded,
-                              size: 34,
-                              color: AppColors.primaryBtn,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // App Title
-                          const Text(
-                            'INTELLISCREEN',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.5,
-                              color: AppColors.textHeading,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-
-                          // Subtitle
-                          const Text(
-                            'Academic Screening & Progress Monitoring',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-
-                          // Email Input Field
-                          TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            autocorrect: false,
-                            decoration: InputDecoration(
-                              labelText: 'Email Address',
-                              hintText: 'name@example.com',
-                              prefixIcon: const Icon(
-                                Icons.mail_outline_rounded,
-                                size: 20,
-                              ),
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Please enter your email';
-                              }
-                              if (!value.contains('@') ||
-                                  !value.contains('.')) {
-                                return 'Please enter a valid email';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Password Input Field with Show/Hide Control
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: !_isPasswordVisible,
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              hintText: 'Enter your password',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline_rounded,
-                                size: 20,
-                              ),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _isPasswordVisible
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
+                      const SizedBox(height: 16),
+                      // Peeks over the top edge of the card.
+                      const Align(
+                        heightFactor: 0.72,
+                        alignment: Alignment.topCenter,
+                        child: Mascot(size: 130),
+                      ),
+                      InkCard(
+                        color: AppColors.cream,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 26,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Email Input Field
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              autocorrect: false,
+                              decoration: InputDecoration(
+                                labelText: 'Email Address',
+                                hintText: 'name@example.com',
+                                prefixIcon: const Icon(
+                                  Icons.mail_outline_rounded,
                                   size: 20,
-                                  color: AppColors.textMuted,
                                 ),
-                                onPressed: () {
-                                  setState(() {
-                                    _isPasswordVisible = !_isPasswordVisible;
-                                  });
-                                },
-                                tooltip: _isPasswordVisible
-                                    ? 'Hide password'
-                                    : 'Show password',
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Please enter your email';
+                                }
+                                if (!value.contains('@') ||
+                                    !value.contains('.')) {
+                                  return 'Please enter a valid email';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Password Input Field with Show/Hide Control
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: !_isPasswordVisible,
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                hintText: 'Enter your password',
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 20,
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _isPasswordVisible
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    size: 20,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _isPasswordVisible = !_isPasswordVisible;
+                                    });
+                                  },
+                                  tooltip: _isPasswordVisible
+                                      ? 'Hide password'
+                                      : 'Show password',
+                                ),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Please enter your password';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 24),
+
+                            // Login Button
+                            ElevatedButton(
+                              onPressed: _isAuthenticating
+                                  ? null
+                                  : _handleLogin,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Text('Sign In'),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                  ),
+                                ],
                               ),
                             ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Please enter your password';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 24),
+                            const SizedBox(height: 12),
 
-                          // Login Button
-                          ElevatedButton(
-                            onPressed: _isAuthenticating ? null : _handleLogin,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text('Sign In'),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.arrow_forward_rounded,
+                            if (GoogleIdentity.shared.isAvailable) ...[
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(52),
+                                ),
+                                onPressed: _isAuthenticating
+                                    ? null
+                                    : _handleGoogleSignIn,
+                                icon: const Icon(
+                                  Icons.account_circle_outlined,
                                   size: 18,
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
+                                label: const Text('Sign in with Google'),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
 
-                          if (GoogleIdentity.shared.isAvailable) ...[
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(46),
+                                minimumSize: const Size.fromHeight(52),
                               ),
                               onPressed: _isAuthenticating
                                   ? null
-                                  : _handleGoogleSignIn,
+                                  : _openCreateAccount,
                               icon: const Icon(
-                                Icons.account_circle_outlined,
+                                Icons.person_add_alt_1_rounded,
                                 size: 18,
                               ),
-                              label: const Text('Sign in with Google'),
+                              label: const Text('New here? Create an account'),
                             ),
-                            const SizedBox(height: 12),
-                          ],
+                            const Divider(height: 28, color: AppColors.border),
 
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(46),
-                            ),
-                            onPressed: _isAuthenticating
-                                ? null
-                                : _openCreateAccount,
-                            icon: const Icon(
-                              Icons.person_add_alt_1_rounded,
-                              size: 18,
-                            ),
-                            label: const Text('New here? Create an account'),
-                          ),
-                          const Divider(height: 28, color: AppColors.border),
-
-                          // Child-Friendly & Supportive Footer Note
-                          const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.spa_outlined,
-                                size: 16,
-                                color: AppColors.primaryBtn,
-                              ),
-                              SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'Supporting early dyslexia & dysgraphia screening',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: AppColors.textMuted,
-                                    fontWeight: FontWeight.w500,
+                            // Child-Friendly & Supportive Footer Note
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.spa_outlined,
+                                  size: 16,
+                                  color: AppColors.primaryBtn,
+                                ),
+                                SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Supporting early dyslexia & dysgraphia screening',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.textMuted,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -484,7 +452,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color primaryTeal = AppColors.primaryBtn;
     final String roleTitle = role.title;
     final String greetingName = widget.fullName ?? role.label;
 
@@ -501,7 +468,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.surfaceSoft,
+        // Matches the open tab, which shows behind the bottom bar's corners.
+        backgroundColor: _tab == 1 || _tab == 3
+            ? AppColors.pageLilac
+            : AppColors.surfaceSoft,
         appBar: _tab != 0
             ? null
             : AppBar(
@@ -509,18 +479,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 titleSpacing: 16,
                 title: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSky,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.auto_stories_rounded,
-                        size: 20,
-                        color: primaryTeal,
-                      ),
-                    ),
+                    const Mascot(size: 46),
                     const SizedBox(width: 10),
                     // Shrinks instead of overflowing on narrow phones.
                     const Flexible(
@@ -662,7 +621,7 @@ class FeaturePlaceholderScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceSoft,
+      backgroundColor: AppColors.pageLilac,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: !showBack
@@ -678,8 +637,8 @@ class FeaturePlaceholderScreen extends StatelessWidget {
         title: Text(
           featureTitle,
           style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -699,15 +658,7 @@ class FeaturePlaceholderScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       // Icon badge
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: accentColor.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(featureIcon, size: 32, color: accentColor),
-                      ),
+                      const Mascot(size: 120, mood: MascotMood.curious),
                       const SizedBox(height: 16),
 
                       // Title
@@ -775,13 +726,7 @@ class FeaturePlaceholderScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: AppColors.surfaceSoft,
                           borderRadius: BorderRadius.circular(24),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: AppColors.shadow,
-                              blurRadius: 24,
-                              offset: Offset(0, 8),
-                            ),
-                          ],
+                          border: AppShapes.inkBorder,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -875,49 +820,48 @@ class _BottomBar extends StatelessWidget {
     bool selected(Set<WidgetState> states) =>
         states.contains(WidgetState.selected);
     return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      minimum: const EdgeInsets.fromLTRB(12, 4, 14, 12),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surfaceWhite,
           borderRadius: BorderRadius.circular(28),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x26221D72),
-              blurRadius: 20,
-              offset: Offset(0, 6),
-            ),
-          ],
+          border: AppShapes.inkBorder,
+          boxShadow: AppShapes.flatShadow,
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: MediaQuery.removePadding(
-            context: context,
-            removeBottom: true,
-            child: NavigationBarTheme(
-              data: NavigationBarThemeData(
-                iconTheme: WidgetStateProperty.resolveWith(
-                  (states) => IconThemeData(
-                    size: 22,
-                    color: selected(states)
-                        ? AppColors.surfaceWhite
-                        : AppColors.textMuted,
+        child: Padding(
+          // Leaves the outline visible.
+          padding: const EdgeInsets.all(AppShapes.line),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: NavigationBarTheme(
+                data: NavigationBarThemeData(
+                  iconTheme: WidgetStateProperty.resolveWith(
+                    (states) => IconThemeData(
+                      size: 22,
+                      color: selected(states)
+                          ? AppColors.surfaceWhite
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                  labelTextStyle: WidgetStateProperty.resolveWith(
+                    (states) => TextStyle(
+                      fontFamily: AppFonts.main,
+                      fontSize: 13,
+                      letterSpacing: 0.2,
+                      fontWeight: selected(states)
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: selected(states)
+                          ? AppColors.primaryBtn
+                          : AppColors.textMuted,
+                    ),
                   ),
                 ),
-                labelTextStyle: WidgetStateProperty.resolveWith(
-                  (states) => TextStyle(
-                    fontFamily: AppFonts.main,
-                    fontSize: 13,
-                    letterSpacing: 0.2,
-                    fontWeight: selected(states)
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: selected(states)
-                        ? AppColors.primaryBtn
-                        : AppColors.textMuted,
-                  ),
-                ),
+                child: child,
               ),
-              child: child,
             ),
           ),
         ),

@@ -26,7 +26,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
   bool _saving = false;
 
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _ageController = TextEditingController();
+  final TextEditingController _birthController = TextEditingController();
+  DateTime? _birthDate;
 
   String? _selectedGrade;
   String _selectedGender = 'Prefer not to say';
@@ -58,7 +59,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _ageController.dispose();
+    _birthController.dispose();
     super.dispose();
   }
 
@@ -70,12 +71,13 @@ class _AddChildScreenState extends State<AddChildScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final child = await _api.createChild(
-        ageYears: int.parse(_ageController.text.trim()),
+        ageYears: ageOn(_birthDate!, DateTime.now()),
         gender: _selectedGender,
         grade: _selectedGrade,
         audioConsent: _audioConsent,
       );
       await ChildNames.shared.save(child.id, _nameController.text);
+      await ChildNames.shared.saveBirthDate(child.id, _birthDate!);
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
@@ -97,6 +99,24 @@ class _AddChildScreenState extends State<AddChildScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Only dates that give an age of 5 to 15, which the questions cover.
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      helpText: 'Date of birth',
+      initialDate: _birthDate ?? DateTime(now.year - 8, now.month, 1),
+      firstDate: DateTime(now.year - 16, now.month, now.day + 1),
+      lastDate: DateTime(now.year - 5, now.month, now.day),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _birthDate = picked;
+      _birthController.text =
+          '${picked.day}/${picked.month}/${picked.year}  (age ${ageOn(picked, now)})';
+    });
   }
 
   static const _labelStyle = TextStyle(
@@ -121,8 +141,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
         title: const Text(
           'Add Child Profile',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -176,31 +196,26 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             ),
                             const SizedBox(height: 18),
 
-                            const Text('Age (Years) *', style: _labelStyle),
+                            const Text('Date of Birth *', style: _labelStyle),
                             const SizedBox(height: 6),
                             TextFormField(
-                              controller: _ageController,
-                              keyboardType: TextInputType.number,
+                              controller: _birthController,
+                              readOnly: true,
+                              onTap: _pickBirthDate,
                               decoration: const InputDecoration(
-                                hintText: '5 - 15',
+                                hintText: 'Choose a date',
                                 prefixIcon: Icon(Icons.cake_outlined, size: 20),
                               ),
-                              validator: (value) {
-                                final int? parsed = int.tryParse(
-                                  value?.trim() ?? '',
-                                );
-                                if (parsed == null ||
-                                    ageGroupForAge(parsed) == null) {
-                                  return 'Enter an age from 5 to 15';
-                                }
-                                return null;
-                              },
+                              validator: (_) => _birthDate == null
+                                  ? 'Choose the date of birth'
+                                  : null,
                             ),
                             const SizedBox(height: 18),
 
                             const Text('Grade of Study *', style: _labelStyle),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _selectedGrade,
                               decoration: const InputDecoration(
                                 prefixIcon: Icon(
@@ -229,6 +244,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             const Text('Gender', style: _labelStyle),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _selectedGender,
                               decoration: const InputDecoration(
                                 prefixIcon: Icon(
@@ -310,7 +326,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             OutlinedButton(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.textMuted,
-                                side: const BorderSide(color: AppColors.border),
+                                side: AppShapes.ink,
                                 minimumSize: const Size.fromHeight(48),
                               ),
                               onPressed: () => Navigator.of(context).pop(),

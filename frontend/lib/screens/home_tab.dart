@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/child_record.dart';
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
+import '../widgets/mascot.dart';
 import 'children_screen.dart' show LoadErrorCard;
 
 /// The home page: welcome card, saved screening counts and New Assessment.
@@ -18,10 +20,6 @@ class HomeTab extends StatelessWidget {
   final String email;
   final String roleTitle;
   final VoidCallback onNewAssessment;
-
-  static const _softShadow = [
-    BoxShadow(color: AppColors.shadow, blurRadius: 24, offset: Offset(0, 8)),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -48,32 +46,48 @@ class HomeTab extends StatelessWidget {
                       Text(
                         'Screening Overview',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textHeading,
                         ),
                       ),
                       Text(
                         '(Saved Data)',
-                        style: TextStyle(color: AppColors.textMuted),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _stat(
-                    loaded
-                        ? '${childrenStore.completedAssessmentCount} Completed'
-                        : '—',
-                    'Assessments',
-                    Icons.check_circle_outline_rounded,
-                  ),
-                  const SizedBox(height: 8),
-                  _stat(
-                    loaded
-                        ? '${childrenStore.inProgressAssessmentCount} Open'
-                        : '—',
-                    'In Progress',
-                    Icons.pending_outlined,
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _stat(
+                            loaded
+                                ? '${childrenStore.completedAssessmentCount} Completed'
+                                : '—',
+                            'Assessments',
+                            Icons.check_circle_outline_rounded,
+                            AppColors.pink,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: _stat(
+                            loaded
+                                ? '${childrenStore.inProgressAssessmentCount} Open'
+                                : '—',
+                            'In Progress',
+                            Icons.pending_outlined,
+                            AppColors.lavender,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (childrenStore.state == LoadState.error) ...[
                     const SizedBox(height: 12),
@@ -95,119 +109,119 @@ class HomeTab extends StatelessWidget {
   }
 
   Widget _welcome() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.primaryBtn,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: _softShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return InkCard(
+      color: AppColors.primary,
+      padding: const EdgeInsets.fromLTRB(18, 18, 12, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceWhite.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              roleTitle,
-              style: const TextStyle(
-                color: AppColors.surfaceWhite,
-                fontWeight: FontWeight.w600,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkChip(roleTitle, color: AppColors.spark),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Welcome back, $name!',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.surfaceWhite,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    email,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.surfaceWhite,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Welcome back, $name!',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: AppColors.surfaceWhite,
-            ),
+          // Peeks over the bottom edge of the card.
+          const Align(
+            widthFactor: 1,
+            heightFactor: 0.8,
+            alignment: Alignment.topCenter,
+            child: Mascot(size: 104, mood: MascotMood.excited),
           ),
-          const SizedBox(height: 4),
-          Text(email, style: const TextStyle(color: AppColors.surfaceWhite)),
         ],
       ),
     );
   }
 
-  Widget _stat(String value, String title, IconData icon) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColors.bgPage,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 18, color: AppColors.primaryBtn),
+  Widget _stat(String value, String title, IconData icon, Color tint) {
+    return InkCard(
+      color: tint,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 26, color: AppColors.navy),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppColors.navy,
             ),
-            const SizedBox(height: 10),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textHeading,
-              ),
-            ),
-            Text(title, style: const TextStyle(color: AppColors.textMuted)),
-          ],
-        ),
+          ),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.navy),
+          ),
+        ],
       ),
     );
   }
 
   Widget _newAssessment() {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onNewAssessment,
-        borderRadius: BorderRadius.circular(24),
-        child: const Padding(
-          padding: EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.add_task_rounded,
-                color: AppColors.primaryBtn,
-                size: 32,
-              ),
-              SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'New Assessment',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textHeading,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Choose a child to start or resume a structured screening session.',
-                      style: TextStyle(color: AppColors.textMuted),
-                    ),
-                  ],
+    return InkCard(
+      color: AppColors.spark,
+      onTap: onNewAssessment,
+      child: const Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'New Assessment',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-            ],
+                SizedBox(height: 4),
+                Text(
+                  'Choose a child to start or resume a structured screening session.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: AppColors.navy,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          SizedBox(width: 12),
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: AppColors.primaryBtn,
+            child: Icon(
+              Icons.arrow_forward_rounded,
+              color: AppColors.surfaceWhite,
+            ),
+          ),
+        ],
       ),
     );
   }

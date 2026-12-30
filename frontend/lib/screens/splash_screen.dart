@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../services/intro_store.dart';
 import '../theme/app_colors.dart';
+import '../widgets/mascot.dart';
+import 'onboarding_screen.dart';
 
-/// Opening screen: logo, name and tagline, then [next] replaces it.
+/// Opening screen: name, tagline and the mascot peeking in. Then [next]
+/// replaces it, after the introduction on a new device.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.next});
 
@@ -19,6 +24,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   late final Timer _timer;
+  final Future<bool> _introDue = IntroStore().isDue();
 
   @override
   void initState() {
@@ -32,70 +38,57 @@ class _SplashScreenState extends State<SplashScreen> {
     super.dispose();
   }
 
-  void _showNext() {
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (context) => widget.next));
+  Future<void> _showNext() async {
+    final intro = await _introDue;
+    if (!mounted) return;
+    unawaited(
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (context) =>
+              intro ? OnboardingScreen(next: widget.next) : widget.next,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.surfaceSky,
-              AppColors.bgPage,
-              AppColors.surfaceWhite,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 112,
-                height: 112,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSky,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.surfaceSky, width: 2),
-                ),
-                child: const Icon(
-                  Icons.auto_stories_rounded,
-                  size: 60,
-                  color: AppColors.primaryBtn,
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'INTELLISCREEN',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2,
-                  color: AppColors.textHeading,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  'Screening & Progress Monitoring Tool',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textMuted,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: Stack(
+          fit: StackFit.expand,
+          alignment: Alignment.center,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 80),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Wordmark(fontSize: 38),
+                  SizedBox(height: 10),
+                  Text(
+                    'Screening & Progress Monitoring Tool',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.surfaceWhite,
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            // Peeks over the bottom edge.
+            Positioned(
+              bottom: -70,
+              child: Mascot(
+                size: MediaQuery.sizeOf(context).shortestSide * 0.7,
+                mood: MascotMood.curious,
+              ),
+            ),
+          ],
         ),
       ),
     );
