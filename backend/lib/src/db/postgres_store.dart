@@ -336,6 +336,22 @@ class PostgresDatabaseStore implements DatabaseStore {
         )
       ''');
 
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS adaptive_tests (
+          id SERIAL PRIMARY KEY,
+          child_id INTEGER NOT NULL REFERENCES child_profiles(id),
+          user_id INTEGER NOT NULL REFERENCES users(id),
+          skill VARCHAR(20) NOT NULL,
+          start_level INTEGER NOT NULL,
+          end_level INTEGER NOT NULL,
+          answers TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      ''');
+      await tx.execute(
+        'CREATE INDEX IF NOT EXISTS ix_adaptive_tests_child_id ON adaptive_tests (child_id)',
+      );
+
       // Legacy normalization matching the original schema upgrades.
       await tx.execute(
         Sql.named(
@@ -668,7 +684,12 @@ class PostgresDatabaseStore implements DatabaseStore {
           parameters: params,
         );
       }
-      for (final table in ['assessments', 'child_invites', 'child_access']) {
+      for (final table in [
+        'assessments',
+        'adaptive_tests',
+        'child_invites',
+        'child_access',
+      ]) {
         await tx.execute(
           Sql.named('DELETE FROM $table WHERE child_id = @childId'),
           parameters: params,
@@ -943,6 +964,79 @@ class PostgresDatabaseStore implements DatabaseStore {
       final hydrated = await _hydrateAssessments(tx, inserted);
       return (assessment: hydrated.single, created: true);
     });
+  }
+
+  static AdaptiveTestRecord _mapAdaptive(Map<String, dynamic> row) =>
+      AdaptiveTestRecord(
+        id: row['id'] as int,
+        childId: row['child_id'] as int,
+        userId: row['user_id'] as int,
+        skill: row['skill'] as String,
+        startLevel: row['start_level'] as int,
+        endLevel: row['end_level'] as int,
+        answers: [
+          for (final a in (jsonDecode(row['answers'] as String) as List)
+              .cast<Map<String, dynamic>>())
+            (
+              level: a['level'] as int,
+              ask: a['ask'] as String,
+              correct: a['correct'] as bool,
+            ),
+        ],
+        createdAt: _asDateTime(row['created_at']),
+      );
+
+  static const String _adaptiveColumns =
+      'id, child_id, user_id, skill, start_level, end_level, answers, '
+      'created_at';
+
+  @override
+  Future<List<AdaptiveTestRecord>> listAdaptiveTests(
+    int userId, {
+    int? childId,
+  }) async {
+    final rows = await _pool.execute(
+      Sql.named(
+        'SELECT $_adaptiveColumns FROM adaptive_tests WHERE $_canRead '
+        '${childId == null ? '' : 'AND child_id = @childId '}ORDER BY id ASC',
+      ),
+      parameters: {
+        ..._readerParams(userId),
+        if (childId != null) 'childId': childId,
+      },
+    );
+    return [for (final row in rows) _mapAdaptive(row.toColumnMap())];
+  }
+
+  @override
+  Future<AdaptiveTestRecord> saveAdaptiveTest({
+    required int childId,
+    required int userId,
+    required String skill,
+    required int startLevel,
+    required int endLevel,
+    required List<AdaptiveAnswer> answers,
+  }) async {
+    final rows = await _pool.execute(
+      Sql.named(
+        'INSERT INTO adaptive_tests '
+        '(child_id, user_id, skill, start_level, end_level, answers) '
+        'VALUES (@childId, @userId, @skill, @start, @end, @answers) '
+        'RETURNING $_adaptiveColumns',
+      ),
+      parameters: {
+        'childId': childId,
+        'userId': userId,
+        'skill': skill,
+        'start': startLevel,
+        'end': endLevel,
+        'answers': jsonEncode([
+          for (final a in answers)
+            {'level': a.level, 'ask': a.ask, 'correct': a.correct},
+        ]),
+      },
+    );
+    return _mapAdaptive(rows.single.toColumnMap());
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart' show GoogleSignInException;
 import 'package:flutter/services.dart';
 
+import 'screens/adaptive_screen.dart';
 import 'screens/home_tab.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
@@ -472,7 +473,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   /// Selected tab of the bottom bar: Home (Children for an assessor),
-  /// Progress, Profile.
+  /// Adaptive, Progress, Profile.
   int _tab = 0;
 
   @override
@@ -494,9 +495,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       },
       child: Scaffold(
         // Matches the open tab, which shows behind the bottom bar's corners.
-        backgroundColor: _tab == 1
-            ? AppColors.pageLilac
-            : AppColors.surfaceSoft,
+        backgroundColor: switch (_tab) {
+          1 => AppColors.cream,
+          2 => AppColors.pageLilac,
+          _ => AppColors.surfaceSoft,
+        },
         // A parent's Home brings its own top.
         appBar: _tab != 0 || !isAssessor
             ? null
@@ -571,6 +574,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   selectedIcon: Icon(Icons.home_rounded),
                   label: 'Home',
                 ),
+              NavigationDestination(
+                icon: ListenableBuilder(
+                  listenable: childrenStore,
+                  builder: (context, icon) => Badge.count(
+                    count: childrenStore.newAdaptiveTests,
+                    isLabelVisible: childrenStore.newAdaptiveTests > 0,
+                    child: icon,
+                  ),
+                  child: const Icon(Icons.extension_rounded),
+                ),
+                label: 'Adaptive',
+              ),
               const NavigationDestination(
                 icon: Icon(Icons.bar_chart_rounded),
                 label: 'Progress',
@@ -592,6 +607,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const ChildrenScreen()
               else
                 HomeTab(name: greetingName),
+              const AdaptiveScreen(),
               if (isAssessor)
                 const ChildrenScreen(forProgress: true)
               else

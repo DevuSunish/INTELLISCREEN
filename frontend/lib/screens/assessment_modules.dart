@@ -680,9 +680,12 @@ class _FullScreenTask extends StatelessWidget {
 
 /// All of a text at once, as large as the screen allows.
 class _LargeText extends StatelessWidget {
-  const _LargeText(this.text, {this.note});
+  const _LargeText(this.text, {this.note, this.largest = 57});
 
   final String text;
+
+  /// The biggest letters, for a short text.
+  final double largest;
 
   /// A line for the adult above the text.
   final String? note;
@@ -699,7 +702,7 @@ class _LargeText extends StatelessWidget {
         ],
         Expanded(
           child: FitWhole(
-            largest: 2.6,
+            largest: largest / 22,
             child: Text(
               text,
               style: const TextStyle(
@@ -1000,12 +1003,12 @@ class _HandwritingPagesState extends State<HandwritingPages> {
       MediaQuery.sizeOf(context).height < 520;
 
   /// Instructions and questions share one font.
-  Widget _main(String text) => Padding(
+  Widget _main(String text, {double size = 22}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Text(
       text,
-      style: const TextStyle(
-        fontSize: 22,
+      style: TextStyle(
+        fontSize: size,
         height: 1.5,
         fontWeight: FontWeight.w500,
         color: AppColors.navy,
@@ -1088,8 +1091,13 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           _badge('Read aloud. Do not show to the child'),
           _Enlargeable(
             recorder: _timerKey(dictation),
-            full: _LargeText(dictation.text, note: 'Do not show to the child'),
-            child: _main(dictation.text),
+            // Only the adult reads it, so it is not as large as the child's text.
+            full: _LargeText(
+              dictation.text,
+              note: 'Do not show to the child',
+              largest: 24,
+            ),
+            child: _main(dictation.text, size: 18),
           ),
           _small(
             'Select Stop & Save when the child has finished writing. Retain the '

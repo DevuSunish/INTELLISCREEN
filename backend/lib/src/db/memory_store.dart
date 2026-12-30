@@ -17,6 +17,8 @@ class InMemoryDatabaseStore implements DatabaseStore {
   final List<AudioRecordingRecord> _recordings = [];
   final Map<(int, String), (HandwritingPhotoRecord, Uint8List)> _photos = {};
 
+  final List<AdaptiveTestRecord> _adaptive = [];
+
   /// Invitations by code hash, and (child id, assessor id) grants.
   final Map<String, ({int childId, DateTime expiresAt})> _invites = {};
   final Set<(int, int)> _access = {};
@@ -199,6 +201,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     _recordings.removeWhere((x) => ids.contains(x.assessmentId));
     _photos.removeWhere((key, _) => ids.contains(key.$1));
     _assessments.removeWhere((x) => ids.contains(x.id));
+    _adaptive.removeWhere((x) => x.childId == childId);
     _children.removeWhere((c) => c.id == childId);
     _invites.removeWhere((_, invite) => invite.childId == childId);
     _access.removeWhere((grant) => grant.$1 == childId);
@@ -346,6 +349,46 @@ class InMemoryDatabaseStore implements DatabaseStore {
     );
     _assessments.add(created);
     return (assessment: _hydrate(created), created: true);
+  }
+
+  @override
+  Future<List<AdaptiveTestRecord>> listAdaptiveTests(
+    int userId, {
+    int? childId,
+  }) async =>
+      [
+        for (final t in _adaptive)
+          if (childId == null || t.childId == childId)
+            if (_children.any(
+              (c) =>
+                  c.id == t.childId &&
+                  (c.ownerId == userId ||
+                      (t.userId == userId && _isAccessible(c, userId))),
+            ))
+              t,
+      ];
+
+  @override
+  Future<AdaptiveTestRecord> saveAdaptiveTest({
+    required int childId,
+    required int userId,
+    required String skill,
+    required int startLevel,
+    required int endLevel,
+    required List<AdaptiveAnswer> answers,
+  }) async {
+    final test = AdaptiveTestRecord(
+      id: _adaptive.length + 1,
+      childId: childId,
+      userId: userId,
+      skill: skill,
+      startLevel: startLevel,
+      endLevel: endLevel,
+      answers: answers,
+      createdAt: DateTime.now().toUtc(),
+    );
+    _adaptive.add(test);
+    return test;
   }
 
   @override
