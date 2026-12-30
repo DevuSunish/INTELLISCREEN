@@ -7,10 +7,9 @@ import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import 'models/child_record.dart';
 import 'models/user_role.dart';
-import 'screens/children_screen.dart';
 import 'screens/privacy_policy_screen.dart';
 import 'screens/create_account_screen.dart';
-import 'screens/assessments_screen.dart';
+import 'screens/progress_screen.dart';
 import 'screens/google_profile_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -458,7 +457,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     childrenStore.load();
   }
 
-  /// Selected tab of the bottom bar: Home, Children, Results, Progress, Profile.
+  /// Selected tab of the bottom bar: Home, Progress, Profile.
   int _tab = 0;
 
   @override
@@ -480,7 +479,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       },
       child: Scaffold(
         // Matches the open tab, which shows behind the bottom bar's corners.
-        backgroundColor: _tab == 1 || _tab == 3
+        backgroundColor: _tab == 1
             ? AppColors.pageLilac
             : AppColors.surfaceSoft,
         appBar: _tab != 0
@@ -545,7 +544,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onDestinationSelected: (tab) => setState(() => _tab = tab),
             height: 68,
             elevation: 0,
-            backgroundColor: AppColors.surfaceWhite,
+            backgroundColor: AppColors.navy,
             indicatorColor: AppColors.primaryBtn,
             destinations: const [
               NavigationDestination(
@@ -554,17 +553,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 label: 'Home',
               ),
               NavigationDestination(
-                icon: Icon(Icons.people_alt_outlined),
-                selectedIcon: Icon(Icons.people_alt_rounded),
-                label: 'Children',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.fact_check_outlined),
-                selectedIcon: Icon(Icons.fact_check_rounded),
-                label: 'Tests',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.timeline_rounded),
+                icon: Icon(Icons.bar_chart_rounded),
                 label: 'Progress',
               ),
               NavigationDestination(
@@ -582,14 +571,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               name: greetingName,
               email: email,
               roleTitle: roleTitle,
-              onNewAssessment: () => setState(() => _tab = 2),
-            ),
-            ChildrenScreen(
-              showBack: false,
               isAssessor: role == UserRole.assessor,
+              onShowProgress: () => setState(() => _tab = 1),
             ),
-            const AssessmentsScreen(),
-            _progressPreview,
+            const ProgressScreen(),
             ProfileScreen(
               name: widget.fullName ?? role.label,
               email: email,
@@ -603,224 +588,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-// ============================================================================
-// STAGE 2: PLACEHOLDER SCREEN FOR FUTURE MODULES
-// ============================================================================
-
-/// Clean placeholder screen displaying a feature preview for modules under development.
-/// Clearly communicates demo status and offers simple navigation back to the dashboard.
-class FeaturePlaceholderScreen extends StatelessWidget {
-  final String featureTitle;
-  final IconData featureIcon;
-  final Color accentColor;
-  final String description;
-  final List<String> upcomingHighlights;
-
-  const FeaturePlaceholderScreen({
-    super.key,
-    required this.featureTitle,
-    required this.featureIcon,
-    required this.accentColor,
-    required this.description,
-    required this.upcomingHighlights,
-    this.showBack = true,
-  });
-
-  /// False when shown as a tab of the bottom bar.
-  final bool showBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.pageLilac,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: !showBack
-            ? null
-            : IconButton(
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.textHeading,
-                ),
-                tooltip: 'Return to Dashboard',
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-        title: Text(
-          featureTitle,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textHeading,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Card(
-                color: AppColors.surfaceWhite,
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Icon badge
-                      const Mascot(size: 120, mood: MascotMood.curious),
-                      const SizedBox(height: 16),
-
-                      // Title
-                      Text(
-                        featureTitle,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textHeading,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Status pill
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.bgPage,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.construction_rounded,
-                              size: 13,
-                              color: AppColors.primaryBtn,
-                            ),
-                            SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'Feature in Development',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.primaryBtn,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Description
-                      Text(
-                        description,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.5,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Planned Features Box
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceSoft,
-                          borderRadius: BorderRadius.circular(24),
-                          border: AppShapes.inkBorder,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Planned Capabilities:',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textHeading,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ...upcomingHighlights.map(
-                              (highlight) => Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Icon(
-                                      Icons.check_circle_rounded,
-                                      size: 16,
-                                      color: AppColors.primaryBtn,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        highlight,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          height: 1.4,
-                                          color: AppColors.textHeading,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (showBack) ...[
-                        const SizedBox(height: 24),
-
-                        // Return to Dashboard Button
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primaryBtn,
-                            minimumSize: const Size.fromHeight(48),
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                          label: const Text('Return to Dashboard'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-const _progressPreview = FeaturePlaceholderScreen(
-  showBack: false,
-  featureTitle: 'Progress Tracking',
-  featureIcon: Icons.timeline_rounded,
-  accentColor: AppColors.primaryBtn,
-  description: 'The Progress Tracking module provides longitudinal progress monitoring to evaluate how a child responds to targeted reading and writing interventions over time.',
-  upcomingHighlights: [
-    'Periodic benchmark comparison charts (beginning, middle, and end of year)',
-    'Intervention response tracking across specific phonics and motor goals',
-    'Visual progress milestones designed to celebrate student growth',
-    'Collaborative notes between home and classroom teachers',
-  ],
-);
-
-/// The bottom bar as a rounded floating card, with the selected tab filled.
+/// The bottom bar: a rounded black card with white labels and the selected tab
+/// filled.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.child});
 
@@ -834,7 +603,7 @@ class _BottomBar extends StatelessWidget {
       minimum: const EdgeInsets.fromLTRB(12, 4, 14, 12),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.surfaceWhite,
+          color: AppColors.navy,
           borderRadius: BorderRadius.circular(28),
           border: AppShapes.inkBorder,
           boxShadow: AppShapes.flatShadow,
@@ -849,13 +618,8 @@ class _BottomBar extends StatelessWidget {
               removeBottom: true,
               child: NavigationBarTheme(
                 data: NavigationBarThemeData(
-                  iconTheme: WidgetStateProperty.resolveWith(
-                    (states) => IconThemeData(
-                      size: 22,
-                      color: selected(states)
-                          ? AppColors.surfaceWhite
-                          : AppColors.textMuted,
-                    ),
+                  iconTheme: const WidgetStatePropertyAll(
+                    IconThemeData(size: 22, color: AppColors.surfaceWhite),
                   ),
                   labelTextStyle: WidgetStateProperty.resolveWith(
                     (states) => TextStyle(
@@ -865,9 +629,7 @@ class _BottomBar extends StatelessWidget {
                       fontWeight: selected(states)
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: selected(states)
-                          ? AppColors.primaryBtn
-                          : AppColors.textMuted,
+                      color: AppColors.surfaceWhite,
                     ),
                   ),
                 ),

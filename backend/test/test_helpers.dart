@@ -282,6 +282,16 @@ Future<void> recordModuleData(
       ));
     }
   }
+  if (key == 'memory') {
+    for (final entry in memoryTrials(ageGroup).entries) {
+      await expectOk(app.send(
+        'PUT',
+        '$url/${entry.key}',
+        jsonBody: {'response': entry.value},
+        headers: headers,
+      ));
+    }
+  }
   for (final entry in timedItemIds(ageGroup).entries) {
     if (entry.value == key) {
       await expectOk(app.send(

@@ -77,7 +77,8 @@ class OfflineOutbox {
   Future<int> countFor(int assessmentId) async =>
       (await _load()).where((e) => e['assessment_id'] == assessmentId).length;
 
-  /// Keeps an answer or timing. Fields sent as null keep their earlier value.
+  /// Keeps an answer or timing. An answer replaces the earlier answer and
+  /// mark; other fields sent as null keep their earlier value.
   Future<void> addAnswer({
     required int assessmentId,
     required String itemId,
@@ -98,11 +99,13 @@ class OfflineOutbox {
       'assessment_id': assessmentId,
       'item_id': itemId,
       if (index != -1) ...entries[index],
-      'response': ?response,
-      'mark': ?mark?.apiValue,
       'remarks': ?remarks,
       'duration_ms': ?durationMs,
     };
+    if (durationMs == null) {
+      merged['response'] = response;
+      merged['mark'] = mark?.apiValue;
+    }
     if (index == -1) {
       entries.add(merged);
     } else {

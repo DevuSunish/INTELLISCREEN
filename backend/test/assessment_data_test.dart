@@ -166,6 +166,43 @@ void main() {
     expect((await readJsonBody(saved))['mark'], 'incorrect');
   });
 
+  test('memory: what the child said is typed, not recorded', () async {
+    final id = await newAssessment();
+    expect(memoryTrials('5-7'), hasLength(8));
+    expect(memoryTrials('5-7')['MEM_5-7_S01_L1_T1'], '47');
+    expect((await uploadRecording(app, headers, id, 'memory')).statusCode, 422);
+
+    const first = 'MEM_5-7_S01_L1_T1';
+    final right = await body(save(id, first, {'response': '4 - 7'}));
+    expect((right['response'], right['mark']), ('47', 'correct'));
+    expect(right['activity_key'], 'memory');
+    // The mark comes from the digits, whatever the client sends.
+    final wrong =
+        await body(save(id, first, {'response': '74', 'mark': 'correct'}));
+    expect((wrong['response'], wrong['mark']), ('74', 'incorrect'));
+    for (final bad in [
+      {'response': 'four'},
+      {'response': '-'},
+      {'mark': 'correct'},
+      {'response': '47', 'duration_ms': 5},
+    ]) {
+      expect((await save(id, first, bad)).statusCode, 422, reason: '$bad');
+    }
+    expect((await save(id, 'MEM_5-7_S01_L9_T1', {'response': '1'})).statusCode,
+        404);
+
+    for (final itemId in memoryTrials('5-7').keys.skip(1)) {
+      await save(id, itemId, {'mark': 'not_attempted'});
+    }
+    // A cleared entry is missing again.
+    final cleared = await body(save(id, first, {}));
+    expect((cleared['response'], cleared['mark']), (null, null));
+    expect((await activity(id, 'memory', 'completed')).statusCode, 409);
+    await save(id, first, {'response': '47'});
+    expect((await activity(id, 'memory', 'completed')).statusCode, 200);
+    expect((await save(id, first, {})).statusCode, 409);
+  });
+
   test('items must belong to the assessment', () async {
     final id = await newAssessment('5-7');
     expect((await save(id, 'PA_8-10_S01_Q1', {'response': 'Night'})).statusCode,
@@ -301,7 +338,7 @@ void main() {
     final date = (assessment['created_at'] as String).substring(0, 10);
 
     final paths = [
-      for (final key in ['reading', 'ran', 'memory'])
+      for (final key in ['reading', 'ran'])
         (await readJsonBody(
             await uploadRecording(app, assessor, id, key)))['file_path'],
     ];
@@ -309,7 +346,6 @@ void main() {
     expect(paths, [
       '$folder/P_01_a_S01_reading.wav',
       '$folder/P_01_a_S01_ran.wav',
-      '$folder/P_01_a_S01_memory.wav',
     ]);
     for (final p in paths) {
       expect(File('${app.recordingsDir.path}/$p').existsSync(), isTrue);

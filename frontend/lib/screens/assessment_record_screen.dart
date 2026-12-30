@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
@@ -91,6 +92,16 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
     }
   }
 
+  /// What the child said in a digit-recall trial, as typed.
+  String _typedDigits(String itemId) {
+    final saved = _responses[itemId];
+    final said = saved?.response;
+    if (said == null) {
+      return saved?.mark == ItemMark.notAttempted ? 'No answer' : 'not entered';
+    }
+    return '${said.split('').join(' ')}  ${saved?.mark?.label ?? ''}';
+  }
+
   String _recordingOf(String activityKey) {
     final recording = _recordings[activityKey];
     if (recording == null) return 'not recorded';
@@ -102,7 +113,8 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
 
   Widget _section(String key, String title, List<Widget> lines) {
     final status = widget.assessment.statusOf(key);
-    return Card(
+    return InkCard(
+      padding: EdgeInsets.zero,
       margin: const EdgeInsets.only(bottom: 12),
       color: AppColors.surfaceWhite,
       child: Padding(
@@ -142,10 +154,9 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
 
   /// Counts of the saved marks and the screening result, if a model gave one.
   Widget _results() {
-    int marked(ItemMark mark) =>
-        _responses.values.where((r) => r.mark == mark).length;
     final result = widget.assessment.result;
-    return Card(
+    return InkCard(
+      padding: EdgeInsets.zero,
       margin: const EdgeInsets.only(bottom: 12),
       color: AppColors.surfaceSky,
       child: Padding(
@@ -166,16 +177,30 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
               'Activities completed: ${widget.assessment.completedActivityCount}'
               ' of ${ScreeningActivities.all.length}',
             ),
+            for (final summary in markSummaries(_responses.values))
+              _line(summary),
             _line(
-              'Marked items: ${marked(ItemMark.correct)} correct, '
-              '${marked(ItemMark.incorrect)} incorrect, '
-              '${marked(ItemMark.notAttempted)} not attempted',
+              result == null
+                  ? switch (widget.assessment.inferenceStatus) {
+                      InferenceStatus.pending =>
+                        'Screening result: the model is running',
+                      InferenceStatus.failed =>
+                        'Screening result: the model run failed; it can be '
+                            'retried',
+                      _ =>
+                        'Screening result: not available (no screening model '
+                            'yet)',
+                    }
+                  : 'Screening result: '
+                        '${result.resultCategory ?? 'not provided'}',
             ),
-            _line(
-              result?.resultCategory == null
-                  ? 'Screening result: not available (no screening model yet)'
-                  : 'Screening result: ${result!.resultCategory}',
-            ),
+            if (result?.confidenceScore case final confidence?)
+              _line('Confidence: ${(confidence * 100).toStringAsFixed(0)}%'),
+            if (result?.modelVersion case final version?)
+              _line('Model: $version'),
+            for (final MapEntry(:key, :value)
+                in (result?.modalityScores ?? const {}).entries)
+              _line('$key: ${(value * 100).toStringAsFixed(0)}%'),
           ],
         ),
       ),
@@ -272,7 +297,18 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                       _section(
                         'memory',
                         'Memory (Digit Recall – ${content.memory.condition})',
-                        [_line('Audio: ${_recordingOf('memory')}')],
+                        [
+                          for (final (l, level)
+                              in content.memory.levels.indexed)
+                            for (final (t, trial) in level.trials.indexed)
+                              _line(
+                                '${trial.join(' ')}  →  '
+                                '${_typedDigits(content.memoryItemId(l, t))}',
+                              ),
+                          // Assessments from before the numbers were typed.
+                          if (_recordings.containsKey('memory'))
+                            _line('Audio: ${_recordingOf('memory')}'),
+                        ],
                       ),
                     ],
                   ),

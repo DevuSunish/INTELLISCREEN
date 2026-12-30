@@ -4,6 +4,7 @@ import '../models/child_record.dart';
 import '../models/user_role.dart';
 import '../services/api_client.dart';
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
 import 'privacy_policy_screen.dart';
 
@@ -61,7 +62,8 @@ class ProfileScreen extends StatelessWidget {
         title: Text('Delete ${child.name}?'),
         content: const Text(
           'This permanently deletes the profile, all assessments, answers, '
-          'results and voice recordings. It cannot be undone.',
+          'results, handwriting photos and voice recordings. It cannot be '
+          'undone.',
         ),
         actions: [
           TextButton(
@@ -87,30 +89,22 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget card(List<Widget> rows) => Card(
-      color: AppColors.surfaceWhite,
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Column(children: rows),
-    );
+    Widget card(List<Widget> rows, {Color color = AppColors.surfaceWhite}) =>
+        InkCard(
+          color: color,
+          padding: EdgeInsets.zero,
+          margin: const EdgeInsets.only(bottom: 16),
+          child: Column(children: rows),
+        );
     Widget detail(IconData icon, String label, String value) => ListTile(
-      leading: Icon(icon, color: AppColors.primaryBtn),
+      visualDensity: VisualDensity.compact,
+      leading: Icon(icon, color: AppColors.navy),
       title: Text(label),
       subtitle: Text(value),
     );
 
     return Scaffold(
       backgroundColor: AppColors.surfaceSoft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text(
-          'Profile',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textHeading,
-          ),
-        ),
-      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -118,9 +112,28 @@ class ProfileScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Center(child: Mascot(size: 120)),
-                const SizedBox(height: 16),
-                card([
+                const Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: HighlightHeadline('Your', highlight: 'profile'),
+                      ),
+                    ),
+                    // Peeks over the card below.
+                    ClipRect(
+                      child: Align(
+                        heightFactor: 0.75,
+                        widthFactor: 1,
+                        alignment: Alignment.topCenter,
+                        child: Mascot(size: 104),
+                      ),
+                    ),
+                    SizedBox(width: 16),
+                  ],
+                ),
+                card(color: AppColors.surfaceSky, [
                   detail(Icons.badge_outlined, 'Name', name),
                   detail(Icons.mail_outline_rounded, 'Email', email),
                   detail(role.icon, 'Role', role.label),

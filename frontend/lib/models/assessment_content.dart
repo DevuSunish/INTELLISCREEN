@@ -220,6 +220,11 @@ class AssessmentContent {
     required this.memory,
   });
 
+  /// Item id of a digit-recall trial (positions from 0); the backend builds
+  /// the same ids.
+  String memoryItemId(int level, int trial) =>
+      'MEM_${ageGroup}_${session}_L${level + 1}_T${trial + 1}';
+
   List<PhonologicalItem> get phonologicalItems => [
     for (final section in phonological) ...section.items,
   ];
@@ -304,6 +309,16 @@ class SavedResponse {
     durationMs: readOptionalInt(json, 'duration_ms'),
   );
 }
+
+/// How the marked answers of each module came out, one line per module.
+List<String> markSummaries(Iterable<SavedResponse> responses) => [
+  for (final (key, title) in const [
+    ('phonological', 'Phonological items'),
+    ('memory', 'Number sequences'),
+  ])
+    if (responses.any((r) => r.activityKey == key && r.mark != null))
+      '$title: ${[for (final mark in ItemMark.values) '${responses.where((r) => r.activityKey == key && r.mark == mark).length} ${mark.label.toLowerCase()}'].join(', ')}',
+];
 
 /// Metadata of a saved WAV recording; the file stays on the backend machine.
 class SavedRecording {

@@ -152,6 +152,10 @@ void main() {
     tester,
   ) async {
     useBackend((_) async => jsonResponse([]));
+    AuthSession.instance.signIn(
+      't',
+      const AuthUser(id: 1, email: 'a@b.co', role: 'parent'),
+    );
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -161,15 +165,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Screening Overview'), findsOneWidget);
-    expect(find.text('Add Child'), findsNothing);
+    expect(find.text('Add your child'), findsOneWidget);
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
 
     for (final (tab, content) in [
-      ('Children', 'Add Child'),
-      ('Tests', 'New Assessment'),
-      ('Progress', 'Progress Tracking'),
+      ('Progress', 'Progress &'),
       ('Profile', 'a@b.co'),
-      ('Home', 'Screening Overview'),
+      ('Home', 'Add your child'),
     ]) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();

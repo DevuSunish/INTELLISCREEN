@@ -187,12 +187,13 @@ class AssessmentController extends ChangeNotifier {
   /// True while answers are still being sent to the backend.
   bool get savingAnswers => _pendingAnswers > 0;
 
-  /// Shows a phonological answer immediately and saves it in the background.
+  /// Shows an answer (phonological, or typed digits) immediately and saves it in the background.
   ///
   /// The returned future completes when it is saved; on failure the item goes
   /// back to its last saved value and the [ApiException] is rethrown.
   Future<void> saveAnswer(
     String itemId, {
+    String activityKey = 'phonological',
     String? response,
     ItemMark? mark,
     String? remarks,
@@ -204,7 +205,7 @@ class AssessmentController extends ChangeNotifier {
       ..._responses,
       itemId: SavedResponse(
         itemId: itemId,
-        activityKey: 'phonological',
+        activityKey: activityKey,
         response: response,
         // A multiple-choice mark is set by the backend once the answer is saved.
         mark: response == null
@@ -213,7 +214,7 @@ class AssessmentController extends ChangeNotifier {
         remarks: trimmed == null || trimmed.isEmpty ? null : trimmed,
       ),
     };
-    _markStarted('phonological');
+    _markStarted(activityKey);
     final version = (_answerVersion[itemId] ?? 0) + 1;
     _answerVersion[itemId] = version;
     _pendingAnswers++;
@@ -222,6 +223,8 @@ class AssessmentController extends ChangeNotifier {
     final previousSave = _answerQueues[itemId] ?? Future<void>.value();
     final save = previousSave.then((_) async {
       try {
+        // Changed again while waiting: only the newest is sent.
+        if (_answerVersion[itemId] != version) return;
         final saved = await _api.saveResponse(
           assessmentId: current.id,
           itemId: itemId,

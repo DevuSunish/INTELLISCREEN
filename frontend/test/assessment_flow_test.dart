@@ -342,12 +342,50 @@ void main() {
     await settle(tester);
     await tap(tester, find.byTooltip('Return to Assessment Activities'));
 
-    for (final (title, start) in [
-      ('Rapid Automatized Naming (RAN)', 'Start (Timer + Recording)'),
-      ('Memory (Digit Recall – Forward)', 'Start Recording'),
+    for (final title in [
+      'Rapid Automatized Naming (RAN)',
+      'Memory (Digit Recall – Forward)',
     ]) {
       await openModule(tester, title);
-      expect(find.text(start), findsOneWidget);
+      if (title.startsWith('Rapid')) {
+        expect(find.text('Start (Timer + Recording)'), findsOneWidget);
+      } else {
+        // Memory: the numbers the child said are typed; nothing is recorded.
+        expect(find.text('Start Recording'), findsNothing);
+        expect(
+          find.text('0 of 10 sequences entered. All entries saved'),
+          findsOneWidget,
+        );
+        const first = 'MEM_8-10_S01_L1_T1';
+        for (var level = 1; level <= 4; level++) {
+          expect(find.text('Level $level of 4'), findsOneWidget);
+          final trials = level <= 2 ? 3 : 2;
+          expect(find.byType(TextField), findsNWidgets(trials));
+          for (var t = 0; t < trials; t++) {
+            final field = find.byType(TextField).at(t);
+            await tester.ensureVisible(field);
+            await tester.enterText(field, '4a 8-2');
+            await settle(tester);
+          }
+          if (level == 1) {
+            expect(answers[first], {'response': '482'});
+            await tap(tester, find.text('No answer').first);
+            expect(answers[first], {'mark': 'not_attempted'});
+            expect(find.text('482'), findsNWidgets(2));
+            await tester.enterText(find.byType(TextField).first, '48');
+            await settle(tester);
+            await tester.enterText(find.byType(TextField).first, '');
+            await settle(tester);
+            expect(answers[first], isEmpty, reason: 'cleared');
+            expect(find.textContaining('2 of 10'), findsOneWidget);
+            await tester.enterText(find.byType(TextField).first, '842');
+            await settle(tester);
+            expect(answers[first], {'response': '842'});
+          }
+          if (level < 4) await tap(tester, find.text('Next'));
+        }
+        expect(find.textContaining('10 of 10'), findsOneWidget);
+      }
       await tap(tester, find.text('Mark Module Completed'));
       await tester.pump(const Duration(seconds: 3));
       await settle(tester);

@@ -224,6 +224,23 @@ void main() {
     );
   });
 
+  test('an answer changed offline replaces the earlier one', () async {
+    final c = controller();
+    await c.start('5-7');
+    offline = true;
+    const id = 'MEM_5-7_S01_L1_T1';
+    await c.saveAnswer(id, activityKey: 'memory', response: '47');
+    await c.saveAnswer(id, activityKey: 'memory', mark: ItemMark.notAttempted);
+    expect(c.statusOf('memory'), ActivityStatus.inProgress);
+    expect(outbox.pending.value, 1);
+
+    offline = false;
+    pendingSave = Completer()..complete(jsonResponse(savedBody('correct')));
+    await c.setActivityStatus('memory', ActivityStatus.completed);
+    final sent = requests.lastWhere((r) => r.url.path.endsWith(id));
+    expect(jsonDecode(sent.body), {'mark': 'not_attempted'});
+  });
+
   test('photos taken offline can be deleted, retaken and uploaded', () async {
     final folder = Directory.systemTemp.createTempSync('photo-');
     String photo(int byte) =>

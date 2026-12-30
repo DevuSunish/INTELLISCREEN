@@ -307,6 +307,31 @@ void registerAssessmentRoutes(
         }
         mark = update.mark;
       }
+    } else if (memoryTrials(ageGroup)[itemId] case final expected?) {
+      // The digits the child said, as typed; marked like multiple choice.
+      activityKey = 'memory';
+      final typed = update.response?.replaceAll(RegExp(r'[\s,-]'), '');
+      if (update.durationMs != null ||
+          (typed != null && !RegExp(r'^[0-9]{1,20}$').hasMatch(typed)) ||
+          (typed == null &&
+              update.mark != null &&
+              update.mark != markNotAttempted)) {
+        throw const ApiHttpException(
+          422,
+          'Enter the digits the child said, or mark the trial as not attempted',
+        );
+      }
+      if (typed == null &&
+          update.mark == null &&
+          assessment.activities.any((a) =>
+              a.activityKey == 'memory' && a.status == activityCompleted)) {
+        throw conflictException('A completed module needs every trial');
+      }
+      responseValue = typed;
+      // Neither digits nor a mark: the entry was cleared.
+      mark = typed == null
+          ? update.mark
+          : (typed == expected ? markCorrect : markIncorrect);
     } else if (timed.containsKey(itemId)) {
       activityKey = timed[itemId]!;
       if (update.durationMs == null ||
@@ -578,6 +603,14 @@ Future<List<String>> _missingForCompletion(
         .where((itemId) => responses[itemId]?.mark == null)
         .length;
     if (unmarked > 0) missing.add('$unmarked item(s) not marked');
+  }
+
+  if (activityKey == 'memory') {
+    final empty = memoryTrials(ageGroup)
+        .keys
+        .where((itemId) => responses[itemId]?.mark == null)
+        .length;
+    if (empty > 0) missing.add('$empty number sequence(s) not entered');
   }
 
   timedItemIds(ageGroup).forEach((itemId, key) {

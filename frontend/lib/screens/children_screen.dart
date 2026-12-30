@@ -11,6 +11,60 @@ import 'add_child_screen.dart';
 import 'child_profile_screen.dart';
 import 'pastel_tile.dart';
 
+/// Adds a child: a parent creates the profile, an assessor uses a parent's
+/// invitation link.
+Future<void> addChild(BuildContext context, {required bool isAssessor}) async {
+  if (isAssessor) return _useInvitation(context);
+  final saved = await Navigator.of(context)
+      .push<bool>(MaterialPageRoute(builder: (_) => const AddChildScreen()));
+  if (saved == true) await childrenStore.load();
+}
+
+Future<void> _useInvitation(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  var pasted = '';
+  final text = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Use invitation'),
+      content: TextField(
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: "Paste the parent's invitation link",
+        ),
+        onChanged: (value) => pasted = value,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(pasted),
+          child: const Text('Add child'),
+        ),
+      ],
+    ),
+  );
+  if (text == null) return;
+  final code = inviteCodeFrom(text);
+  if (code == null) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('That is not an invitation link.')),
+    );
+    return;
+  }
+  try {
+    final child = await ChildApiService().acceptInvite(code);
+    final name = nameFromLink(text);
+    if (name != null) await ChildNames.shared.save(child.id, name);
+    messenger.showSnackBar(const SnackBar(content: Text('Child added.')));
+    await childrenStore.load();
+  } on ApiException catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(error.message)));
+  }
+}
+
 /// Screen displaying the list of registered child profiles.
 /// Profiles and their status are loaded from the backend.
 class ChildrenScreen extends StatefulWidget {
@@ -36,51 +90,6 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
     super.initState();
     if (childrenStore.state != LoadState.ready) {
       childrenStore.load();
-    }
-  }
-
-  Future<void> _useInvitation() async {
-    final messenger = ScaffoldMessenger.of(context);
-    var pasted = '';
-    final text = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Use invitation'),
-        content: TextField(
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: "Paste the parent's invitation link",
-          ),
-          onChanged: (value) => pasted = value,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(pasted),
-            child: const Text('Add child'),
-          ),
-        ],
-      ),
-    );
-    if (text == null) return;
-    final code = inviteCodeFrom(text);
-    if (code == null) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('That is not an invitation link.')),
-      );
-      return;
-    }
-    try {
-      final child = await ChildApiService().acceptInvite(code);
-      final name = nameFromLink(text);
-      if (name != null) await ChildNames.shared.save(child.id, name);
-      messenger.showSnackBar(const SnackBar(content: Text('Child added.')));
-      await childrenStore.load();
-    } on ApiException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -130,16 +139,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: primaryTeal,
         foregroundColor: AppColors.surfaceWhite,
-        onPressed: widget.isAssessor
-            ? _useInvitation
-            : () async {
-                final saved = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(
-                    builder: (context) => const AddChildScreen(),
-                  ),
-                );
-                if (saved == true) childrenStore.load();
-              },
+        onPressed: () => addChild(context, isAssessor: widget.isAssessor),
         icon: Icon(
           widget.isAssessor
               ? Icons.link_rounded

@@ -14,7 +14,7 @@ const String multipleChoice = 'multiple_choice';
 const String openItem = 'open';
 
 /// Activities whose completion requires an audio recording.
-const List<String> recordedActivities = ['reading', 'ran', 'memory'];
+const List<String> recordedActivities = ['reading', 'ran'];
 
 /// Content of Session 1 for one age group, in the shape the app renders.
 Map<String, Object?> session1Content(String ageGroup) {
@@ -32,6 +32,19 @@ Map<String, Map<String, Object?>> phonologicalItems(String ageGroup) {
     for (final section in phonological['sections'] as List)
       for (final item in (section as Map)['items'] as List)
         (item as Map)['id'] as String: Map<String, Object?>.from(item),
+  };
+}
+
+/// Digit-recall trials: item id -> the digits read to the child, e.g.
+/// `MEM_5-7_S01_L1_T1` -> `47`. The app builds the same ids.
+Map<String, String> memoryTrials(String ageGroup) {
+  final content = session1Content(ageGroup);
+  final prefix = 'MEM_${content['age_group']}_${content['session']}';
+  final levels = (content['memory'] as Map)['levels'] as List;
+  return {
+    for (final (l, level) in levels.indexed)
+      for (final (t, trial) in ((level as Map)['trials'] as List).indexed)
+        '${prefix}_L${l + 1}_T${t + 1}': (trial as List).join(),
   };
 }
 

@@ -154,15 +154,16 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
           ),
           (
             'Procedure',
-            'Select Start Recording. Read each sequence aloud and allow the '
-                'child to repeat it. Present every trial, then select Stop & '
-                'Save. The numbers should not be visible to the child.',
+            'Read each sequence aloud, one number per second, and allow the '
+                'child to repeat it. Present every trial, regardless of '
+                'errors. The numbers should not be visible to the child.',
           ),
           (_readAloud, '"${content.memory.script}"'),
           (
             'Recording',
-            'One audio recording covers all trials. It is required to complete '
-                'this module.',
+            'Type the numbers exactly as the child said them, including any '
+                'mistakes. Select No answer if the child does not respond. '
+                'No audio is recorded.',
           ),
         ];
     }
