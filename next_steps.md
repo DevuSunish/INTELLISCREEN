@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/parent-label`.
+Current working branch: `feature/database-overview`.
 
 ---
 
@@ -57,7 +57,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] **Set up Google sign-in** (done, tried on the phone).
 - [x] **Speech to text:** Deepgram key is in `backend\.env` (2026-12-30); checked with a computer-made voice.
 - [ ] Try speech to text on the phone with your own voice, then check the words in the finished assessment.
-- [ ] **Ask your guide/college** whether children's voices may be sent to Deepgram: its terms do not mention children.
+- [x] **Children's voices and Deepgram:** confirmed as okay by the project owner (2026-12-30). Each child still needs the parent's speech-to-text consent in the app.
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
 ## ✅ Done
@@ -70,6 +70,8 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] No repeated buttons: assessments start only on the first tab, history and report are only in Progress, the child page has details, sharing and consent.
 - [x] The parent role is shown as "Parent".
 - [x] Fixed: an answer changed while offline could upload the old answer.
+- [x] Easy-to-read database tables: in the Neon console open Tables and choose the schema `overview` (users, children, assessments, answers, recordings, photos). They are views: always up to date, and they hold no data of their own.
+- [ ] Remove the old automatic test accounts from October (needs the owner's yes).
 - [ ] Build adaptive progress tracking (its place is marked in the Progress tab).
 - [ ] Try the new tabs and the Memory module on the phone.
 
@@ -167,6 +169,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 ## 📌 Decisions
 
+- 2026-12-30: Children's reading recordings may be sent to Deepgram, only with the parent's consent.
 - 2026-12-30: Three tabs only. Progress tracking and the report are one page; adaptive progress tracking will be added there.
 - 2026-12-30: Memory is not recorded; the adult types exactly what the child said.
 - 2026-12-30: New look follows the "Maker" reference; green-lime is used where the reference has yellow, because of the "remove yellow" note below.

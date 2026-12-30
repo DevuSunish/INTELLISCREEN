@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:convert';
 
@@ -7,6 +8,7 @@ import '../core/constants.dart';
 import '../core/speech_to_text.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
+import 'overview.dart';
 import 'store.dart';
 
 /// Parsed Neon / PostgreSQL connection parameters.
@@ -361,6 +363,18 @@ class PostgresDatabaseStore implements DatabaseStore {
         );
       }
     });
+
+    // Only for reading in the Neon console, so a problem here must not stop
+    // the server.
+    try {
+      await _pool.runTx((tx) async {
+        for (final statement in overviewStatements) {
+          await tx.execute(statement);
+        }
+      });
+    } on Exception catch (error) {
+      stderr.writeln('Overview views were not updated: $error');
+    }
   }
 
   static bool _isUniqueViolation(Object error) =>
