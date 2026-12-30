@@ -40,6 +40,7 @@ void registerChildrenRoutes(
         grade: data.grade,
         ownerId: user.id,
         audioConsentAt: data.audioConsent ? DateTime.now().toUtc() : null,
+        photoConsentAt: data.photoConsent ? DateTime.now().toUtc() : null,
       );
       return jsonResponse(
         child.toResponseJson(viewerId: user.id),
@@ -152,7 +153,8 @@ void registerChildrenRoutes(
     return Response(204);
   });
 
-  /// Records or withdraws the guardian's consent to audio recording.
+  /// Records or withdraws the guardian's consent to audio recording
+  /// and to handwriting photos.
   router.put('$prefix/children/<childId>/consent',
       (Request request, String childId) async {
     final child = await ownChild(request, childId);
@@ -160,10 +162,14 @@ void registerChildrenRoutes(
       throw conflictException('Demo profiles do not need consent');
     }
     final consent = validateConsentUpdate(await readJsonObject(request));
-    final updated = await db.setAudioConsent(
-      child.id,
-      consent ? DateTime.now().toUtc() : null,
-    );
+    DateTime? when(bool given) => given ? DateTime.now().toUtc() : null;
+    var updated = child;
+    if (consent.audio case final given?) {
+      updated = await db.setAudioConsent(child.id, when(given));
+    }
+    if (consent.photo case final given?) {
+      updated = await db.setPhotoConsent(child.id, when(given));
+    }
     return jsonResponse(updated.toResponseJson(viewerId: child.ownerId));
   });
 

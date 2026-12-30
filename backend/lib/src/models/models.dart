@@ -48,6 +48,9 @@ class ChildProfileRecord {
   /// When the parent/guardian consented to audio recording; null if not yet.
   final DateTime? audioConsentAt;
 
+  /// When the parent/guardian consented to handwriting photos; null if not yet.
+  final DateTime? photoConsentAt;
+
   const ChildProfileRecord({
     required this.id,
     required this.participantCode,
@@ -57,10 +60,14 @@ class ChildProfileRecord {
     this.ownerId,
     required this.createdAt,
     this.audioConsentAt,
+    this.photoConsentAt,
   });
 
   bool get isDemo =>
       ownerId == null && demoParticipantCodes.contains(participantCode);
+
+  /// Demo profiles never need consent.
+  bool get allowsPhotos => isDemo || photoConsentAt != null;
 
   /// [viewerId] is the account asking: the app shows owner actions only when
   /// `is_owner` is true.
@@ -74,6 +81,8 @@ class ChildProfileRecord {
         'is_demo': isDemo,
         'audio_consent_at':
             audioConsentAt == null ? null : toUtcIso(audioConsentAt!),
+        'photo_consent_at':
+            photoConsentAt == null ? null : toUtcIso(photoConsentAt!),
         'created_at': toUtcIso(createdAt),
       };
 }

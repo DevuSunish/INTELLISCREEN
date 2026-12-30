@@ -32,6 +32,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
   String? _selectedGrade;
   String _selectedGender = 'Prefer not to say';
   bool _audioConsent = false;
+  bool _photoConsent = false;
 
   static const List<String> _gradeOptions = [
     'Pre-K',
@@ -75,6 +76,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
         gender: _selectedGender,
         grade: _selectedGrade,
         audioConsent: _audioConsent,
+        photoConsent: _photoConsent,
       );
       await ChildNames.shared.save(child.id, _nameController.text);
       await ChildNames.shared.saveBirthDate(child.id, _birthDate!);
@@ -278,6 +280,21 @@ class _AddChildScreenState extends State<AddChildScreen> {
                               ),
                               title: const Text(
                                 'The parent/guardian consents to audio recording',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: _photoConsent,
+                              onChanged: (value) => setState(
+                                () => _photoConsent = value ?? false,
+                              ),
+                              title: const Text(
+                                'The parent/guardian consents to photographs of the handwriting',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,

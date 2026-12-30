@@ -69,6 +69,7 @@ class ChildApiService {
     String? gender,
     String? grade,
     bool audioConsent = false,
+    bool photoConsent = false,
   }) async {
     final data = await client.post('/children/', {
       'participant_code': ?participantCode,
@@ -76,6 +77,7 @@ class ChildApiService {
       'gender': gender,
       'grade': grade,
       'audio_consent': audioConsent,
+      'photo_consent': photoConsent,
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }
@@ -104,10 +106,16 @@ class ChildApiService {
   Future<void> removeAssessor(int childId, int assessorId) =>
       client.delete('/children/$childId/assessors/$assessorId');
 
-  /// Records or withdraws the guardian's consent to audio recording.
-  Future<BackendChild> setAudioConsent(int childId, bool consent) async {
+  /// Records or withdraws the guardian's consent to audio recording and to
+  /// handwriting photos. One left out stays as it is.
+  Future<BackendChild> setConsent(
+    int childId, {
+    bool? audio,
+    bool? photo,
+  }) async {
     final data = await client.put('/children/$childId/consent', {
-      'consent': consent,
+      'consent': ?audio,
+      'photo_consent': ?photo,
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }

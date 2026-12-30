@@ -71,7 +71,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Screens fit when the phone is turned sideways, and a running timer is kept (test/landscape_test.dart).
 - [x] Handwriting photos: after each task (Copying, Dictation) a cue asks for its photo before the next task starts. The photo is shown, and can be retaken or deleted. Kept in the Neon database (table `handwriting_photos`); also shown in the finished assessment. Works offline like recordings.
 - [ ] Try a handwriting photo on the phone (camera, gallery, delete).
-- [ ] Decide whether photos also need the parent's consent switch (now only voice does).
+- [x] The photo is required before the next task. Photos have their own parent consent (Add Child and the child page); without it the steps go on without photos. Children added earlier need this consent switched on.
 - [ ] Try the new look on the phone and say what to change.
 
 **2026-12-17**

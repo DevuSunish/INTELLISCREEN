@@ -435,6 +435,14 @@ void registerAssessmentRoutes(
       throw notFoundException('Unknown handwriting task');
     }
     _requireNotSkipped(assessment, 'handwriting');
+    final child = await db.findChildById(assessment.childId);
+    if (child == null) throw notFoundException('Child profile not found');
+    if (!child.allowsPhotos) {
+      throw const ApiHttpException(
+        403,
+        'The parent/guardian has not consented to handwriting photos',
+      );
+    }
 
     final tempDir = storage.tempDir;
     await tempDir.create(recursive: true);
@@ -528,6 +536,21 @@ Future<List<String>> _missingForCompletion(
       missing.add('timer for $itemId');
     }
   });
+
+  // Each handwriting task needs its photo, unless the parent did not consent.
+  if (activityKey == 'handwriting') {
+    final child = await db.findChildById(assessment.childId);
+    if (child != null && child.allowsPhotos) {
+      final photographed = {
+        for (final p in await db.listPhotos(assessment.id)) p.itemId,
+      };
+      timedItemIds(ageGroup).forEach((itemId, key) {
+        if (key == activityKey && !photographed.contains(itemId)) {
+          missing.add('photo for $itemId');
+        }
+      });
+    }
+  }
 
   if (recordedActivities.contains(activityKey) &&
       !recorded.contains(activityKey)) {

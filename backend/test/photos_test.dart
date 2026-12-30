@@ -58,7 +58,11 @@ void main() {
     childId = (await readJsonBody(await app.send(
       'POST',
       '$apiPrefix/children/',
-      jsonBody: {'participant_code': 'P-1', 'age_years': 9},
+      jsonBody: {
+        'participant_code': 'P-1',
+        'age_years': 9,
+        'photo_consent': true,
+      },
       headers: parent,
     )))['id'] as int;
     assessor = await inviteAssessor(app, parent, childId);
@@ -124,6 +128,52 @@ void main() {
     expect((await upload(assessor, photo())).statusCode, 409);
     expect((await call('DELETE', '/$copyId', parent)).statusCode, 204);
     expect(await app.db.findPhoto(id, copyId), isNull);
+  });
+
+  Future<Response> consent(Map<String, Object> body) =>
+      app.send('PUT', '$apiPrefix/children/$childId/consent',
+          jsonBody: body, headers: parent);
+
+  Future<Response> complete() => app.send(
+        'PUT',
+        '$apiPrefix/assessments/$id/activities/handwriting',
+        jsonBody: {'status': 'completed'},
+        headers: assessor,
+      );
+
+  test('photos need their own consent, apart from audio', () async {
+    final withdrawn = await readJsonBody(await consent({
+      'photo_consent': false,
+      'consent': true,
+    }));
+    expect(withdrawn['photo_consent_at'], isNull);
+    expect(withdrawn['audio_consent_at'], isNotNull);
+    expect((await upload(assessor, photo())).statusCode, 403);
+
+    final given = await readJsonBody(await consent({'photo_consent': true}));
+    expect(given['photo_consent_at'], isNotNull);
+    expect(given['audio_consent_at'], isNotNull, reason: 'left as it was');
+    expect((await upload(assessor, photo())).statusCode, 200);
+    expect((await consent({})).statusCode, 422);
+  });
+
+  test('handwriting needs both photos, unless consent was not given', () async {
+    final dictationId = copyId.replaceFirst('COPY', 'DICT');
+    for (final item in [copyId, dictationId]) {
+      await app.send('PUT', '$apiPrefix/assessments/$id/responses/$item',
+          jsonBody: {'duration_ms': 1000}, headers: assessor);
+    }
+    await upload(assessor, photo());
+    final refused = await complete();
+    expect(refused.statusCode, 409);
+    expect(await refused.readAsString(), contains('photo for $dictationId'));
+    await upload(assessor, photo(), itemId: dictationId);
+    expect((await complete()).statusCode, 200);
+
+    await call('DELETE', '/$copyId', assessor);
+    expect((await complete()).statusCode, 409);
+    await consent({'photo_consent': false});
+    expect((await complete()).statusCode, 200);
   });
 
   test('deleting the child deletes the photos', () async {

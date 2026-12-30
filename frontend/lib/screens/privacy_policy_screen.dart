@@ -20,10 +20,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       'What is collected',
-      'Answers and marks from the screening activities, timings, photos of the '
-          'handwriting sheets if they are taken, and, only '
-          'when the parent/guardian has consented, voice recordings of the reading '
-          'and naming tasks. Details hidden in a photo, such as where it was '
+      'Answers and marks from the screening activities, timings, and, only when '
+          'the parent/guardian has consented, photos of the handwriting sheets '
+          'and voice recordings of the reading and naming tasks. Details hidden in a photo, such as where it was '
           'taken, are removed before it is saved.',
     ),
     (
@@ -51,9 +50,10 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       'Consent',
-      'Voice is recorded only after a parent or guardian has consented, and the '
-          'date is saved on the child\'s profile. Without consent the server refuses '
-          'recordings. Consent can be withdrawn at any time on the profile.',
+      'Voice is recorded and handwriting is photographed only after a parent or '
+          'guardian has consented to each, and the dates are saved on the '
+          'child\'s profile. Without consent the server refuses recordings and '
+          'photos. Consent can be withdrawn at any time on the profile.',
     ),
     (
       'Where it is stored',

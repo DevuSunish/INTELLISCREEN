@@ -154,7 +154,11 @@ void main() {
     await settle(tester);
   }
 
-  Future<void> open(WidgetTester tester, {int? age = 9}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    int? age = 9,
+    bool photoConsent = true,
+  }) async {
     tester.view.physicalSize = const Size(720, 1280);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -190,6 +194,7 @@ void main() {
                     grade: 'Grade 4',
                     gender: 'x',
                     isDemoRecord: false,
+                    photoConsentAt: photoConsent ? DateTime(2026) : null,
                   ),
                 ),
               ),
@@ -248,7 +253,9 @@ void main() {
           find.textContaining('before proceeding to the next task'),
           findsOneWidget,
         );
-        expect(find.text('Continue without photo'), findsOneWidget);
+        // Nothing happens until the photo is there.
+        await tap(tester, find.text('Photo required'));
+        expect(find.text('Step 3 of 6'), findsOneWidget);
         await takePhoto();
         expect(photos, hasLength(1));
         await tap(tester, find.text('Next Task'));
@@ -275,6 +282,8 @@ void main() {
     await tap(tester, find.text('Delete Photo'));
     expect(photos, hasLength(1));
     expect(find.text('No photo yet'), findsOneWidget);
+    expect(find.text('Mark Module Completed'), findsNothing);
+    await takePhoto();
     await tap(tester, find.text('Mark Module Completed'));
     expect(statuses['handwriting'], 'completed');
     expect(find.text('1 of 5 modules'), findsOneWidget);
@@ -348,6 +357,28 @@ void main() {
     await tap(tester, find.text('Complete & Save Screening Session'));
     expect(assessment!['status'], 'completed');
     expect(find.text('PROFILE'), findsOneWidget);
+  });
+
+  testWidgets('without photo consent handwriting goes on without photos', (
+    tester,
+  ) async {
+    await open(tester, photoConsent: false);
+    await tap(tester, find.text('Start Assessment'));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    await tap(tester, find.text('Start activity'));
+    await tap(tester, find.text('Show Question'));
+    await tap(tester, find.text('Next'));
+    expect(find.textContaining('has not consented'), findsOneWidget);
+    expect(find.text('Take photo'), findsNothing);
+    await tap(tester, find.text('Next Task'));
+    await tap(tester, find.text('Show Question'));
+    await tap(tester, find.text('Next'));
+    expect(find.text('Take photo'), findsNothing);
+    await tap(tester, find.text('Mark Module Completed'));
+    expect(statuses['handwriting'], 'completed');
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
   });
 
   testWidgets('without an age the group is asked; cancel and return work', (

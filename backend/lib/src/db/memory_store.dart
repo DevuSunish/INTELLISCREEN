@@ -115,6 +115,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     String? grade,
     required int ownerId,
     DateTime? audioConsentAt,
+    DateTime? photoConsentAt,
   }) async {
     if (_children.any((c) => c.participantCode == participantCode)) {
       throw const DuplicateRecordException('Participant code already exists');
@@ -128,6 +129,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
       ownerId: ownerId,
       createdAt: DateTime.now().toUtc(),
       audioConsentAt: audioConsentAt,
+      photoConsentAt: photoConsentAt,
     );
     _children.add(child);
     return child;
@@ -137,10 +139,24 @@ class InMemoryDatabaseStore implements DatabaseStore {
   Future<ChildProfileRecord> setAudioConsent(
     int childId,
     DateTime? audioConsentAt,
-  ) async {
+  ) async =>
+      _replaceConsent(childId, (c) => (audioConsentAt, c.photoConsentAt));
+
+  @override
+  Future<ChildProfileRecord> setPhotoConsent(
+    int childId,
+    DateTime? photoConsentAt,
+  ) async =>
+      _replaceConsent(childId, (c) => (c.audioConsentAt, photoConsentAt));
+
+  ChildProfileRecord _replaceConsent(
+    int childId,
+    (DateTime?, DateTime?) Function(ChildProfileRecord) consents,
+  ) {
     final idx = _children.indexWhere((c) => c.id == childId);
     final c = _children[idx];
-    final updated = ChildProfileRecord(
+    final (audio, photo) = consents(c);
+    return _children[idx] = ChildProfileRecord(
       id: c.id,
       participantCode: c.participantCode,
       ageYears: c.ageYears,
@@ -148,10 +164,9 @@ class InMemoryDatabaseStore implements DatabaseStore {
       grade: c.grade,
       ownerId: c.ownerId,
       createdAt: c.createdAt,
-      audioConsentAt: audioConsentAt,
+      audioConsentAt: audio,
+      photoConsentAt: photo,
     );
-    _children[idx] = updated;
-    return updated;
   }
 
   @override

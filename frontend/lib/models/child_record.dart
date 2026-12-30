@@ -83,6 +83,9 @@ class ChildRecord {
   /// Demo profiles never need consent.
   final DateTime? audioConsentAt;
 
+  /// The same for photos of the child's handwriting.
+  final DateTime? photoConsentAt;
+
   const ChildRecord({
     required this.backendId,
     required this.participantCode,
@@ -96,9 +99,11 @@ class ChildRecord {
     this.isDemoRecord = true,
     this.isOwner = true,
     this.audioConsentAt,
+    this.photoConsentAt,
   });
 
   bool get canRecordAudio => isDemoRecord || audioConsentAt != null;
+  bool get canTakePhotos => isDemoRecord || photoConsentAt != null;
 
   /// Maps a backend profile to the UI, adding demo presentation details if known.
   factory ChildRecord.fromBackend(
@@ -125,6 +130,7 @@ class ChildRecord {
       isDemoRecord: child.isDemo,
       isOwner: child.isOwner,
       audioConsentAt: child.audioConsentAt,
+      photoConsentAt: child.photoConsentAt,
     );
   }
 
@@ -220,10 +226,18 @@ class ChildrenStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Records or withdraws the guardian's consent to audio recording and
-  /// returns the updated profile.
-  Future<ChildRecord> setAudioConsent(ChildRecord child, bool consent) async {
-    final saved = await api.setAudioConsent(child.backendId, consent);
+  /// Records or withdraws the guardian's consent to audio recording or to
+  /// handwriting photos, and returns the updated profile.
+  Future<ChildRecord> setConsent(
+    ChildRecord child, {
+    bool? audio,
+    bool? photo,
+  }) async {
+    final saved = await api.setConsent(
+      child.backendId,
+      audio: audio,
+      photo: photo,
+    );
     final updated = await _record(saved);
     _children = [
       for (final c in _children) c.backendId == child.backendId ? updated : c,

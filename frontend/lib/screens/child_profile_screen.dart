@@ -99,12 +99,16 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (mounted) setState(() => child = updated);
   }
 
-  Future<void> _setConsent(bool consent) async {
+  Future<void> _setConsent({bool? audio, bool? photo}) async {
     if (_savingConsent) return;
     setState(() => _savingConsent = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final updated = await childrenStore.setAudioConsent(child, consent);
+      final updated = await childrenStore.setConsent(
+        child,
+        audio: audio,
+        photo: photo,
+      );
       if (mounted) setState(() => child = updated);
     } on ApiException catch (error) {
       messenger.showSnackBar(
@@ -115,9 +119,32 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     }
   }
 
+  bool get _allConsented =>
+      child.audioConsentAt != null && child.photoConsentAt != null;
+
+  Widget _consentSwitch({
+    required String title,
+    required String missing,
+    required DateTime? givenAt,
+    required ValueChanged<bool> onChanged,
+  }) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    value: givenAt != null,
+    onChanged: _savingConsent ? null : onChanged,
+    title: Text(
+      title,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    ),
+    subtitle: Text(
+      givenAt == null
+          ? 'Not given yet: $missing'
+          : 'Consent given on ${formatDate(givenAt)}.',
+      style: const TextStyle(fontSize: 12.5),
+    ),
+  );
+
   /// Consent and withdrawal, shown for real (non-demo) profiles only.
   Widget _privacyCard() {
-    final consented = child.audioConsentAt != null;
     return Card(
       color: AppColors.pink,
       child: Padding(
@@ -133,20 +160,18 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 color: AppColors.textHeading,
               ),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: consented,
-              onChanged: _savingConsent ? null : _setConsent,
-              title: const Text(
-                'Parent/guardian consented to audio recording',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                consented
-                    ? 'Consent given on ${formatDate(child.audioConsentAt!)}.'
-                    : 'Not given yet: voice tasks cannot be recorded for this child.',
-                style: const TextStyle(fontSize: 12.5),
-              ),
+            _consentSwitch(
+              title: 'Parent/guardian consented to audio recording',
+              missing: 'voice tasks cannot be recorded for this child.',
+              givenAt: child.audioConsentAt,
+              onChanged: (given) => _setConsent(audio: given),
+            ),
+            _consentSwitch(
+              title:
+                  'Parent/guardian consented to photographs of the handwriting',
+              missing: 'handwriting tasks are completed without photos.',
+              givenAt: child.photoConsentAt,
+              onChanged: (given) => _setConsent(photo: given),
             ),
             Wrap(
               spacing: 8,
@@ -256,16 +281,19 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     );
   }
 
-  /// Once consent is given, the card becomes this: what was agreed, the policy
+  /// Once both consents are given, the card becomes this: what was agreed, the policy
   /// and a way to withdraw.
   Future<void> _showConsent() async {
-    final withdraw = await showDialog<bool>(
+    final withdraw = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Privacy and consent'),
         content: Text(
           'Parent/guardian consented to audio recording on '
-          '${formatDate(child.audioConsentAt!)}.',
+          '${formatDate(child.audioConsentAt!)} and to photographs of the '
+          'handwriting on ${formatDate(child.photoConsentAt!)}.\n\n'
+          'After withdrawal nothing new is recorded or photographed. A saved '
+          'handwriting photo can be deleted where it is shown.',
         ),
         actions: [
           TextButton(
@@ -275,18 +303,26 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
             child: const Text('Privacy policy'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(context).pop('audio'),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('Withdraw consent'),
+            child: const Text('Withdraw audio consent'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => Navigator.of(context).pop('photo'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Withdraw photo consent'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
             child: const Text('Close'),
           ),
         ],
       ),
     );
-    if (withdraw == true && mounted) await _setConsent(false);
+    if (withdraw == null || !mounted) return;
+    await (withdraw == 'audio'
+        ? _setConsent(audio: false)
+        : _setConsent(photo: false));
   }
 
   /// Who the child is, on one sky card with white detail pills.
@@ -401,9 +437,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
           ),
         ),
         actions: [
-          if (!child.isDemoRecord &&
-              child.isOwner &&
-              child.audioConsentAt != null)
+          if (!child.isDemoRecord && child.isOwner && _allConsented)
             IconButton(
               tooltip: 'Privacy and consent',
               icon: const Icon(Icons.verified_user_outlined),
@@ -430,7 +464,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                   if (!child.isDemoRecord && child.isOwner) ...[
                     const SizedBox(height: 14),
                     SharingCard(child: child),
-                    if (child.audioConsentAt == null) ...[
+                    if (!_allConsented) ...[
                       const SizedBox(height: 14),
                       _privacyCard(),
                     ],

@@ -166,6 +166,9 @@ class PostgresDatabaseStore implements DatabaseStore {
         'ALTER TABLE child_profiles ADD COLUMN IF NOT EXISTS audio_consent_at TIMESTAMPTZ',
       );
       await tx.execute(
+        'ALTER TABLE child_profiles ADD COLUMN IF NOT EXISTS photo_consent_at TIMESTAMPTZ',
+      );
+      await tx.execute(
         'CREATE INDEX IF NOT EXISTS ix_child_profiles_participant_code ON child_profiles (participant_code)',
       );
       await tx.execute(
@@ -399,6 +402,7 @@ class PostgresDatabaseStore implements DatabaseStore {
         audioConsentAt: row['audio_consent_at'] == null
             ? null
             : _asDateTime(row['audio_consent_at']),
+        photoConsentAt: _asOptionalDateTime(row['photo_consent_at']),
       );
 
   static ActivityStatusRecord _mapActivity(Map<String, dynamic> row) =>
@@ -534,13 +538,14 @@ class PostgresDatabaseStore implements DatabaseStore {
     String? grade,
     required int ownerId,
     DateTime? audioConsentAt,
+    DateTime? photoConsentAt,
   }) async {
     try {
       final result = await _pool.execute(
         Sql.named(
-          'INSERT INTO child_profiles (participant_code, age_years, gender, grade, owner_id, audio_consent_at) '
-          'VALUES (@code, @age, @gender, @grade, @ownerId, @consent) '
-          'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at',
+          'INSERT INTO child_profiles (participant_code, age_years, gender, grade, owner_id, audio_consent_at, photo_consent_at) '
+          'VALUES (@code, @age, @gender, @grade, @ownerId, @consent, @photoConsent) '
+          'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at',
         ),
         parameters: {
           'code': participantCode,
@@ -549,6 +554,7 @@ class PostgresDatabaseStore implements DatabaseStore {
           'grade': grade,
           'ownerId': ownerId,
           'consent': audioConsentAt,
+          'photoConsent': photoConsentAt,
         },
       );
       return _mapChild(result.single.toColumnMap());
@@ -564,14 +570,29 @@ class PostgresDatabaseStore implements DatabaseStore {
   Future<ChildProfileRecord> setAudioConsent(
     int childId,
     DateTime? audioConsentAt,
+  ) =>
+      _setConsent(childId, 'audio_consent_at', audioConsentAt);
+
+  @override
+  Future<ChildProfileRecord> setPhotoConsent(
+    int childId,
+    DateTime? photoConsentAt,
+  ) =>
+      _setConsent(childId, 'photo_consent_at', photoConsentAt);
+
+  /// [column] is one of the two fixed names above, never user input.
+  Future<ChildProfileRecord> _setConsent(
+    int childId,
+    String column,
+    DateTime? consentAt,
   ) async {
     final result = await _pool.execute(
       Sql.named(
-        'UPDATE child_profiles SET audio_consent_at = @consent '
+        'UPDATE child_profiles SET $column = @consent '
         'WHERE id = @childId '
-        'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at',
+        'RETURNING id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at',
       ),
-      parameters: {'childId': childId, 'consent': audioConsentAt},
+      parameters: {'childId': childId, 'consent': consentAt},
     );
     return _mapChild(result.single.toColumnMap());
   }
@@ -710,7 +731,7 @@ class PostgresDatabaseStore implements DatabaseStore {
   Future<List<ChildProfileRecord>> listAccessibleChildren(int userId) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at '
+        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at '
         'FROM child_profiles '
         'WHERE owner_id = @userId '
         'OR (owner_id IS NULL AND participant_code = ANY(@demoCodes)) '
@@ -732,7 +753,7 @@ class PostgresDatabaseStore implements DatabaseStore {
   ) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at '
+        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at '
         'FROM child_profiles '
         'WHERE id = @childId AND ('
         '  owner_id = @userId '
@@ -754,7 +775,7 @@ class PostgresDatabaseStore implements DatabaseStore {
   Future<ChildProfileRecord?> findChildById(int childId) async {
     final result = await _pool.execute(
       Sql.named(
-        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at '
+        'SELECT id, participant_code, age_years, gender, grade, owner_id, created_at, audio_consent_at, photo_consent_at '
         'FROM child_profiles WHERE id = @childId LIMIT 1',
       ),
       parameters: {'childId': childId},

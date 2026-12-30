@@ -56,7 +56,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('"Write this."'), findsNothing);
-    await next('Continue without photo');
+    await next('Next Task');
     expect(find.text('"Write this."'), findsOneWidget);
     expect(find.textContaining('Said sentence'), findsNothing);
     await next('Show Question');

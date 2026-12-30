@@ -739,15 +739,22 @@ class _HandwritingPagesState extends State<HandwritingPages> {
   /// The cue to photograph a task's sheet before moving on.
   Widget _photoPage(String title, String cue, TimedTask task) {
     final controller = widget.controller;
+    final allowed = controller.photosAllowed;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HighlightHeadline(title, highlight: 'Take a photo'),
+          HighlightHeadline(
+            title,
+            highlight: allowed ? 'Take a photo' : 'No photo',
+          ),
           const SizedBox(height: 12),
           Text(
-            cue,
+            allowed
+                ? cue
+                : 'The parent or guardian has not consented to photographs of '
+                      'the handwriting. Please continue without a photo.',
             style: const TextStyle(
               fontSize: 18,
               height: 1.4,
@@ -755,32 +762,36 @@ class _HandwritingPagesState extends State<HandwritingPages> {
               color: AppColors.navy,
             ),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Include the handwriting only. The child and their name should not '
-            'be visible.',
-            style: TextStyle(fontSize: 14, color: AppColors.navy),
-          ),
-          const SizedBox(height: 14),
-          InkCard(
-            child: HandwritingPhoto(
-              title: 'Handwriting photo',
-              version: controller.photoVersion(task.id),
-              waiting: controller.photoWaiting(task.id),
-              load: () => controller.loadPhoto(task.id),
-              onPick: controller.hasActiveAssessment
-                  ? ({required camera}) async {
-                      final path = await PhotoPicker.shared.pick(
-                        camera: camera,
-                      );
-                      if (path != null) {
-                        await controller.savePhoto(task.id, path);
-                      }
-                    }
-                  : null,
-              onDelete: () => controller.deletePhoto(task.id),
+          if (allowed) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'Include the handwriting only. The child and their name should not '
+              'be visible.',
+              style: TextStyle(fontSize: 14, color: AppColors.navy),
             ),
-          ),
+            const SizedBox(height: 14),
+          ] else
+            const SizedBox(height: 14),
+          if (allowed || controller.photoVersion(task.id) != null)
+            InkCard(
+              child: HandwritingPhoto(
+                title: 'Handwriting photo',
+                version: controller.photoVersion(task.id),
+                waiting: controller.photoWaiting(task.id),
+                load: () => controller.loadPhoto(task.id),
+                onPick: controller.hasActiveAssessment && allowed
+                    ? ({required camera}) async {
+                        final path = await PhotoPicker.shared.pick(
+                          camera: camera,
+                        );
+                        if (path != null) {
+                          await controller.savePhoto(task.id, path);
+                        }
+                      }
+                    : null,
+                onDelete: () => controller.deletePhoto(task.id),
+              ),
+            ),
         ],
       ),
     );
@@ -880,17 +891,19 @@ class _HandwritingPagesState extends State<HandwritingPages> {
       ),
     ];
     final last = _step == pages.length - 1;
-    final forward = last
+    // A photo page is left only with its photo, where the parent consented.
+    final photoTask = switch (_step) {
+      2 => copy,
+      5 => dictation,
+      _ => null,
+    };
+    final needsPhoto =
+        photoTask != null && widget.controller.needsPhoto(photoTask.id);
+    final forward = needsPhoto
+        ? 'Photo required'
+        : last
         ? 'Mark Module Completed'
-        : switch (_step % 3) {
-            0 => 'Show Question',
-            1 => 'Next',
-            // The photo is asked for, but the session can go on without it.
-            _ =>
-              widget.controller.photoVersion(copy.id) == null
-                  ? 'Continue without photo'
-                  : 'Next Task',
-          };
+        : const ['Show Question', 'Next', 'Next Task'][_step % 3];
 
     return Scaffold(
       // Lilac to listen, mint to write and photograph.
@@ -942,7 +955,9 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                   ],
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: last
+                      onPressed: needsPhoto
+                          ? null
+                          : last
                           ? widget.onComplete
                           : () => setState(() => _step++),
                       iconAlignment: IconAlignment.end,

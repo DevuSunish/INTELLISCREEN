@@ -37,6 +37,7 @@ abstract interface class DatabaseStore {
     String? grade,
     required int ownerId,
     DateTime? audioConsentAt,
+    DateTime? photoConsentAt,
   });
 
   /// Records (or, with null, withdraws) the guardian's consent to audio
@@ -44,6 +45,12 @@ abstract interface class DatabaseStore {
   Future<ChildProfileRecord> setAudioConsent(
     int childId,
     DateTime? audioConsentAt,
+  );
+
+  /// The same for photos of the child's handwriting.
+  Future<ChildProfileRecord> setPhotoConsent(
+    int childId,
+    DateTime? photoConsentAt,
   );
 
   /// Deletes a child and everything recorded about them (assessments,

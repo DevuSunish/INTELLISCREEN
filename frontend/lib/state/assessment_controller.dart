@@ -88,6 +88,16 @@ class AssessmentController extends ChangeNotifier {
   SavedResponse? responseFor(String itemId) => _responses[itemId];
   SavedRecording? recordingFor(String activityKey) => _recordings[activityKey];
 
+  /// The server refused photos: consent was withdrawn since the child loaded.
+  bool _photosRefused = false;
+
+  /// Handwriting is photographed only with the parent's consent.
+  bool get photosAllowed => child.canTakePhotos && !_photosRefused;
+
+  /// The task's photo still has to be taken before going on.
+  bool needsPhoto(String itemId) =>
+      hasActiveAssessment && photosAllowed && photoVersion(itemId) == null;
+
   /// Changes whenever the task's photo does; null when there is none.
   Object? photoVersion(String itemId) =>
       _waitingPhotos[itemId] ?? _photos[itemId]?.updatedAt;
@@ -344,6 +354,7 @@ class AssessmentController extends ChangeNotifier {
       _photos = {..._photos, itemId: saved};
       _waitingPhotos = Map.of(_waitingPhotos)..remove(itemId);
     } on ApiException catch (error) {
+      if (error.statusCode == 403) _photosRefused = true;
       if (!error.isNetworkError) rethrow;
       // No internet: keep the photo on the tablet and upload it later.
       await _outbox.addPhoto(

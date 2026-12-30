@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' show Image, encodeJpg;
 import 'package:intelliscreen_backend/intelliscreen_backend.dart';
 import 'package:intelliscreen_backend/src/core/content.dart';
 import 'package:shelf/shelf.dart';
@@ -206,25 +207,24 @@ Uint8List wavBytes([double seconds = 0.5, int rate = 16000]) {
   return bytes.buffer.asUint8List();
 }
 
-Future<Response> uploadRecording(
+Future<Response> _uploadFile(
   TestApp app,
   Map<String, String> headers,
-  int assessmentId,
-  String key, [
-  List<int>? data,
-]) {
+  String path,
+  List<int> data,
+) {
   const boundary = 'intelliscreen-test-boundary';
   final body = BytesBuilder()
     ..add(utf8.encode(
       '--$boundary\r\n'
-      'content-disposition: form-data; name="file"; filename="$key.wav"\r\n'
-      'content-type: audio/wav\r\n\r\n',
+      'content-disposition: form-data; name="file"; filename="upload"\r\n'
+      'content-type: application/octet-stream\r\n\r\n',
     ))
-    ..add(data ?? wavBytes())
+    ..add(data)
     ..add(utf8.encode('\r\n--$boundary--\r\n'));
   return app.send(
     'PUT',
-    '$apiPrefix/assessments/$assessmentId/recordings/$key',
+    '$apiPrefix/assessments/$path',
     rawBody: body.takeBytes(),
     headers: {
       ...headers,
@@ -232,6 +232,25 @@ Future<Response> uploadRecording(
     },
   );
 }
+
+Future<Response> uploadRecording(
+  TestApp app,
+  Map<String, String> headers,
+  int assessmentId,
+  String key, [
+  List<int>? data,
+]) =>
+    _uploadFile(
+        app, headers, '$assessmentId/recordings/$key', data ?? wavBytes());
+
+Future<Response> uploadPhoto(
+  TestApp app,
+  Map<String, String> headers,
+  int assessmentId,
+  String itemId,
+) =>
+    _uploadFile(app, headers, '$assessmentId/photos/$itemId',
+        encodeJpg(Image(width: 8, height: 8)));
 
 /// Record everything a module needs before it can be completed.
 Future<void> recordModuleData(
@@ -269,6 +288,9 @@ Future<void> recordModuleData(
         jsonBody: {'duration_ms': 1500},
         headers: headers,
       ));
+      if (key == 'handwriting') {
+        await expectOk(uploadPhoto(app, headers, assessmentId, entry.key));
+      }
     }
   }
   if (recordedActivities.contains(key)) {

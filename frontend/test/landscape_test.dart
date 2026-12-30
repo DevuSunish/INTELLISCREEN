@@ -211,7 +211,7 @@ void main() {
     for (final button in [
       'Show Question',
       'Next',
-      'Continue without photo',
+      'Next Task',
       'Show Question',
       'Start',
     ]) {
@@ -226,6 +226,6 @@ void main() {
     expect(find.text('Stop & Save'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await turn(tester, sideways);
-    expect(find.text('No photo yet'), findsOneWidget);
+    expect(find.textContaining('has not consented'), findsOneWidget);
   });
 }

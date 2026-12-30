@@ -17,6 +17,9 @@ class BackendChild {
   /// When the parent/guardian consented to audio recording; null if not yet.
   final DateTime? audioConsentAt;
 
+  /// The same for photos of the child's handwriting.
+  final DateTime? photoConsentAt;
+
   const BackendChild({
     required this.id,
     required this.participantCode,
@@ -27,6 +30,7 @@ class BackendChild {
     this.isOwner = true,
     this.createdAt,
     this.audioConsentAt,
+    this.photoConsentAt,
   });
 
   factory BackendChild.fromJson(Map<String, dynamic> json) => BackendChild(
@@ -39,6 +43,7 @@ class BackendChild {
     isOwner: json['is_owner'] != false,
     createdAt: readOptionalDate(json, 'created_at'),
     audioConsentAt: readOptionalDate(json, 'audio_consent_at'),
+    photoConsentAt: readOptionalDate(json, 'photo_consent_at'),
   );
 }
 
