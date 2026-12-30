@@ -225,43 +225,50 @@ void main() {
     await tester.pump(const Duration(seconds: 5)); // the "started" message
     await settle(tester);
 
-    // Handwriting: both timers, Back, and completing.
+    // Handwriting: each task is timed, then photographed before the next one.
     await tap(tester, find.text('Start activity'));
-    expect(find.text('Step 1 of 5'), findsOneWidget);
+    expect(find.text('Step 1 of 6'), findsOneWidget);
+    Future<void> takePhoto() async {
+      expect(find.text('No photo yet'), findsOneWidget);
+      await tap(tester, find.text('Take photo'));
+      await settle(tester); // the upload, then loading the picture
+      expect(find.byType(Image), findsOneWidget);
+    }
+
     for (var task = 0; task < 2; task++) {
       await tap(tester, find.text('Show Question'));
       await tap(tester, find.text('Start'));
       await tap(tester, find.text('Stop & Save'));
       expect(find.textContaining('Saved time:'), findsOneWidget);
+      await tap(tester, find.text('Back'));
+      await tap(tester, find.text('Show Question'));
+      await tap(tester, find.text('Next'));
       if (task == 0) {
-        await tap(tester, find.text('Back'));
-        await tap(tester, find.text('Show Question'));
-        await tap(tester, find.text('Next'));
+        expect(find.textContaining('Before the next task'), findsOneWidget);
+        expect(find.text('Continue without photo'), findsOneWidget);
+        await takePhoto();
+        expect(photos, hasLength(1));
+        await tap(tester, find.text('Next Task'));
+        expect(find.text('Step 4 of 6'), findsOneWidget);
       }
     }
     expect(answers, hasLength(2));
 
-    // Photos: take both, enlarge, replace, delete.
-    await tap(tester, find.text('Next'));
-    expect(find.text('Step 5 of 5'), findsOneWidget);
-    expect(find.text('No photo yet'), findsNWidgets(2));
-    await tap(tester, find.text('Take photo').first);
-    await tap(tester, find.text('Take photo'));
-    await settle(tester); // the upload, then loading the picture
+    // The last photo: take, enlarge, replace, delete.
+    expect(find.text('Step 6 of 6'), findsOneWidget);
+    await takePhoto();
     expect(photos, hasLength(2));
     expect(picker.camera, [true, true]);
-    final pictures = find.byType(Image, skipOffstage: false);
-    expect(pictures, findsNWidgets(2));
-    await tap(tester, pictures.first);
+    await tap(tester, find.byType(Image));
     expect(find.byType(InteractiveViewer), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
-    await tap(tester, find.text('Gallery').first);
+    await tap(tester, find.text('Gallery'));
     expect(picker.camera.last, isFalse);
-    await tap(tester, find.text('Delete').first);
+    await tap(tester, find.text('Delete'));
     await tap(tester, find.text('Keep Photo'));
     expect(photos, hasLength(2));
-    await tap(tester, find.text('Delete').first);
+    await tap(tester, find.text('Delete'));
     await tap(tester, find.text('Delete Photo'));
     expect(photos, hasLength(1));
     expect(find.text('No photo yet'), findsOneWidget);

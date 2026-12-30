@@ -208,7 +208,13 @@ void main() {
       ),
       1,
     );
-    for (final button in ['Show Question', 'Next', 'Show Question', 'Start']) {
+    for (final button in [
+      'Show Question',
+      'Next',
+      'Continue without photo',
+      'Show Question',
+      'Start',
+    ]) {
       await tester.tap(find.text(button));
       await settle(tester);
     }
@@ -220,6 +226,6 @@ void main() {
     expect(find.text('Stop & Save'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await turn(tester, sideways);
-    expect(find.text('No photo yet'), findsNWidgets(2));
+    expect(find.text('No photo yet'), findsOneWidget);
   });
 }

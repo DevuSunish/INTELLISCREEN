@@ -69,7 +69,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] New accounts must choose Parent or Assessor (nothing is chosen beforehand). Google sign-in says so when the email already has an account.
 - [x] New test runs a whole session and presses every assessment button (test/assessment_flow_test.dart).
 - [x] Screens fit when the phone is turned sideways, and a running timer is kept (test/landscape_test.dart).
-- [x] Handwriting photos: a fifth step takes or picks one photo per task (Copying, Dictation), shows it, and can retake or delete it. Kept in the Neon database (table `handwriting_photos`); also shown in the finished assessment. Works offline like recordings.
+- [x] Handwriting photos: after each task (Copying, Dictation) a cue asks for its photo before the next task starts. The photo is shown, and can be retaken or deleted. Kept in the Neon database (table `handwriting_photos`); also shown in the finished assessment. Works offline like recordings.
 - [ ] Try a handwriting photo on the phone (camera, gallery, delete).
 - [ ] Decide whether photos also need the parent's consent switch (now only voice does).
 - [ ] Try the new look on the phone and say what to change.

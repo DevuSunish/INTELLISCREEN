@@ -51,13 +51,16 @@ void main() {
     expect(find.text('Copy sentence'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
     await next('Next');
+    expect(find.textContaining('Before the next task'), findsOneWidget);
+    expect(find.text('"Write this."'), findsNothing);
+    await next('Continue without photo');
     expect(find.text('"Write this."'), findsOneWidget);
     expect(find.textContaining('Said sentence'), findsNothing);
     await next('Show Question');
     expect(find.textContaining('Said sentence'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
     await next('Next');
-    expect(find.text('No photo yet'), findsNWidgets(2));
+    expect(find.text('No photo yet'), findsOneWidget);
     expect(find.text('Next'), findsNothing);
     expect(find.text('Mark Module Completed'), findsOneWidget);
   });

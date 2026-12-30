@@ -610,7 +610,7 @@ class _StepsState extends State<_Steps> {
 }
 
 /// Handwriting as full screens, one after the other: each task's instruction,
-/// then the task with its timer, and last the photos of the sheets.
+/// the task with its timer, then a photo of the sheet.
 class HandwritingPages extends StatefulWidget {
   final AssessmentController controller;
   final AssessmentContent content;
@@ -730,39 +730,50 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     );
   }
 
-  /// Photos of the finished sheets, one per task.
-  Widget _photosPage() {
+  /// The cue to photograph a task's sheet before moving on.
+  Widget _photoPage(String title, String cue, TimedTask task) {
     final controller = widget.controller;
-    Widget photo(String title, TimedTask task) => InkCard(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: HandwritingPhoto(
-        title: title,
-        version: controller.photoVersion(task.id),
-        waiting: controller.photoWaiting(task.id),
-        load: () => controller.loadPhoto(task.id),
-        onPick: controller.hasActiveAssessment
-            ? ({required camera}) async {
-                final path = await PhotoPicker.shared.pick(camera: camera);
-                if (path != null) await controller.savePhoto(task.id, path);
-              }
-            : null,
-        onDelete: () => controller.deletePhoto(task.id),
-      ),
-    );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const HighlightHeadline('Handwriting:', highlight: 'Photos'),
-          const SizedBox(height: 8),
+          HighlightHeadline(title, highlight: 'Take a photo'),
+          const SizedBox(height: 12),
+          Text(
+            cue,
+            style: const TextStyle(
+              fontSize: 18,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: AppColors.navy,
+            ),
+          ),
+          const SizedBox(height: 6),
           const Text(
             'Photograph the writing only, without the child or their name.',
             style: TextStyle(fontSize: 14, color: AppColors.navy),
           ),
           const SizedBox(height: 14),
-          photo('Copying', widget.content.copy),
-          photo('Dictation', widget.content.dictation),
+          InkCard(
+            child: HandwritingPhoto(
+              title: 'Handwriting photo',
+              version: controller.photoVersion(task.id),
+              waiting: controller.photoWaiting(task.id),
+              load: () => controller.loadPhoto(task.id),
+              onPick: controller.hasActiveAssessment
+                  ? ({required camera}) async {
+                      final path = await PhotoPicker.shared.pick(
+                        camera: camera,
+                      );
+                      if (path != null) {
+                        await controller.savePhoto(task.id, path);
+                      }
+                    }
+                  : null,
+              onDelete: () => controller.deletePhoto(task.id),
+            ),
+          ),
         ],
       ),
     );
@@ -819,6 +830,11 @@ class _HandwritingPagesState extends State<HandwritingPages> {
         ],
       ),
       _page('Copying:', 'Task', top: _timer(copy), text: [_main(copy.text)]),
+      _photoPage(
+        'Copying:',
+        'Before the next task, take a photo of the copied text.',
+        copy,
+      ),
       _page(
         'Dictation:',
         'Instructions',
@@ -839,18 +855,28 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           _small('Please keep the paper sheet for the photo in the next step.'),
         ],
       ),
-      _photosPage(),
+      _photoPage(
+        'Dictation:',
+        'To finish, take a photo of the dictated sentence.',
+        dictation,
+      ),
     ];
     final last = _step == pages.length - 1;
     final forward = last
         ? 'Mark Module Completed'
-        : _step == 0 || _step == 2
-        ? 'Show Question'
-        : 'Next';
+        : switch (_step % 3) {
+            0 => 'Show Question',
+            1 => 'Next',
+            // The photo is asked for, but the session can go on without it.
+            _ =>
+              widget.controller.photoVersion(copy.id) == null
+                  ? 'Continue without photo'
+                  : 'Next Task',
+          };
 
     return Scaffold(
-      // Lilac to listen, mint to write.
-      backgroundColor: _step.isEven
+      // Lilac to listen, mint to write and photograph.
+      backgroundColor: _step % 3 == 0
           ? AppColors.pageLilac
           : AppColors.surfaceSoft,
       appBar: AppBar(
