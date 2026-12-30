@@ -8,6 +8,7 @@ import 'offline_banner.dart';
 import '../widgets/reading_words.dart';
 import '../services/photo_picker.dart';
 import '../theme/app_colors.dart';
+import '../widgets/fit_whole.dart';
 import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
 import '../models/child_record.dart';
@@ -282,9 +283,19 @@ class _TimedRecorderState extends State<_TimedRecorder> {
 
   AssessmentController get controller => widget.controller;
 
+  /// Tells the full screen, which shows this same timer, to rebuild.
+  final _changes = ValueNotifier(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _changes.value++;
+  }
+
   @override
   void dispose() {
     _ticker?.cancel();
+    _changes.dispose();
     _recorder.discard();
     super.dispose();
   }
@@ -373,6 +384,15 @@ class _TimedRecorderState extends State<_TimedRecorder> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// Opens [content] over the whole screen with this timer above it. A running
+  /// timer goes on when it is opened or made small again.
+  void openFullScreen(Widget content) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _FullScreenTask(recorder: this, content: content),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -567,6 +587,172 @@ class _TimedRecorderState extends State<_TimedRecorder> {
   }
 }
 
+/// A task's text or grid over the whole screen: the time, Start or Stop, and a
+/// button that makes it small again.
+class _FullScreenTask extends StatelessWidget {
+  const _FullScreenTask({required this.recorder, required this.content});
+
+  final _TimedRecorderState recorder;
+  final Widget content;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.cream,
+    body: SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
+            child: ValueListenableBuilder(
+              valueListenable: recorder._changes,
+              builder: (context, _, _) => _bar(context),
+            ),
+          ),
+          const Divider(height: 2, thickness: 2, color: AppColors.border),
+          Expanded(child: content),
+        ],
+      ),
+    ),
+  );
+
+  Widget _bar(BuildContext context) {
+    final running = recorder._stopwatch.isRunning;
+    final saving = recorder._saving;
+    final canStart = recorder.controller.canRecord(recorder.widget.activityKey);
+    return Row(
+      children: [
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _elapsedLabel(recorder._stopwatch.elapsed),
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                fontFeatures: [FontFeature.tabularFigures()],
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: running ? AppColors.navy : AppColors.primaryBtn,
+            minimumSize: const Size(0, 48),
+          ),
+          onPressed: saving
+              ? null
+              : running
+              ? () async {
+                  await recorder._stop();
+                  // Back to the page with the saved time and the next step.
+                  if (context.mounted) Navigator.of(context).pop();
+                }
+              : canStart
+              ? recorder._start
+              : null,
+          icon: Icon(
+            running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            size: 24,
+          ),
+          label: Text(
+            saving
+                ? 'Saving…'
+                : running
+                ? 'Stop'
+                : 'Start',
+          ),
+        ),
+        IconButton(
+          tooltip: 'Minimize',
+          icon: const Icon(
+            Icons.close_fullscreen_rounded,
+            color: AppColors.navy,
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+  }
+}
+
+/// All of a text at once, as large as the screen allows.
+class _LargeText extends StatelessWidget {
+  const _LargeText(this.text, {this.note});
+
+  final String text;
+
+  /// A line for the adult above the text.
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (note != null) ...[
+          InkChip(note!, color: AppColors.lavender),
+          const SizedBox(height: 12),
+        ],
+        Expanded(
+          child: FitWhole(
+            largest: 2.6,
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 22,
+                height: 1.45,
+                fontWeight: FontWeight.w500,
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Opens [full] over the whole screen when [child] is touched, with a small
+/// button in the corner that says so.
+class _Enlargeable extends StatelessWidget {
+  const _Enlargeable({
+    required this.recorder,
+    required this.full,
+    required this.child,
+  });
+
+  final GlobalKey<_TimedRecorderState> recorder;
+  final Widget full;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => recorder.currentState?.openFullScreen(full);
+    return GestureDetector(
+      onTap: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: open,
+              icon: const Icon(Icons.open_in_full_rounded, size: 18),
+              label: const Text('Full screen'),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
 // --- Modules ---------------------------------------------------------------------
 
 /// Shows one [steps] entry at a time, with Back and Next.
@@ -627,38 +813,21 @@ class _StepsState extends State<_Steps> {
   }
 }
 
-/// Text at its full size on a card; long text scrolls, with a visible bar.
-class _ScrollingCard extends StatefulWidget {
+/// Text on a card. All of it shows without scrolling; long text is drawn
+/// smaller, and "Full screen" shows it large.
+class _WholeCard extends StatelessWidget {
   final List<Widget> children;
 
-  const _ScrollingCard({required this.children});
-
-  @override
-  State<_ScrollingCard> createState() => _ScrollingCardState();
-}
-
-class _ScrollingCardState extends State<_ScrollingCard> {
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
+  const _WholeCard({required this.children});
 
   @override
   Widget build(BuildContext context) => InkCard(
-    padding: const EdgeInsets.fromLTRB(18, 14, 6, 14),
-    child: Scrollbar(
-      controller: _scroll,
-      thumbVisibility: true,
-      child: SingleChildScrollView(
-        controller: _scroll,
-        padding: const EdgeInsets.only(right: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: widget.children,
-        ),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+    child: FitWhole(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
     ),
   );
@@ -690,10 +859,13 @@ class _HandwritingPagesState extends State<HandwritingPages> {
   int _step = 0;
 
   /// Keep a running timer when turning the phone moves it on the page.
-  final _timerKeys = <String, GlobalKey>{};
+  final _timerKeys = <String, GlobalKey<_TimedRecorderState>>{};
+
+  GlobalKey<_TimedRecorderState> _timerKey(TimedTask task) =>
+      _timerKeys.putIfAbsent(task.id, GlobalKey.new);
 
   Widget _timer(TimedTask task) => _TimedRecorder(
-    key: _timerKeys.putIfAbsent(task.id, GlobalKey.new),
+    key: _timerKey(task),
     controller: widget.controller,
     activityKey: 'handwriting',
     timedItemId: task.id,
@@ -701,8 +873,8 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     big: true,
   );
 
-  /// One screen: the headline, then [top] (the timer), then [text] on a card,
-  /// which scrolls if it is long; the text is never made smaller. With the phone on its side the card
+  /// One screen: the headline, then [top] (the timer), then all of [text] on a
+  /// card, without scrolling. With the phone on its side the card
   /// goes beside the rest. The mascot shows on instruction pages only, never
   /// beside the child's task.
   Widget _page(
@@ -714,7 +886,7 @@ class _HandwritingPagesState extends State<HandwritingPages> {
   }) {
     final short = _isShort(context);
     final headline = HighlightHeadline(title, highlight: highlight);
-    final card = _ScrollingCard(children: text);
+    final card = _WholeCard(children: text);
     return Padding(
       padding: short
           ? const EdgeInsets.fromLTRB(20, 2, 20, 8)
@@ -877,7 +1049,18 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           ),
         ],
       ),
-      _page('Copying:', 'Task', top: _timer(copy), text: [_main(copy.text)]),
+      _page(
+        'Copying:',
+        'Task',
+        top: _timer(copy),
+        text: [
+          _Enlargeable(
+            recorder: _timerKey(copy),
+            full: _LargeText(copy.text),
+            child: _main(copy.text),
+          ),
+        ],
+      ),
       _photoPage(
         'Copying:',
         'Please photograph the copied text before proceeding to the next task.',
@@ -903,7 +1086,11 @@ class _HandwritingPagesState extends State<HandwritingPages> {
         top: _timer(dictation),
         text: [
           _badge('Read aloud. Do not show to the child'),
-          _main(dictation.text),
+          _Enlargeable(
+            recorder: _timerKey(dictation),
+            full: _LargeText(dictation.text, note: 'Do not show to the child'),
+            child: _main(dictation.text),
+          ),
           _small(
             'Select Stop & Save when the child has finished writing. Retain the '
             'sheet for the photograph in the next step.',
@@ -1010,11 +1197,21 @@ class _HandwritingPagesState extends State<HandwritingPages> {
   }
 }
 
-class _ReadingModule extends StatelessWidget {
+class _ReadingModule extends StatefulWidget {
   final AssessmentController controller;
   final ReadingContent reading;
 
   const _ReadingModule({required this.controller, required this.reading});
+
+  @override
+  State<_ReadingModule> createState() => _ReadingModuleState();
+}
+
+class _ReadingModuleState extends State<_ReadingModule> {
+  final _recorder = GlobalKey<_TimedRecorderState>();
+
+  AssessmentController get controller => widget.controller;
+  ReadingContent get reading => widget.reading;
 
   @override
   Widget build(BuildContext context) {
@@ -1029,8 +1226,13 @@ class _ReadingModule extends StatelessWidget {
           style: TextStyle(fontSize: 12.5, color: _muted),
         ),
         const SizedBox(height: 4),
-        _ChildText(reading.passage),
+        _Enlargeable(
+          recorder: _recorder,
+          full: _LargeText(reading.passage),
+          child: _ChildText(reading.passage),
+        ),
         _TimedRecorder(
+          key: _recorder,
           controller: controller,
           activityKey: 'reading',
           recordActivity: 'reading',
@@ -1304,11 +1506,56 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
   }
 }
 
-class _RanModule extends StatelessWidget {
+class _RanModule extends StatefulWidget {
   final AssessmentController controller;
   final RanContent ran;
 
   const _RanModule({required this.controller, required this.ran});
+
+  @override
+  State<_RanModule> createState() => _RanModuleState();
+}
+
+class _RanModuleState extends State<_RanModule> {
+  final _recorder = GlobalKey<_TimedRecorderState>();
+
+  AssessmentController get controller => widget.controller;
+  RanContent get ran => widget.ran;
+
+  /// The grid as large as fits, all items at one size.
+  Widget _largeGrid(bool hasWords) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Center(
+      child: FittedBox(
+        child: Column(
+          children: [
+            for (final row in ran.rows)
+              Row(
+                children: [
+                  for (final cell in row)
+                    SizedBox(
+                      width: hasWords ? 100 : 62,
+                      height: 74,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          cell.display,
+                          semanticsLabel: cell.label,
+                          style: TextStyle(
+                            fontSize: hasWords ? 24 : 40,
+                            fontWeight: FontWeight.w700,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1324,45 +1571,50 @@ class _RanModule extends StatelessWidget {
           ran.script,
           note: 'Say "${ran.goScript}" and select Start immediately.',
         ),
-        Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceSoft,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border, width: 1.5),
-          ),
-          child: Column(
-            children: [
-              for (final row in ran.rows)
-                Row(
-                  children: [
-                    for (final cell in row)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          // Shrinks instead of breaking a word in two.
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              cell.display,
-                              textAlign: TextAlign.center,
-                              semanticsLabel: cell.label,
-                              style: TextStyle(
-                                fontSize: hasWords ? 24 : 40,
-                                fontWeight: FontWeight.w700,
-                                color: _ink,
+        _Enlargeable(
+          recorder: _recorder,
+          full: _largeGrid(hasWords),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border, width: 1.5),
+            ),
+            child: Column(
+              children: [
+                for (final row in ran.rows)
+                  Row(
+                    children: [
+                      for (final cell in row)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            // Shrinks instead of breaking a word in two.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                cell.display,
+                                textAlign: TextAlign.center,
+                                semanticsLabel: cell.label,
+                                style: TextStyle(
+                                  fontSize: hasWords ? 24 : 40,
+                                  fontWeight: FontWeight.w700,
+                                  color: _ink,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-            ],
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
         _TimedRecorder(
+          key: _recorder,
           controller: controller,
           activityKey: 'ran',
           timedItemId: ran.id,
