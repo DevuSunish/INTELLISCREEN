@@ -274,6 +274,29 @@ class ItemResponseValues {
 
 /// A WAV recording of one activity; the file lives under the recordings
 /// directory. Re-recording replaces both the file and this row.
+/// A photo of one handwriting task's sheet. The picture itself stays in the
+/// database and is read separately.
+class HandwritingPhotoRecord {
+  final int assessmentId;
+  final String itemId;
+  final int sizeBytes;
+  final DateTime updatedAt;
+
+  const HandwritingPhotoRecord({
+    required this.assessmentId,
+    required this.itemId,
+    required this.sizeBytes,
+    required this.updatedAt,
+  });
+
+  Map<String, dynamic> toResponseJson() => {
+        'assessment_id': assessmentId,
+        'item_id': itemId,
+        'size_bytes': sizeBytes,
+        'updated_at': toUtcIso(updatedAt),
+      };
+}
+
 class AudioRecordingRecord {
   final int id;
   final int assessmentId;

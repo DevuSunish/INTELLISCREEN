@@ -142,7 +142,7 @@ Future<int> receiveMultipartFile(
         await for (final chunk in part) {
           size += chunk.length;
           if (size > maxBytes) {
-            throw const ApiHttpException(413, 'Recording is too large');
+            throw const ApiHttpException(413, 'The file is too large');
           }
           sink.add(chunk);
         }

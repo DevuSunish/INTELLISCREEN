@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:convert';
 
 import 'package:postgres/postgres.dart';
@@ -287,6 +288,18 @@ class PostgresDatabaseStore implements DatabaseStore {
       await tx.execute(
         'ALTER TABLE audio_recordings ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ',
       );
+
+      // The pictures themselves are kept in the database, one per task.
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS handwriting_photos (
+          assessment_id INTEGER NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+          item_id VARCHAR(100) NOT NULL,
+          image BYTEA NOT NULL,
+          size_bytes INTEGER NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (assessment_id, item_id)
+        )
+      ''');
 
       await tx.execute('''
         CREATE TABLE IF NOT EXISTS child_invites (
@@ -578,6 +591,7 @@ class PostgresDatabaseStore implements DatabaseStore {
       final paths = [for (final r in files) r[0] as String];
       for (final table in [
         'audio_recordings',
+        'handwriting_photos',
         'item_responses',
         'screening_results',
         'activity_statuses',
@@ -1081,6 +1095,79 @@ class PostgresDatabaseStore implements DatabaseStore {
       );
       return _mapResponse(rows.single.toColumnMap());
     });
+  }
+
+  static HandwritingPhotoRecord _mapPhoto(Map<String, dynamic> row) =>
+      HandwritingPhotoRecord(
+        assessmentId: row['assessment_id'] as int,
+        itemId: row['item_id'] as String,
+        sizeBytes: row['size_bytes'] as int,
+        updatedAt: _asDateTime(row['updated_at']),
+      );
+
+  @override
+  Future<List<HandwritingPhotoRecord>> listPhotos(int assessmentId) async {
+    final rows = await _pool.execute(
+      Sql.named(
+        'SELECT assessment_id, item_id, size_bytes, updated_at '
+        'FROM handwriting_photos WHERE assessment_id = @id ORDER BY item_id',
+      ),
+      parameters: {'id': assessmentId},
+    );
+    return [for (final r in rows) _mapPhoto(r.toColumnMap())];
+  }
+
+  @override
+  Future<Uint8List?> findPhoto(int assessmentId, String itemId) async {
+    final rows = await _pool.execute(
+      Sql.named(
+        'SELECT image FROM handwriting_photos '
+        'WHERE assessment_id = @id AND item_id = @itemId',
+      ),
+      parameters: {'id': assessmentId, 'itemId': itemId},
+    );
+    return rows.isEmpty
+        ? null
+        : Uint8List.fromList(rows.single[0] as List<int>);
+  }
+
+  @override
+  Future<HandwritingPhotoRecord> savePhoto({
+    required int assessmentId,
+    required String itemId,
+    required Uint8List jpeg,
+  }) =>
+      _pool.runTx((tx) async {
+        await _markActivityStarted(tx, assessmentId, 'handwriting');
+        final rows = await tx.execute(
+          Sql.named(
+            'INSERT INTO handwriting_photos '
+            '(assessment_id, item_id, image, size_bytes) '
+            'VALUES (@id, @itemId, @image, @size) '
+            'ON CONFLICT (assessment_id, item_id) DO UPDATE SET '
+            'image = EXCLUDED.image, size_bytes = EXCLUDED.size_bytes, '
+            'updated_at = NOW() '
+            'RETURNING assessment_id, item_id, size_bytes, updated_at',
+          ),
+          parameters: {
+            'id': assessmentId,
+            'itemId': itemId,
+            'image': TypedValue(Type.byteArray, jpeg),
+            'size': jpeg.length,
+          },
+        );
+        return _mapPhoto(rows.single.toColumnMap());
+      });
+
+  @override
+  Future<void> deletePhoto(int assessmentId, String itemId) async {
+    await _pool.execute(
+      Sql.named(
+        'DELETE FROM handwriting_photos '
+        'WHERE assessment_id = @id AND item_id = @itemId',
+      ),
+      parameters: {'id': assessmentId, 'itemId': itemId},
+    );
   }
 
   @override

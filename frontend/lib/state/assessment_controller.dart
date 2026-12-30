@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -17,7 +18,16 @@ class AssessmentController extends ChangeNotifier {
     ChildApiService? api,
     OfflineOutbox? outbox,
   }) : _api = api ?? ChildApiService(),
-       _outbox = outbox ?? OfflineOutbox.shared;
+       _outbox = outbox ?? OfflineOutbox.shared {
+    // A waiting photo may upload in the background.
+    _outbox.pending.addListener(notifyListeners);
+  }
+
+  @override
+  void dispose() {
+    _outbox.pending.removeListener(notifyListeners);
+    super.dispose();
+  }
 
   final OfflineOutbox _outbox;
 
@@ -46,6 +56,10 @@ class AssessmentController extends ChangeNotifier {
   AssessmentContent? _content;
   Map<String, SavedResponse> _responses = const {};
   Map<String, SavedRecording> _recordings = const {};
+  Map<String, SavedPhoto> _photos = const {};
+
+  /// Photos taken without internet, by task: shown from memory.
+  Map<String, Uint8List> _waitingPhotos = const {};
   bool _loading = false;
   bool _busy = false;
   String? _loadError;
@@ -73,6 +87,17 @@ class AssessmentController extends ChangeNotifier {
 
   SavedResponse? responseFor(String itemId) => _responses[itemId];
   SavedRecording? recordingFor(String activityKey) => _recordings[activityKey];
+
+  /// Changes whenever the task's photo does; null when there is none.
+  Object? photoVersion(String itemId) =>
+      _waitingPhotos[itemId] ?? _photos[itemId]?.updatedAt;
+
+  /// Not yet uploaded.
+  bool photoWaiting(String itemId) =>
+      _assessment != null && _outbox.hasPhoto(_assessment!.id, itemId);
+
+  Future<Uint8List> loadPhoto(String itemId) async =>
+      _waitingPhotos[itemId] ?? await _api.getPhoto(_assessment!.id, itemId);
 
   int get completedCount => _assessment?.completedActivityCount ?? 0;
 
@@ -112,12 +137,15 @@ class AssessmentController extends ChangeNotifier {
       _responses = const {};
       _confirmed = const {};
       _recordings = const {};
+      _photos = const {};
+      _waitingPhotos = const {};
       return;
     }
     final results = await Future.wait([
       _api.getContent(current.id),
       _api.getResponses(current.id),
       _api.getRecordings(current.id),
+      _api.getPhotos(current.id),
     ]);
     _content = results[0] as AssessmentContent;
     _responses = {
@@ -129,6 +157,10 @@ class AssessmentController extends ChangeNotifier {
       for (final recording in results[2] as List<SavedRecording>)
         recording.activityKey: recording,
     };
+    _photos = {
+      for (final photo in results[3] as List<SavedPhoto>) photo.itemId: photo,
+    };
+    _waitingPhotos = const {};
   }
 
   // Answers (marks, chosen options, remarks) are shown at once and saved in the
@@ -297,6 +329,55 @@ class AssessmentController extends ChangeNotifier {
           // Only a temporary copy; the backend has the recording.
         }
       });
+
+  /// Saves the photo of one handwriting task and removes the temporary file.
+  Future<void> savePhoto(String itemId, String filePath) => _run(() async {
+    final current = _requireActive();
+    final file = File(filePath);
+    try {
+      final saved = await _api.uploadPhoto(
+        assessmentId: current.id,
+        itemId: itemId,
+        filePath: filePath,
+      );
+      await _outbox.removePhoto(current.id, itemId);
+      _photos = {..._photos, itemId: saved};
+      _waitingPhotos = Map.of(_waitingPhotos)..remove(itemId);
+    } on ApiException catch (error) {
+      if (!error.isNetworkError) rethrow;
+      // No internet: keep the photo on the tablet and upload it later.
+      await _outbox.addPhoto(
+        assessmentId: current.id,
+        itemId: itemId,
+        filePath: filePath,
+      );
+      _waitingPhotos = {..._waitingPhotos, itemId: await file.readAsBytes()};
+    }
+    _markStarted('handwriting');
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // Only a temporary copy.
+    }
+  });
+
+  /// Deletes a task's photo from this device and from the database.
+  Future<void> deletePhoto(String itemId) => _run(() async {
+    final current = _assessment!;
+    final wasWaiting = await _outbox.removePhoto(current.id, itemId);
+    if (wasWaiting) {
+      _waitingPhotos = Map.of(_waitingPhotos)..remove(itemId);
+    }
+    try {
+      await _api.deletePhoto(current.id, itemId);
+    } on ApiException catch (error) {
+      // Never reached the server, so there is nothing to delete there.
+      if (error.isNetworkError && wasWaiting && _photos[itemId] == null) return;
+      rethrow;
+    }
+    _photos = Map.of(_photos)..remove(itemId);
+    _waitingPhotos = Map.of(_waitingPhotos)..remove(itemId);
+  });
 
   /// Mirrors the backend, which moves a module to in progress when data is saved.
   void _markStarted(String activityKey) {

@@ -56,6 +56,8 @@ void main() {
     await next('Show Question');
     expect(find.textContaining('Said sentence'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
+    await next('Next');
+    expect(find.text('No photo yet'), findsNWidgets(2));
     expect(find.text('Next'), findsNothing);
     expect(find.text('Mark Module Completed'), findsOneWidget);
   });

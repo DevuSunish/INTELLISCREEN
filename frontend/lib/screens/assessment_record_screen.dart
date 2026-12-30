@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
+import '../widgets/handwriting_photo.dart';
 import 'children_screen.dart' show LoadErrorCard;
 
 /// Read-only view of what was saved for one assessment: marks, chosen options,
@@ -24,6 +25,7 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
   AssessmentContent? _content;
   Map<String, SavedResponse> _responses = const {};
   Map<String, SavedRecording> _recordings = const {};
+  Map<String, SavedPhoto> _photos = const {};
   bool _loading = true;
   String? _error;
 
@@ -44,6 +46,7 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
         _api.getContent(id),
         _api.getResponses(id),
         _api.getRecordings(id),
+        _api.getPhotos(id),
       ]);
       _content = results[0] as AssessmentContent;
       _responses = {
@@ -52,6 +55,7 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
       _recordings = {
         for (final r in results[2] as List<SavedRecording>) r.activityKey: r,
       };
+      _photos = {for (final p in results[3] as List<SavedPhoto>) p.itemId: p};
     } on ApiException catch (error) {
       _error = error.message;
     }
@@ -62,6 +66,22 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
     final ms = _responses[itemId]?.durationMs;
     return ms == null ? 'not recorded' : formatDuration(ms);
   }
+
+  /// The saved handwriting photo of a task; it can still be deleted here.
+  Widget _photoOf(String title, String itemId) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: HandwritingPhoto(
+      title: title,
+      version: _photos[itemId]?.updatedAt,
+      load: () => _api.getPhoto(widget.assessment.id, itemId),
+      onDelete: () async {
+        await _api.deletePhoto(widget.assessment.id, itemId);
+        if (mounted) {
+          setState(() => _photos = Map.of(_photos)..remove(itemId));
+        }
+      },
+    ),
+  );
 
   String _recordingOf(String activityKey) {
     final recording = _recordings[activityKey];
@@ -211,6 +231,8 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                         _line(
                           'Dictation (${content.dictation.id}): ${_durationOf(content.dictation.id)}',
                         ),
+                        _photoOf('Copying photo', content.copy.id),
+                        _photoOf('Dictation photo', content.dictation.id),
                       ]),
                       _section('reading', 'Reading', [
                         _line('Audio: ${_recordingOf('reading')}'),

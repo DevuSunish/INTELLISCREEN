@@ -77,7 +77,7 @@ void main() {
 
   /// A piece of the first task on each module's questions page.
   final expected = {
-    'handwriting': 'Step 1 of 4',
+    'handwriting': 'Step 1 of 5',
     'reading': 'Our school has a small garden',
     'phonological': 'Question 1 of 8',
     'ran': 'Start (Timer + Recording)',
@@ -171,7 +171,7 @@ void main() {
     await tester.ensureVisible(title);
     await tester.tap(title);
     await settle(tester);
-    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
   });
 
   testWidgets('Start while the questions are loading shows no extra screen', (
@@ -209,6 +209,6 @@ void main() {
     );
     slowContent!.complete();
     await settle(tester);
-    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
   });
 }

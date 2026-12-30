@@ -115,7 +115,7 @@ class ScreeningActivities {
       id: 'handwriting',
       title: 'Handwriting',
       shortTitle: 'Handwriting',
-      shortDescription: 'Copying and dictation on paper. The app times each task; the sheet is photographed separately.',
+      shortDescription: 'Copying and dictation on paper. The app times each task; the sheets are photographed at the end.',
       icon: Icons.draw_outlined,
       accentColor: AppColors.primaryBtn,
     ),

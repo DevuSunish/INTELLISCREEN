@@ -137,6 +137,53 @@ class OfflineOutbox {
     await _save();
   }
 
+  /// Copies a handwriting photo into the outbox.
+  Future<void> addPhoto({
+    required int assessmentId,
+    required String itemId,
+    required String filePath,
+  }) async {
+    await removePhoto(assessmentId, itemId);
+    final folder = Directory('${(await _dir()).path}/photos');
+    await folder.create(recursive: true);
+    // A new name each time: an earlier photo may be uploading right now.
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final copy = '${folder.path}/$assessmentId-$itemId-$stamp.jpg';
+    await File(filePath).copy(copy);
+    (await _load()).add({
+      'type': 'photo',
+      'assessment_id': assessmentId,
+      'item_id': itemId,
+      'path': copy,
+    });
+    await _save();
+  }
+
+  bool hasPhoto(int assessmentId, String itemId) => (_entries ?? const []).any(
+    (e) =>
+        e['type'] == 'photo' &&
+        e['assessment_id'] == assessmentId &&
+        e['item_id'] == itemId,
+  );
+
+  /// Drops a photo that is still waiting. True if there was one.
+  Future<bool> removePhoto(int assessmentId, String itemId) async {
+    final entries = await _load();
+    final waiting = [
+      for (final e in entries)
+        if (e['type'] == 'photo' &&
+            e['assessment_id'] == assessmentId &&
+            e['item_id'] == itemId)
+          e,
+    ];
+    for (final entry in waiting) {
+      entries.remove(entry);
+      await _deleteFile(entry['path'] as String);
+    }
+    if (waiting.isNotEmpty) await _save();
+    return waiting.isNotEmpty;
+  }
+
   /// Sends everything that is waiting, oldest first. Stops at the first
   /// network failure or sign-in problem and keeps the rest. Changes the server
   /// refuses for good (4xx) are dropped and noted in [dropped].
@@ -159,14 +206,22 @@ class OfflineOutbox {
             );
           } else {
             final path = entry['path'] as String;
-            if (await File(path).exists()) {
+            if (!await File(path).exists()) {
+              // Deleted meanwhile: nothing to send.
+            } else if (entry['type'] == 'photo') {
+              await api.uploadPhoto(
+                assessmentId: entry['assessment_id'] as int,
+                itemId: entry['item_id'] as String,
+                filePath: path,
+              );
+            } else {
               await api.uploadRecording(
                 assessmentId: entry['assessment_id'] as int,
                 activityKey: entry['activity_key'] as String,
                 filePath: path,
               );
             }
-            await _deleteAudio(path);
+            await _deleteFile(path);
           }
         } on ApiException catch (error) {
           if (error.isNetworkError ||
@@ -175,10 +230,12 @@ class OfflineOutbox {
             break;
           }
           dropped.add(error.message);
-          if (entry['type'] == 'recording')
-            await _deleteAudio(entry['path'] as String);
+          if (entry['type'] != 'answer') {
+            await _deleteFile(entry['path'] as String);
+          }
         }
-        entries.removeAt(0);
+        // Not by position: the list may have changed during the upload.
+        entries.remove(entry);
         await _save();
       }
     } finally {
@@ -186,7 +243,7 @@ class OfflineOutbox {
     }
   }
 
-  Future<void> _deleteAudio(String path) async {
+  Future<void> _deleteFile(String path) async {
     try {
       await File(path).delete();
     } on FileSystemException {

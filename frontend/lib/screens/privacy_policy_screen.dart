@@ -20,9 +20,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       'What is collected',
-      'Answers and marks from the screening activities, timings, and, only '
+      'Answers and marks from the screening activities, timings, photos of the '
+          'handwriting sheets if they are taken, and, only '
           'when the parent/guardian has consented, voice recordings of the reading '
-          'and naming tasks.',
+          'and naming tasks. Details hidden in a photo, such as where it was '
+          'taken, are removed before it is saved.',
     ),
     (
       'Your account',
@@ -44,7 +46,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       'Saving',
-      'Answers, timings and recordings are saved to our server as you go, and '
+      'Answers, timings, photos and recordings are saved to our server as you go, and '
           'are restored when you return.',
     ),
     (
@@ -66,7 +68,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       'Withdrawal and deletion',
       'On the Profile tab, "Delete child profile" permanently removes '
-          'the profile, assessments, answers, results and recordings.',
+          'the profile, assessments, answers, results, photos and recordings. A '
+          'single handwriting photo can be deleted where it is shown.',
     ),
     (
       'Not a diagnosis',

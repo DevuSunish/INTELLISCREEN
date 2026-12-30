@@ -324,6 +324,19 @@ class SavedRecording {
   );
 }
 
+/// A handwriting photo saved in the backend's database.
+class SavedPhoto {
+  final String itemId;
+  final String updatedAt;
+
+  const SavedPhoto({required this.itemId, required this.updatedAt});
+
+  factory SavedPhoto.fromJson(Map<String, dynamic> json) => SavedPhoto(
+    itemId: readString(json, 'item_id'),
+    updatedAt: readString(json, 'updated_at'),
+  );
+}
+
 String formatDuration(int milliseconds) {
   final seconds = milliseconds / 1000;
   final minutes = seconds ~/ 60;

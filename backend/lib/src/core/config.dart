@@ -12,6 +12,7 @@ class BackendConfig {
 
   /// Largest accepted WAV upload.
   static const int maxRecordingBytes = 200 * 1024 * 1024;
+  static const int maxPhotoBytes = 15 * 1024 * 1024;
 
   /// Local origins allowed to call the API from a browser (Flutter web debug runs).
   static final RegExp corsOriginRegex = RegExp(

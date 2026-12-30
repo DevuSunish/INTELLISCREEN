@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -15,6 +16,7 @@ import '../screening/adapter.dart';
 import '../screening/service.dart';
 import '../storage/recording_storage.dart';
 import 'middleware.dart';
+import 'photos.dart';
 import 'recordings.dart';
 import 'validation.dart';
 
@@ -395,6 +397,76 @@ void registerAssessmentRoutes(
     } finally {
       if (await temp.exists()) await temp.delete();
     }
+  });
+
+  const photoPath = '/assessments/<assessmentId>/photos';
+
+  /// Which handwriting tasks have a photo.
+  router.get('$prefix$photoPath', (
+    Request request,
+    String assessmentId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    final photos = await db.listPhotos(assessment.id);
+    return jsonResponse([for (final p in photos) p.toResponseJson()]);
+  });
+
+  /// One photo, as base64 JPEG.
+  router.get('$prefix$photoPath/<itemId>', (
+    Request request,
+    String assessmentId,
+    String itemId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    final jpeg = await db.findPhoto(assessment.id, itemId);
+    if (jpeg == null) throw notFoundException('Photo not found');
+    return jsonResponse({'item_id': itemId, 'jpeg_base64': base64Encode(jpeg)});
+  });
+
+  /// Store the photo of one handwriting task, replacing an earlier one.
+  router.put('$prefix$photoPath/<itemId>', (
+    Request request,
+    String assessmentId,
+    String itemId,
+  ) async {
+    final assessment = await ownedAssessment(request, assessmentId);
+    _requireInProgress(assessment);
+    if (timedItemIds(_requireAgeGroup(assessment))[itemId] != 'handwriting') {
+      throw notFoundException('Unknown handwriting task');
+    }
+    _requireNotSkipped(assessment, 'handwriting');
+
+    final tempDir = storage.tempDir;
+    await tempDir.create(recursive: true);
+    final suffix = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final temp = File('${tempDir.path}/photo-$suffix.part');
+    try {
+      await receiveMultipartFile(
+        request,
+        temp,
+        maxBytes: BackendConfig.maxPhotoBytes,
+      );
+      final saved = await db.savePhoto(
+        assessmentId: assessment.id,
+        itemId: itemId,
+        jpeg: await cleanPhoto(await temp.readAsBytes()),
+      );
+      return jsonResponse(saved.toResponseJson());
+    } finally {
+      if (await temp.exists()) await temp.delete();
+    }
+  });
+
+  /// Delete a photo for good, also after the assessment is finished. Whoever
+  /// ran the assessment and the child's parent may do this. Repeating is harmless.
+  router.delete('$prefix$photoPath/<itemId>', (
+    Request request,
+    String assessmentId,
+    String itemId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    await db.deletePhoto(assessment.id, itemId);
+    return Response(204);
   });
 }
 

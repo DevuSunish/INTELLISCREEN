@@ -8,18 +8,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/models/child_record.dart';
 import 'package:frontend/screens/assessment_workflow_screen.dart';
 import 'package:frontend/services/api_client.dart';
+import 'package:frontend/services/photo_picker.dart';
 import 'package:frontend/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+const tinyPicture =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+class _FakePicker extends PhotoPicker {
+  final camera = <bool>[];
+
+  @override
+  Future<String?> pick({required bool camera}) async {
+    this.camera.add(camera);
+    final folder = Directory.systemTemp.createTempSync('photo-');
+    final file = File('${folder.path}/p.png')
+      ..writeAsBytesSync(base64Decode(tinyPicture));
+    return file.path;
+  }
+}
+
 /// Every button of the assessment screens, against a small in-memory server.
 /// Runs on a small phone with large text, so nothing may overflow either.
 void main() {
+  var uploads = 0;
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Map<String, Object?>? assessment;
   late Map<String, String> statuses;
   late Map<String, Map<String, Object?>> answers;
+  late Map<String, String> photos;
+  late _FakePicker picker;
 
   Map<String, Object?> body() => {
     ...assessment!,
@@ -33,6 +53,8 @@ void main() {
     assessment = null;
     statuses = {};
     answers = {};
+    photos = {};
+    PhotoPicker.shared = picker = _FakePicker();
     FlutterSecureStorage.setMockInitialValues({});
     final documents = Directory.systemTemp.createTempSync('flow-').path;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -52,7 +74,8 @@ void main() {
       httpClient: MockClient((request) async {
         final parts = request.url.pathSegments;
         final path = request.url.path;
-        final sent = request.body.isEmpty
+        final upload = path.contains('/photos/') && request.method == 'PUT';
+        final sent = upload || request.body.isEmpty
             ? const <String, Object?>{}
             : jsonDecode(request.body) as Map<String, Object?>;
         Object? reply = <Object>[];
@@ -67,6 +90,15 @@ void main() {
             'created_at': '2026-12-17T10:00:00Z',
           };
           reply = body();
+        } else if (path.contains('/photos/')) {
+          final item = parts.last;
+          if (upload) photos[item] = 'version ${++uploads}';
+          if (request.method == 'DELETE') photos.remove(item);
+          reply = {
+            'item_id': item,
+            'updated_at': photos[item],
+            'jpeg_base64': tinyPicture,
+          };
         } else if (path.endsWith('/content')) {
           reply = content;
         } else if (parts.contains('activities')) {
@@ -195,7 +227,7 @@ void main() {
 
     // Handwriting: both timers, Back, and completing.
     await tap(tester, find.text('Start activity'));
-    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
     for (var task = 0; task < 2; task++) {
       await tap(tester, find.text('Show Question'));
       await tap(tester, find.text('Start'));
@@ -208,6 +240,31 @@ void main() {
       }
     }
     expect(answers, hasLength(2));
+
+    // Photos: take both, enlarge, replace, delete.
+    await tap(tester, find.text('Next'));
+    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(find.text('No photo yet'), findsNWidgets(2));
+    await tap(tester, find.text('Take photo').first);
+    await tap(tester, find.text('Take photo'));
+    await settle(tester); // the upload, then loading the picture
+    expect(photos, hasLength(2));
+    expect(picker.camera, [true, true]);
+    final pictures = find.byType(Image, skipOffstage: false);
+    expect(pictures, findsNWidgets(2));
+    await tap(tester, pictures.first);
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    await tap(tester, find.text('Gallery').first);
+    expect(picker.camera.last, isFalse);
+    await tap(tester, find.text('Delete').first);
+    await tap(tester, find.text('Keep Photo'));
+    expect(photos, hasLength(2));
+    await tap(tester, find.text('Delete').first);
+    await tap(tester, find.text('Delete Photo'));
+    expect(photos, hasLength(1));
+    expect(find.text('No photo yet'), findsOneWidget);
     await tap(tester, find.text('Mark Module Completed'));
     expect(statuses['handwriting'], 'completed');
     expect(find.text('1 of 5 modules'), findsOneWidget);

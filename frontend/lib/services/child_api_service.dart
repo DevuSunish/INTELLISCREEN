@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../models/assessment_activity.dart';
 import '../models/assessment_content.dart';
 import '../models/json_utils.dart';
@@ -186,6 +189,44 @@ class ChildApiService {
     );
     return client.parse(() => SavedRecording.fromJson(asJsonMap(data)));
   }
+
+  String _photoPath(int assessmentId, String itemId) =>
+      '/assessments/$assessmentId/photos/${Uri.encodeComponent(itemId)}';
+
+  Future<List<SavedPhoto>> getPhotos(int assessmentId) async {
+    final data = await client.get('/assessments/$assessmentId/photos');
+    return client.parse(
+      () =>
+          asJsonList(data)
+              .map((item) => SavedPhoto.fromJson(asJsonMap(item)))
+              .toList(),
+    );
+  }
+
+  /// The JPEG of one handwriting photo.
+  Future<Uint8List> getPhoto(int assessmentId, String itemId) async {
+    final data = await client.get(_photoPath(assessmentId, itemId));
+    return client.parse(
+      () => base64Decode(readString(asJsonMap(data), 'jpeg_base64')),
+    );
+  }
+
+  /// Uploads a photo; it replaces any earlier one of the task.
+  Future<SavedPhoto> uploadPhoto({
+    required int assessmentId,
+    required String itemId,
+    required String filePath,
+  }) async {
+    final data = await client.putFile(
+      _photoPath(assessmentId, itemId),
+      filePath,
+      contentType: 'image/jpeg',
+    );
+    return client.parse(() => SavedPhoto.fromJson(asJsonMap(data)));
+  }
+
+  Future<void> deletePhoto(int assessmentId, String itemId) =>
+      client.delete(_photoPath(assessmentId, itemId));
 
   Future<ActivityStatus> setActivityStatus({
     required int assessmentId,

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/handwriting_photo.dart';
+import '../services/photo_picker.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
@@ -608,7 +610,7 @@ class _StepsState extends State<_Steps> {
 }
 
 /// Handwriting as full screens, one after the other: each task's instruction,
-/// then the task with its timer.
+/// then the task with its timer, and last the photos of the sheets.
 class HandwritingPages extends StatefulWidget {
   final AssessmentController controller;
   final AssessmentContent content;
@@ -728,6 +730,44 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     );
   }
 
+  /// Photos of the finished sheets, one per task.
+  Widget _photosPage() {
+    final controller = widget.controller;
+    Widget photo(String title, TimedTask task) => InkCard(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: HandwritingPhoto(
+        title: title,
+        version: controller.photoVersion(task.id),
+        waiting: controller.photoWaiting(task.id),
+        load: () => controller.loadPhoto(task.id),
+        onPick: controller.hasActiveAssessment
+            ? ({required camera}) async {
+                final path = await PhotoPicker.shared.pick(camera: camera);
+                if (path != null) await controller.savePhoto(task.id, path);
+              }
+            : null,
+        onDelete: () => controller.deletePhoto(task.id),
+      ),
+    );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HighlightHeadline('Handwriting:', highlight: 'Photos'),
+          const SizedBox(height: 8),
+          const Text(
+            'Photograph the writing only, without the child or their name.',
+            style: TextStyle(fontSize: 14, color: AppColors.navy),
+          ),
+          const SizedBox(height: 14),
+          photo('Copying', widget.content.copy),
+          photo('Dictation', widget.content.dictation),
+        ],
+      ),
+    );
+  }
+
   /// A phone on its side.
   static bool _isShort(BuildContext context) =>
       MediaQuery.sizeOf(context).height < 520;
@@ -796,14 +836,15 @@ class _HandwritingPagesState extends State<HandwritingPages> {
         text: [
           _badge('For the assessor only. Read this sentence aloud'),
           _main(dictation.text),
-          _small('Please keep the paper sheet. It is photographed separately.'),
+          _small('Please keep the paper sheet for the photo in the next step.'),
         ],
       ),
+      _photosPage(),
     ];
     final last = _step == pages.length - 1;
     final forward = last
         ? 'Mark Module Completed'
-        : _step.isEven
+        : _step == 0 || _step == 2
         ? 'Show Question'
         : 'Next';
 

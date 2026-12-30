@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../core/constants.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
@@ -12,6 +14,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
   final List<ScreeningResultRecord> _results = [];
   final List<ItemResponseRecord> _responses = [];
   final List<AudioRecordingRecord> _recordings = [];
+  final Map<(int, String), (HandwritingPhotoRecord, Uint8List)> _photos = {};
 
   /// Invitations by code hash, and (child id, assessor id) grants.
   final Map<String, ({int childId, DateTime expiresAt})> _invites = {};
@@ -165,6 +168,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     _results.removeWhere((x) => ids.contains(x.assessmentId));
     _responses.removeWhere((x) => ids.contains(x.assessmentId));
     _recordings.removeWhere((x) => ids.contains(x.assessmentId));
+    _photos.removeWhere((key, _) => ids.contains(key.$1));
     _assessments.removeWhere((x) => ids.contains(x.id));
     _children.removeWhere((c) => c.id == childId);
     _invites.removeWhere((_, invite) => invite.childId == childId);
@@ -499,6 +503,38 @@ class InMemoryDatabaseStore implements DatabaseStore {
       _responses[idx] = saved;
     }
     return saved;
+  }
+
+  @override
+  Future<List<HandwritingPhotoRecord>> listPhotos(int assessmentId) async => [
+        for (final (photo, _) in _photos.values)
+          if (photo.assessmentId == assessmentId) photo,
+      ];
+
+  @override
+  Future<Uint8List?> findPhoto(int assessmentId, String itemId) async =>
+      _photos[(assessmentId, itemId)]?.$2;
+
+  @override
+  Future<HandwritingPhotoRecord> savePhoto({
+    required int assessmentId,
+    required String itemId,
+    required Uint8List jpeg,
+  }) async {
+    _markActivityStarted(assessmentId, 'handwriting');
+    final saved = HandwritingPhotoRecord(
+      assessmentId: assessmentId,
+      itemId: itemId,
+      sizeBytes: jpeg.length,
+      updatedAt: DateTime.now().toUtc(),
+    );
+    _photos[(assessmentId, itemId)] = (saved, jpeg);
+    return saved;
+  }
+
+  @override
+  Future<void> deletePhoto(int assessmentId, String itemId) async {
+    _photos.remove((assessmentId, itemId));
   }
 
   @override

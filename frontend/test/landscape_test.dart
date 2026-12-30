@@ -218,5 +218,8 @@ void main() {
     expect(find.textContaining('The boy helped'), findsOneWidget);
     await turn(tester, upright);
     expect(find.text('Stop & Save'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await turn(tester, sideways);
+    expect(find.text('No photo yet'), findsNWidgets(2));
   });
 }
