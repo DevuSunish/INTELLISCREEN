@@ -255,7 +255,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
     padding: const EdgeInsets.symmetric(vertical: 24),
     child: Column(
       children: [
-        const Mascot(size: 110, mood: MascotMood.curious),
+        const Mascot(size: 110, acts: [MascotAct.drink]),
         const SizedBox(height: 12),
         Text(
           text,

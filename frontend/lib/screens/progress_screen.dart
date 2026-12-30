@@ -112,7 +112,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               key: ValueKey(child?.backendId),
               size: 108,
               mood: MascotMood.excited,
-              wave: true,
+              acts: const [MascotAct.wave, MascotAct.draw],
             ),
           ),
         ],
@@ -272,7 +272,7 @@ class _Empty extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 16),
     child: Column(
       children: [
-        const Mascot(size: 110, mood: MascotMood.calm),
+        const Mascot(size: 110, acts: [MascotAct.drink]),
         const SizedBox(height: 12),
         Text(
           text,

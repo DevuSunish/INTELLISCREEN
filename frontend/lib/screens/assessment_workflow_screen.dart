@@ -456,6 +456,9 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
               child: Mascot(
                 size: 104,
                 mood: next == null ? MascotMood.excited : MascotMood.happy,
+                acts: [
+                  next == null ? MascotAct.wave : MascotAct.ofModule(next.id),
+                ],
               ),
             ),
           ),

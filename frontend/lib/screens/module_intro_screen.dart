@@ -198,7 +198,11 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Mascot(size: short ? 110 : 190, mood: MascotMood.excited),
+              Mascot(
+                size: short ? 110 : 190,
+                mood: MascotMood.excited,
+                acts: [MascotAct.ofModule(widget.activity.id)],
+              ),
               const SizedBox(height: 20),
               Icon(widget.activity.icon, size: 40, color: AppColors.navy),
               const SizedBox(height: 12),
@@ -280,11 +284,14 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
                     : [
                         heading,
                         const SizedBox(height: 16),
-                        const Row(
+                        Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Mascot(size: 90, mood: MascotMood.curious),
-                            SizedBox(width: 16),
+                            Mascot(
+                              size: 90,
+                              acts: [MascotAct.ofModule(widget.activity.id)],
+                            ),
+                            const SizedBox(width: 16),
                           ],
                         ),
                         card,

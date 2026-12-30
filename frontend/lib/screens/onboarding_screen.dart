@@ -268,7 +268,11 @@ class _HeroPage extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.only(bottom: 16),
                       child: Center(
-                        child: Mascot(size: 230, mood: MascotMood.excited),
+                        child: Mascot(
+                          size: 230,
+                          mood: MascotMood.excited,
+                          acts: [MascotAct.wave, MascotAct.play],
+                        ),
                       ),
                     ),
                   ),
@@ -307,7 +311,7 @@ class _ActivityPage extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 10),
-          child: Center(child: Mascot(size: 90, mood: MascotMood.curious)),
+          child: Center(child: Mascot(size: 90, acts: [MascotAct.think])),
         ),
         InkCard(
           color: AppColors.spark,
@@ -486,7 +490,7 @@ class _AgesPageState extends State<_AgesPage> {
                     ),
                     if (i == _selected) ...[
                       const SizedBox(width: 10),
-                      const Mascot(size: 70, mood: MascotMood.calm),
+                      const Mascot(size: 70, acts: [MascotAct.drink]),
                     ],
                   ],
                 ),
@@ -508,7 +512,12 @@ class _StepsPage extends StatelessWidget {
       highlight: 'to begin.',
       text: 'Pause any time. Your progress is saved.',
       children: [
-        const Center(child: Mascot(size: 140)),
+        const Center(
+          child: Mascot(
+            size: 140,
+            acts: [MascotAct.read, MascotAct.write, MascotAct.draw],
+          ),
+        ),
         InkCard(
           child: Column(
             children: [

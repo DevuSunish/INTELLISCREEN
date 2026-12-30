@@ -924,7 +924,7 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                         widthFactor: 1,
                         heightFactor: 0.78,
                         alignment: Alignment.topCenter,
-                        child: Mascot(size: 92, mood: MascotMood.curious),
+                        child: Mascot(size: 92, acts: [MascotAct.write]),
                       ),
                     ),
                   ),

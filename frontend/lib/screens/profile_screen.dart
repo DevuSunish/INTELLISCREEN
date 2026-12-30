@@ -127,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
                         heightFactor: 0.75,
                         widthFactor: 1,
                         alignment: Alignment.topCenter,
-                        child: Mascot(size: 104),
+                        child: Mascot(size: 104, acts: [MascotAct.drink]),
                       ),
                     ),
                     SizedBox(width: 16),

@@ -275,7 +275,12 @@ class _HomeTop extends StatelessWidget {
                       const Mascot(
                         size: 138,
                         mood: MascotMood.excited,
-                        wave: true,
+                        acts: [
+                          MascotAct.wave,
+                          MascotAct.play,
+                          MascotAct.drink,
+                          MascotAct.draw,
+                        ],
                       ),
                     ],
                   ),

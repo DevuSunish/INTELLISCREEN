@@ -288,7 +288,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Center(
-            child: Mascot(size: 110, mood: MascotMood.excited, wave: true),
+            child: Mascot(
+              size: 110,
+              mood: MascotMood.excited,
+              acts: [MascotAct.wave],
+            ),
           ),
           const SizedBox(height: 12),
           Text(
