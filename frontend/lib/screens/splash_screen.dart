@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../services/intro_store.dart';
 import '../theme/app_colors.dart';
 import '../widgets/mascot.dart';
+import '../widgets/poster.dart';
 import 'onboarding_screen.dart';
 
 /// Opening screen: name, tagline and the mascot peeking in. Then [next]
@@ -61,13 +62,14 @@ class _SplashScreenState extends State<SplashScreen> {
           fit: StackFit.expand,
           alignment: Alignment.center,
           children: [
+            const PosterBackground(),
             const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 80),
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 110),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Wordmark(fontSize: 38),
-                  SizedBox(height: 10),
+                  Wordmark(fontSize: 52, badge: true),
+                  SizedBox(height: 26),
                   Text(
                     'Screening & Progress Monitoring Tool',
                     textAlign: TextAlign.center,
@@ -85,7 +87,7 @@ class _SplashScreenState extends State<SplashScreen> {
               bottom: -70,
               child: Mascot(
                 size: MediaQuery.sizeOf(context).shortestSide * 0.7,
-                mood: MascotMood.curious,
+                mood: MascotMood.excited,
               ),
             ),
           ],

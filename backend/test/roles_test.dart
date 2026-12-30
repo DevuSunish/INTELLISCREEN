@@ -112,6 +112,19 @@ void main() {
     expect(open, isEmpty);
   });
 
+  test('an assessor can take a child off their own list only', () async {
+    final assessor = await inviteAssessor(app, parent, childId);
+    final id = (await startAssessment(app, assessor, childId))['id'];
+    const me = 'assessors/me';
+    expect(await status('DELETE', '/children/$childId/$me', parent), 409);
+    expect(await status('DELETE', '/children/$childId/$me', assessor), 204);
+    expect(await status('GET', '/children/$childId', assessor), 404);
+    expect(await status('DELETE', '/children/$childId/$me', assessor), 404);
+    // The parent still has the child and the screening.
+    expect(await status('GET', '/children/$childId', parent), 200);
+    expect(await status('GET', '/assessments/$id', parent), 200);
+  });
+
   test('the parent reads the screening and can remove the assessor', () async {
     final assessor = await inviteAssessor(app, parent, childId);
     final id = (await startAssessment(app, assessor, childId))['id'];

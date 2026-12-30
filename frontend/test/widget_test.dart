@@ -238,8 +238,8 @@ void main() {
       for (final name in ['Leo M.', 'Maya S.', 'Sam T.', 'Zoe K.']) {
         expect(find.textContaining(name), findsOneWidget);
       }
-      // One filter tile and four children.
-      expect(find.text('Not started'), findsNWidgets(5));
+      expect(find.text('Not started  4'), findsOneWidget);
+      expect(find.textContaining('\nNot started'), findsNWidgets(4));
       expect(find.textContaining('Backend Profiles'), findsNothing);
       expect(find.text('Use invitation'), findsOneWidget);
       expect(childrenStore.children.map((c) => c.backendId), [21, 22, 23, 24]);

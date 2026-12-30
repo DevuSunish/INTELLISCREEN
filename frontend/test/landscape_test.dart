@@ -19,6 +19,7 @@ import 'package:frontend/screens/splash_screen.dart';
 import 'package:frontend/services/api_client.dart';
 import 'package:frontend/state/assessment_controller.dart';
 import 'package:frontend/theme/app_theme.dart';
+import 'package:frontend/widgets/celebration.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -154,6 +155,7 @@ void main() {
     'splash': () => const SplashScreen(next: Scaffold()),
     'introduction': () => const OnboardingScreen(next: Scaffold()),
     'sign-in': () => const WelcomeLoginScreen(),
+    'celebration': () => const BigCelebrationScreen(saved: 'Saved for Anu.'),
     'create account': () => const CreateAccountScreen(),
     'dashboard': () =>
         const DashboardScreen(role: UserRole.parent, email: 'a@b.co'),

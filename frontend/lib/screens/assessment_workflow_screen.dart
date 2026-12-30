@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/celebration.dart';
 import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
 import '../models/child_record.dart';
@@ -61,7 +62,17 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     );
   }
 
-  /// Asks the assessor for the age group, then starts Session 1 for it.
+  /// The session picked on this page, if it was changed.
+  String? _chosenSession;
+
+  String get _session =>
+      _chosenSession ??
+      childrenStore
+          .progressFor(child)
+          ?.nextSession(ageGroupForAge(child.age)) ??
+      'S01';
+
+  /// Starts the chosen session, asking for the age group if the age is unknown.
   Future<void> _startAssessment({bool announce = true}) async {
     // The child's age picks the questions. Ask only when it cannot.
     var ageGroup = ageGroupForAge(child.age);
@@ -73,7 +84,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           const Padding(
             padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Text(
-              'Session 1 questions for this age group will be used.',
+              'The questions for this age group will be used.',
               style: TextStyle(fontSize: 14, color: AppColors.textMuted),
             ),
           ),
@@ -91,7 +102,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     if (ageGroup == null) return;
 
     try {
-      await _controller.start(ageGroup);
+      await _controller.start(ageGroup, session: _session);
       // Not when a module is opening: the message would cover its buttons.
       if (!announce) return;
       _showMessage(
@@ -187,8 +198,22 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
       // The profile screen reloads progress and shows any error itself.
     }
 
-    _showMessage('Assessment completed and saved for ${child.name}.');
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    final saved = 'Assessment completed and saved for ${child.name}.';
+    // Nothing to celebrate when every module was skipped.
+    if (_controller.activities.any(
+      (a) => _controller.statusOf(a.id) == ActivityStatus.completed,
+    )) {
+      await navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => BigCelebrationScreen(saved: saved),
+        ),
+      );
+    } else {
+      _showMessage(saved);
+    }
+    if (mounted) navigator.pop();
   }
 
   /// Cancels the in-progress assessment after confirmation.
@@ -326,7 +351,10 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           children: [
             InkChip(_controller.statusLabel),
             if (active && ageGroup != null)
-              InkChip('Session 1 • ${ageGroupLabel(ageGroup)}'),
+              InkChip(
+                '${sessionLabel(_controller.assessment?.session)} • '
+                '${ageGroupLabel(ageGroup)}',
+              ),
             if (child.isDemoRecord) const InkChip('DEMO'),
           ],
         ),
@@ -397,11 +425,11 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     final startAge = ageGroupForAge(child.age);
     final (badge, heading, text) = !active
         ? (
-            'Session 1',
-            'No assessment in progress',
+            'New assessment',
+            'Choose the session',
             startAge == null
-                ? 'Start an assessment and choose the age group to see the Session 1 questions and record responses.'
-                : 'Session 1 questions for ${ageGroupLabel(startAge).toLowerCase()} will be shown, based on the child\'s age (${child.age}).',
+                ? 'Session 2 has different questions from Session 1. The age group is chosen next.'
+                : 'Session 2 has different questions from Session 1. Both are for ${ageGroupLabel(startAge).toLowerCase()}, based on the child\'s age (${child.age}).',
           )
         : next == null
         ? (
@@ -462,6 +490,22 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                   text,
                   style: const TextStyle(height: 1.45, color: AppColors.navy),
                 ),
+                if (!active) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final session in assessmentSessions)
+                        ChoiceChip(
+                          label: Text(sessionLabel(session)),
+                          selected: _session == session,
+                          selectedColor: AppColors.lavender,
+                          onSelected: (_) =>
+                              setState(() => _chosenSession = session),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

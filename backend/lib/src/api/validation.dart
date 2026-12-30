@@ -183,7 +183,7 @@ bool _optionalBool(Map<String, dynamic> body, String key) {
   return (audio: audio, photo: photo, transcript: transcript);
 }
 
-({int childId, String assessmentType, String ageGroup})
+({int childId, String assessmentType, String ageGroup, String session})
     validateAssessmentCreate(
   Map<String, dynamic> body,
 ) {
@@ -196,13 +196,22 @@ bool _optionalBool(Map<String, dynamic> body, String key) {
     throw validationException(
         'assessment_type must be "$assessmentTypeScreening"');
   }
-  // Chosen by the assessor; only Session 1 is available.
+  // Chosen by the assessor.
   final ageGroup = body['age_group'];
   if (ageGroup is! String || !ageGroups.contains(ageGroup)) {
     throw validationException(
         'age_group must be one of: ${ageGroups.join(', ')}');
   }
-  return (childId: childId, assessmentType: type, ageGroup: ageGroup);
+  final session = body['session'] ?? session1;
+  if (session is! String || !sessions.contains(session)) {
+    throw validationException('session must be one of: ${sessions.join(', ')}');
+  }
+  return (
+    childId: childId,
+    assessmentType: type,
+    ageGroup: ageGroup,
+    session: session,
+  );
 }
 
 String validateAssessmentStatusUpdate(Map<String, dynamic> body) {

@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/database-overview`.
+Current working branch: `feature/session-2-progress` (also holds `feature/database-overview`).
 
 ---
 
@@ -62,6 +62,20 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 ## ✅ Done
 
+**2026-12-30: Session 2, progress over time, new opening and login pages**
+- [x] Session 2 for all four age groups, word for word from ASSESSOR_QUESTION_GUIDE.md (a test compares them): letter sounds (ages 5–7), yes/no rhyming, numbers said backwards. The session is chosen before starting; after a finished Session 1 the app suggests Session 2.
+- [x] Ages 11–13 and 14–15 have no answer key for the Session 2 sound questions in the guide, so the assessor judges those answers.
+- [ ] **You:** ask your guide whether those answers should be added.
+- [x] Progress over time: finished screenings with the same session and age group are compared (times, correct answers, longest number sequence). No percentages and no diagnosis. Also in the PDF report.
+- [x] "Waiting to upload" banner on the activity pages.
+- [x] Assessor list is calmer: one card, a coloured letter per child, small filters, a filled button only for open screenings.
+- [x] Assessor can delete a child from their own list (child page). The parent keeps the child and all data; a new invitation brings the child back.
+- [x] The orange figure looks around and blinks (still when the phone is set to reduce animations), with soft clay shading.
+- [x] Opening and login pages: poster headline (Anton) and tilted name (Titan One). Both fonts are free. Text a child reads stays in Lexend.
+- [x] Celebration: the orange figure claps after each completed module; a full page with confetti when the assessment is finished. The praise never depends on the answers.
+- [x] integration_test/app_flow_test.dart rewritten for the current app (sign-up, both sessions, comparison).
+- [ ] Try Session 2, the celebrations, the comparison and deleting a child on the phone.
+
 **2026-12-30: three tabs, typed Memory answers**
 - [x] Bottom bar is Home, Progress, Profile; black with white text.
 - [x] Home holds the children and their screenings: one button per child starts or continues a screening. The Children and Tests tabs are gone.
@@ -72,7 +86,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Fixed: an answer changed while offline could upload the old answer.
 - [x] Easy-to-read database tables: in the Neon console open Tables and choose the schema `overview` (users, children, assessments, answers, recordings, photos). They are views: always up to date, and they hold no data of their own.
 - [ ] Remove the old automatic test accounts from October (needs the owner's yes).
-- [ ] Build adaptive progress tracking (its place is marked in the Progress tab).
+- [x] Progress tracking built: it shows what changed. Changing the difficulty of the test by itself is not built; agree on that with your guide first.
 - [ ] Try the new tabs and the Memory module on the phone.
 
 **2026-12-30: new look**
@@ -108,7 +122,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Modules open with an animated title, then guide and rules, then the questions.
 - [x] "Delete child profile" button on the Profile tab (parents only).
 - [x] Age group now picked from the child's age (5–15). Session 1 text checked against ASSESSOR_QUESTION_GUIDE.md.
-- [ ] Add Session 2 from ASSESSOR_QUESTION_GUIDE.md (new item types: grapheme–phoneme, yes/no rhyming, backward memory).
+- [x] Add Session 2 from ASSESSOR_QUESTION_GUIDE.md (new item types: grapheme–phoneme, yes/no rhyming, backward memory).
 - [x] One theme file for the whole app; rounded bottom bar; info boxes and disclaimers moved to the privacy policy; home page kept in its earlier layout.
 - [x] Results tab is now Assessments: list of screenings, New Assessment button, tap a finished one for its results. Progress tab is still a preview.
 - [x] Sign-in lasts until Sign Out (up to a year). Screening restored for parents, with the New Assessment card on Home. Names notice is in the privacy policy only.
@@ -159,9 +173,9 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [ ] Decide: move the Neon database from the US to Singapore, so data stays closer.
 
 ### Offline use: remaining
-- [ ] Phase 2: start assessments and add children offline (needs a backend change: the app would make temporary ids and sync them).
+- [ ] Phase 2: start assessments and add children offline. Not started: the app must also keep the children list, questions and module statuses on the phone, and mistakes could lose a child's answers. Do it after phase 1 has been tried on a real phone (next line).
 - [ ] Try phase 1 on a real tablet: airplane mode during a session, then reconnect.
-- [ ] Add the "waiting to upload" banner to the activity screens too (now on the children list and assessment screen).
+- [x] Add the "waiting to upload" banner to the activity screens too.
 
 ### Smaller items
 - [ ] Flutter 3.50 deprecates `package:flutter/material.dart` → move to `material_ui` (notes only, not errors).

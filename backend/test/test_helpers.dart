@@ -261,6 +261,7 @@ Future<void> recordModuleData(
   int assessmentId,
   String key, [
   String ageGroup = '5-7',
+  String session = session1,
 ]) async {
   final url = '$apiPrefix/assessments/$assessmentId/responses';
   Future<void> expectOk(Future<Response> pending) async {
@@ -273,7 +274,7 @@ Future<void> recordModuleData(
   }
 
   if (key == 'phonological') {
-    for (final itemId in phonologicalItems(ageGroup).keys) {
+    for (final itemId in phonologicalItems(ageGroup, session).keys) {
       await expectOk(app.send(
         'PUT',
         '$url/$itemId',
@@ -283,7 +284,7 @@ Future<void> recordModuleData(
     }
   }
   if (key == 'memory') {
-    for (final entry in memoryTrials(ageGroup).entries) {
+    for (final entry in memoryTrials(ageGroup, session).entries) {
       await expectOk(app.send(
         'PUT',
         '$url/${entry.key}',
@@ -292,7 +293,7 @@ Future<void> recordModuleData(
       ));
     }
   }
-  for (final entry in timedItemIds(ageGroup).entries) {
+  for (final entry in timedItemIds(ageGroup, session).entries) {
     if (entry.value == key) {
       await expectOk(app.send(
         'PUT',
@@ -313,10 +314,13 @@ Future<void> recordModuleData(
 Future<void> completeAllActivities(
   TestApp app,
   Map<String, String> headers,
-  int assessmentId,
-) async {
+  int assessmentId, [
+  String ageGroup = '5-7',
+  String session = session1,
+]) async {
   for (final key in screeningActivityKeys) {
-    await recordModuleData(app, headers, assessmentId, key);
+    await recordModuleData(
+        app, headers, assessmentId, key, ageGroup, session);
     final response = await app.send(
       'PUT',
       '$apiPrefix/assessments/$assessmentId/activities/$key',

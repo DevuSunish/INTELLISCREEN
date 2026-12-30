@@ -7,6 +7,7 @@ import 'sharing_card.dart';
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
 import '../services/api_client.dart';
+import '../services/offline_outbox.dart';
 import 'privacy_policy_screen.dart';
 
 /// One child's details, sharing and consent. Screenings start on the first tab
@@ -53,6 +54,52 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (entered == null || entered.trim().isEmpty) return;
     final updated = await childrenStore.rename(child, entered);
     if (mounted) setState(() => child = updated);
+  }
+
+  /// For an assessor: takes the child off their list after confirmation.
+  Future<void> _leave() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    void say(String message) =>
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+    // The server refuses uploads for a child that is no longer shared.
+    if (OfflineOutbox.shared.pending.value > 0) {
+      say(
+        'Some answers are still waiting to upload. Connect to the internet '
+        'first, then delete the child.',
+      );
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Delete ${child.name} from your list?'),
+        content: const Text(
+          'You will no longer see this child or the screenings. The parent '
+          'keeps the profile and everything that was recorded. To get the '
+          'child back, ask the parent for a new invitation.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await childrenStore.leaveChild(child);
+      say('${child.name} was deleted from your list.');
+      navigator.pop();
+    } on ApiException catch (error) {
+      say('Could not delete: ${error.message}');
+    }
   }
 
   /// Adds a missing date of birth, with the same limits as a new profile.
@@ -360,6 +407,17 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _header(dobText, registeredText),
+                  if (!child.isDemoRecord && !child.isOwner) ...[
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      onPressed: _leave,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.danger,
+                      ),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('Delete child'),
+                    ),
+                  ],
                   if (!child.isDemoRecord && child.isOwner) ...[
                     const SizedBox(height: 24),
                     SharingCard(child: child),

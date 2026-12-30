@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
+import '../models/screening_changes.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/report_pdf.dart';
@@ -13,8 +16,8 @@ import 'assessment_record_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
 import 'pastel_tile.dart';
 
-/// One child's progress in one place: saved screenings and the PDF report.
-/// Adaptive progress tracking will be added here.
+/// One child's progress in one place: the PDF report, what changed between
+/// screenings, and the saved screenings.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key, this.child});
 
@@ -40,10 +43,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
         for (final record in progress.history)
           record.id: await api.getResponses(record.id),
       };
+      final series = screeningSeries([
+        for (final a in comparableScreenings(progress))
+          ScreeningData(a, responses[a.id]!, await api.getRecordings(a.id)),
+      ]);
       final bytes = await buildScreeningReport(
         child,
         progress,
         responses: responses,
+        series: series,
       );
       await Printing.sharePdf(
         bytes: bytes,
@@ -128,10 +136,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ],
         _report(child),
         const SizedBox(height: 24),
+        if (childrenStore.progressFor(child) case final progress?
+            when comparableScreenings(progress).isNotEmpty) ...[
+          const _Heading('Progress over time'),
+          _Changes(
+            key: ValueKey(
+              '${child.backendId} '
+              '${[for (final a in comparableScreenings(progress)) a.id]}',
+            ),
+            screenings: comparableScreenings(progress),
+          ),
+          const SizedBox(height: 24),
+        ],
         const _Heading('Screenings'),
         ..._screenings(child),
-        const SizedBox(height: 8),
-        const _AdaptiveCard(),
       ],
     ];
   }
@@ -191,7 +209,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               : Icons.check_circle_outline_rounded,
           title: formatDate(record.createdAt),
           lines: [
-            record.status.label,
+            '${sessionLabel(record.session)} • ${record.status.label}',
             '${record.finishedActivityCount} of '
                 '${ScreeningActivities.all.length} modules',
           ],
@@ -247,26 +265,125 @@ class _Empty extends StatelessWidget {
   );
 }
 
-/// Marks the place of a feature that does not exist yet.
-class _AdaptiveCard extends StatelessWidget {
-  const _AdaptiveCard();
+/// The same measures of each finished screening, side by side.
+class _Changes extends StatefulWidget {
+  const _Changes({super.key, required this.screenings});
+
+  final List<AssessmentSummary> screenings;
 
   @override
-  Widget build(BuildContext context) => const InkCard(
+  State<_Changes> createState() => _ChangesState();
+}
+
+class _ChangesState extends State<_Changes> {
+  List<ScreeningSeries>? _series;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    final api = ChildApiService();
+    try {
+      final data = await Future.wait([
+        for (final a in widget.screenings)
+          () async {
+            final (responses, recordings) = await (
+              api.getResponses(a.id),
+              api.getRecordings(a.id),
+            ).wait;
+            return ScreeningData(a, responses, recordings);
+          }(),
+      ]);
+      if (mounted) setState(() => _series = screeningSeries(data));
+    } on ParallelWaitError catch (error) {
+      final (first, second) = error.errors as (AsyncError?, AsyncError?);
+      _failed((first ?? second)?.error);
+    }
+  }
+
+  void _failed(Object? error) {
+    if (error is! ApiException) {
+      throw error ?? StateError('Could not load the screenings');
+    }
+    if (mounted) setState(() => _error = error.message);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_error case final error?) {
+      return LoadErrorCard(
+        title: 'Could not load the progress',
+        message: error,
+        onRetry: _load,
+      );
+    }
+    final series = _series;
+    if (series == null) return const LinearProgressIndicator();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in series)
+          InkCard(
+            margin: const EdgeInsets.only(bottom: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkChip(s.title, color: AppColors.lavender),
+                const SizedBox(height: 8),
+                Text(
+                  s.dates.length == 1
+                      ? 'First screening on ${formatDate(s.dates.single)}. '
+                            'Changes appear after this session is completed '
+                            'again.'
+                      : s.dates.map(formatDate).join('  →  '),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                for (final measure in s.measures) _measure(measure),
+                if (s.measures.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text('Every module was skipped.'),
+                  ),
+              ],
+            ),
+          ),
+        const Text(
+          'Only screenings with the same questions are compared. A change is '
+          'not a diagnosis; practice and how the child feels that day also '
+          'matter.',
+          style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+        ),
+      ],
+    );
+  }
+
+  Widget _measure(Measure measure) => Padding(
+    padding: const EdgeInsets.only(top: 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkChip('In development', icon: Icons.construction_rounded),
-        SizedBox(height: 10),
-        Text(
-          'Adaptive progress tracking',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-        ),
-        SizedBox(height: 4),
-        Text(
-          'This will follow how the child changes from one screening to the '
-          'next.',
-          style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+        Text(measure.title, style: const TextStyle(fontSize: 14)),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              measure.values.map(measure.show).join('  →  '),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            if (measure.change case final change?)
+              InkChip(change, color: AppColors.surfaceSky),
+          ],
         ),
       ],
     ),

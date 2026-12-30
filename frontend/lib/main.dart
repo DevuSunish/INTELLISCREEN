@@ -19,6 +19,7 @@ import 'services/auth_api_service.dart';
 import 'services/google_identity.dart';
 import 'widgets/ink_card.dart';
 import 'widgets/mascot.dart';
+import 'widgets/poster.dart';
 
 void main() {
   runApp(const MyApp());
@@ -245,8 +246,20 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
                   key: _formKey,
                   child: Column(
                     children: [
-                      const Wordmark(fontSize: 32),
-                      const SizedBox(height: 6),
+                      // The name sits on the headline like a sticker.
+                      const Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(bottom: 46),
+                            child: PosterHeadline([
+                              'Screen early.',
+                            ], punchline: 'Support early.'),
+                          ),
+                          Wordmark(fontSize: 34, badge: true),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       const Text(
                         'Academic Screening & Progress Monitoring',
                         textAlign: TextAlign.center,

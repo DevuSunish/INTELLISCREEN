@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../widgets/handwriting_photo.dart';
+import 'offline_banner.dart';
 import '../widgets/reading_words.dart';
 import '../services/photo_picker.dart';
 import '../theme/app_colors.dart';
@@ -960,6 +961,10 @@ class _HandwritingPagesState extends State<HandwritingPages> {
       body: SafeArea(
         child: Column(
           children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: OfflineBanner(),
+            ),
             // Every page stays built, so a running timer survives moving on.
             Expanded(
               child: IndexedStack(index: _step, children: pages),
@@ -1198,8 +1203,27 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
             ),
           ),
           const SizedBox(height: 4),
+          if (item.stimulus case final letter?)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: InkCard(
+                color: AppColors.cream,
+                child: Center(
+                  child: Text(
+                    letter,
+                    style: const TextStyle(
+                      fontSize: 88,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: _ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Text(
-            'Expected: ${item.expected}${item.note == null ? '' : '  (${item.note})'}',
+            '${item.expected == null ? 'No fixed answer: judge the child\'s response.' : 'Expected: ${item.expected}'}'
+            '${item.note == null ? '' : '  (${item.note})'}',
             style: const TextStyle(fontSize: 14, color: _muted),
           ),
           const SizedBox(height: 10),
@@ -1296,6 +1320,10 @@ class _RanModule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // All items keep one size, so none stands out to the child.
+    final hasWords = ran.rows.any(
+      (row) => row.any((cell) => cell.symbol == null && cell.label.length > 1),
+    );
     return _Panel(
       title: 'Rapid Automatized Naming',
       tag: ran.id,
@@ -1321,14 +1349,18 @@ class _RanModule extends StatelessWidget {
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Text(
-                            cell.display,
-                            textAlign: TextAlign.center,
-                            semanticsLabel: cell.label,
-                            style: const TextStyle(
-                              fontSize: 40,
-                              fontWeight: FontWeight.w700,
-                              color: _ink,
+                          // Shrinks instead of breaking a word in two.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              cell.display,
+                              textAlign: TextAlign.center,
+                              semanticsLabel: cell.label,
+                              style: TextStyle(
+                                fontSize: hasWords ? 24 : 40,
+                                fontWeight: FontWeight.w700,
+                                color: _ink,
+                              ),
                             ),
                           ),
                         ),
@@ -1411,6 +1443,9 @@ class _MemoryModule extends StatelessWidget {
                       controller: controller,
                       itemId: content.memoryItemId(l, t),
                       title: 'Trial ${t + 1}:  ${trial.join(' - ')}',
+                      answer: memory.backward
+                          ? trial.reversed.join(' - ')
+                          : null,
                     ),
                 ],
               ),
@@ -1427,11 +1462,15 @@ class _MemoryTrial extends StatefulWidget {
   final String itemId;
   final String title;
 
+  /// The correct answer, where it differs from what is read aloud.
+  final String? answer;
+
   const _MemoryTrial({
     super.key,
     required this.controller,
     required this.itemId,
     required this.title,
+    this.answer,
   });
 
   @override
@@ -1489,6 +1528,11 @@ class _MemoryTrialState extends State<_MemoryTrial> {
             widget.title,
             style: const TextStyle(fontSize: 22, color: AppColors.textHeading),
           ),
+          if (widget.answer case final answer?)
+            Text(
+              'Correct answer: $answer',
+              style: const TextStyle(fontSize: 14, color: _muted),
+            ),
           const SizedBox(height: 8),
           TextField(
             controller: _digits,

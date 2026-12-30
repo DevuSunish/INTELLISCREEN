@@ -10,6 +10,7 @@ import 'package:frontend/screens/assessment_workflow_screen.dart';
 import 'package:frontend/services/api_client.dart';
 import 'package:frontend/services/photo_picker.dart';
 import 'package:frontend/theme/app_theme.dart';
+import 'package:frontend/widgets/celebration.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -86,7 +87,7 @@ void main() {
             'assessment_type': 'screening',
             'status': 'in_progress',
             'age_group': sent['age_group'],
-            'session': 'S01',
+            'session': sent['session'],
             'created_at': '2026-12-17T10:00:00Z',
           };
           reply = body();
@@ -224,9 +225,10 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    expect(find.text('No assessment in progress'), findsOneWidget);
+    expect(find.text('Choose the session'), findsOneWidget);
     await tap(tester, find.text('Start Assessment'));
     expect(assessment!['age_group'], '8-10');
+    expect(assessment!['session'], 'S01');
     await tester.pump(const Duration(seconds: 5)); // the "started" message
     await settle(tester);
 
@@ -287,7 +289,10 @@ void main() {
     await tap(tester, find.text('Mark Module Completed'));
     expect(statuses['handwriting'], 'completed');
     expect(find.text('1 of 5 modules'), findsOneWidget);
+    expect(find.text('Well done!'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.text('Well done!'), findsNothing);
     await settle(tester);
 
     // Reading: skip, resume, then skip again.
@@ -302,6 +307,7 @@ void main() {
 
     await skip();
     expect(statuses['reading'], 'skipped');
+    expect(find.text('Well done!'), findsNothing);
     await tap(tester, find.text('Resume Module'));
     expect(statuses['reading'], 'in_progress');
     await tester.pump(const Duration(seconds: 3));
@@ -344,7 +350,7 @@ void main() {
 
     for (final title in [
       'Rapid Automatized Naming (RAN)',
-      'Memory (Digit Recall – Forward)',
+      'Memory (Digit Recall)',
     ]) {
       await openModule(tester, title);
       if (title.startsWith('Rapid')) {
@@ -394,6 +400,8 @@ void main() {
     expect(find.text('5 of 5 modules'), findsOneWidget);
     await tap(tester, find.text('Complete & Save Screening Session'));
     expect(assessment!['status'], 'completed');
+    expect(find.byType(BigCelebrationScreen), findsOneWidget);
+    await tap(tester, find.text('Finish'));
     expect(find.text('PROFILE'), findsOneWidget);
   });
 

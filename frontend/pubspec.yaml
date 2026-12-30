@@ -70,6 +70,12 @@ flutter:
     - family: Lexend
       fonts:
         - asset: assets/fonts/Lexend.ttf
+    - family: Anton
+      fonts:
+        - asset: assets/fonts/Anton.ttf
+    - family: TitanOne
+      fonts:
+        - asset: assets/fonts/TitanOne.ttf
     - family: OpenDyslexic
       fonts:
         - asset: assets/fonts/OpenDyslexic-Regular.ttf

@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
+import '../models/screening_changes.dart';
 
 /// The screening report a parent can share, for example with a teacher.
 /// It contains saved records only and makes no diagnosis.
@@ -13,6 +14,7 @@ Future<Uint8List> buildScreeningReport(
   ChildRecord child,
   ChildProgress progress, {
   required Map<int, List<SavedResponse>> responses,
+  List<ScreeningSeries> series = const [],
 }) async {
   final font = pw.Font.ttf(
     await rootBundle.load('assets/fonts/OpenDyslexic-Regular.ttf'),
@@ -39,7 +41,7 @@ Future<Uint8List> buildScreeningReport(
       pw.Text(
         'Screening on ${formatDate(record.createdAt)} '
         '(${record.status.apiValue.replaceAll('_', ' ')}'
-        '${record.ageGroup == null ? '' : ', ages ${record.ageGroup}'})',
+        '${record.ageGroup == null ? '' : ', ${sessionLabel(record.session)}, ages ${record.ageGroup}'})',
         style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
       ),
       pw.SizedBox(height: 6),
@@ -94,6 +96,31 @@ Future<Uint8List> buildScreeningReport(
             padding: const pw.EdgeInsets.only(top: 14),
             child: pw.Text('No screenings have been saved yet.'),
           ),
+        // One screening alone has nothing to be compared with.
+        for (final s in series.where((s) => s.dates.length > 1)) ...[
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Progress over time: ${sessionLabel(s.session)}, ages ${s.ageGroup}',
+            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: ['Measure', ...s.dates.map(formatDate), 'Latest change'],
+            data: [
+              for (final m in s.measures)
+                [
+                  m.title,
+                  for (final v in m.values) v == null ? '-' : m.show(v),
+                  m.change ?? '-',
+                ],
+            ],
+            cellStyle: const pw.TextStyle(fontSize: 9),
+            headerStyle: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+        ],
         for (final record in progress.history) ...assessment(record),
         pw.SizedBox(height: 18),
         pw.Text(

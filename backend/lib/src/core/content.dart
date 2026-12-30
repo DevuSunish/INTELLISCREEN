@@ -6,8 +6,15 @@
 // ignore_for_file: lines_longer_than_80_chars
 library;
 
+import 'content_session2.dart';
+
 const List<String> ageGroups = ['5-7', '8-10', '11-13', '14-15'];
 const String session1 = 'S01';
+const String session2Id = 'S02';
+const List<String> sessions = [session1, session2Id];
+
+/// Condition of the Session 2 number sequences: repeated in reverse order.
+const String backward = 'BACKWARD';
 
 /// Phonological item types.
 const String multipleChoice = 'multiple_choice';
@@ -25,9 +32,20 @@ Map<String, Object?> session1Content(String ageGroup) {
   return content;
 }
 
+/// Content of either session for one age group.
+Map<String, Object?> sessionContent(
+  String ageGroup, [
+  String session = session1,
+]) =>
+    session == session2Id ? session2[ageGroup]! : session1Content(ageGroup);
+
 /// Phonological items of an age group, keyed by item id.
-Map<String, Map<String, Object?>> phonologicalItems(String ageGroup) {
-  final phonological = session1Content(ageGroup)['phonological'] as Map;
+Map<String, Map<String, Object?>> phonologicalItems(
+  String ageGroup, [
+  String session = session1,
+]) {
+  final phonological =
+      sessionContent(ageGroup, session)['phonological'] as Map;
   return {
     for (final section in phonological['sections'] as List)
       for (final item in (section as Map)['items'] as List)
@@ -35,22 +53,31 @@ Map<String, Map<String, Object?>> phonologicalItems(String ageGroup) {
   };
 }
 
-/// Digit-recall trials: item id -> the digits read to the child, e.g.
-/// `MEM_5-7_S01_L1_T1` -> `47`. The app builds the same ids.
-Map<String, String> memoryTrials(String ageGroup) {
-  final content = session1Content(ageGroup);
+/// Digit-recall trials: item id -> the correct answer, e.g.
+/// `MEM_5-7_S01_L1_T1` -> `47`, and `74` in Session 2, where the child says
+/// them backwards. The app builds the same ids.
+Map<String, String> memoryTrials(
+  String ageGroup, [
+  String session = session1,
+]) {
+  final content = sessionContent(ageGroup, session);
+  final reversed = (content['memory'] as Map)['condition'] == backward;
   final prefix = 'MEM_${content['age_group']}_${content['session']}';
   final levels = (content['memory'] as Map)['levels'] as List;
   return {
     for (final (l, level) in levels.indexed)
       for (final (t, trial) in ((level as Map)['trials'] as List).indexed)
-        '${prefix}_L${l + 1}_T${t + 1}': (trial as List).join(),
+        '${prefix}_L${l + 1}_T${t + 1}': 
+            (reversed ? (trial as List).reversed : trial as List).join(),
   };
 }
 
 /// Timed items (handwriting copy/dictation, RAN grid) -> their activity key.
-Map<String, String> timedItemIds(String ageGroup) {
-  final content = session1Content(ageGroup);
+Map<String, String> timedItemIds(
+  String ageGroup, [
+  String session = session1,
+]) {
+  final content = sessionContent(ageGroup, session);
   final handwriting = content['handwriting'] as Map;
   return {
     (handwriting['copy'] as Map)['id'] as String: 'handwriting',

@@ -253,7 +253,7 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       _line(
-                        'Session 1 • ${ageGroupLabel(content!.ageGroup)} • ${widget.assessment.status.label}',
+                        '${sessionLabel(content!.session)} • ${ageGroupLabel(content.ageGroup)} • ${widget.assessment.status.label}',
                       ),
                       const SizedBox(height: 8),
                       _results(),

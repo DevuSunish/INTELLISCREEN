@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/celebration.dart';
 import '../widgets/ink_card.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
 import 'assessment_modules.dart';
+import 'offline_banner.dart';
 
-/// One Session 1 module: the protocol content for the chosen age group and the
+/// One module: the protocol content for the age group and session, and the
 /// controls to record it. Everything is saved to the backend as it happens.
 /// No scores, results or diagnoses are produced.
 class ActivityDetailScreen extends StatelessWidget {
@@ -26,6 +28,7 @@ class ActivityDetailScreen extends StatelessWidget {
     ActivityStatus newStatus,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final overlay = Overlay.of(context, rootOverlay: true);
     try {
       await controller.setActivityStatus(activity.id, newStatus);
     } on ApiException catch (error) {
@@ -39,6 +42,9 @@ class ActivityDetailScreen extends StatelessWidget {
       return;
     }
 
+    if (newStatus == ActivityStatus.completed && overlay.mounted) {
+      showSmallCelebration(overlay);
+    }
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: AppColors.primaryBtn,
@@ -183,6 +189,7 @@ class ActivityDetailScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            const OfflineBanner(),
                             HighlightHeadline(title, highlight: highlight),
                             const SizedBox(height: 18),
                             if (content == null)

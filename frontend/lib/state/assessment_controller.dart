@@ -137,10 +137,15 @@ class AssessmentController extends ChangeNotifier {
     }
   }
 
-  Future<void> start(String ageGroup) => _run(() async {
-    _assessment = await _api.startAssessment(child.backendId, ageGroup);
-    await _loadAssessmentData();
-  });
+  Future<void> start(String ageGroup, {String session = 'S01'}) =>
+      _run(() async {
+        _assessment = await _api.startAssessment(
+          child.backendId,
+          ageGroup,
+          session: session,
+        );
+        await _loadAssessmentData();
+      });
 
   Future<void> _loadAssessmentData() async {
     final current = _assessment;

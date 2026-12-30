@@ -24,6 +24,13 @@ int ageOn(DateTime birth, DateTime today) {
 String ageGroupLabel(String ageGroup) =>
     'Ages ${ageGroup.replaceAll('-', '–')}';
 
+/// The two sessions of the protocol, each with its own questions.
+const List<String> assessmentSessions = ['S01', 'S02'];
+
+/// Assessments from before sessions existed used Session 1.
+String sessionLabel(String? session) =>
+    session == 'S02' ? 'Session 2' : 'Session 1';
+
 /// A handwriting task (copying or dictation) timed by the app.
 class TimedTask {
   final String id;
@@ -73,8 +80,13 @@ class PhonologicalItem {
   final bool isMultipleChoice;
   final String question;
   final List<String> options;
-  final String expected;
+
+  /// Null when the protocol gives no fixed answer and the assessor judges.
+  final String? expected;
   final String? note;
+
+  /// A letter to show to the child.
+  final String? stimulus;
 
   const PhonologicalItem({
     required this.id,
@@ -82,8 +94,9 @@ class PhonologicalItem {
     required this.isMultipleChoice,
     required this.question,
     this.options = const [],
-    required this.expected,
+    this.expected,
     this.note,
+    this.stimulus,
   });
 
   factory PhonologicalItem.fromJson(Map<String, dynamic> json) {
@@ -98,8 +111,9 @@ class PhonologicalItem {
           : asJsonList(options)
                 .map((option) => readString(asJsonMap(option), 'text'))
                 .toList(),
-      expected: readString(json, 'expected'),
+      expected: readOptionalString(json, 'expected'),
       note: readOptionalString(json, 'note'),
+      stimulus: readOptionalString(json, 'stimulus'),
     );
   }
 }
@@ -180,6 +194,9 @@ class MemoryContent {
   final String condition;
   final String script;
   final List<MemoryLevel> levels;
+
+  /// The child repeats the numbers in reverse order (Session 2).
+  bool get backward => condition == 'BACKWARD';
 
   const MemoryContent({
     required this.condition,

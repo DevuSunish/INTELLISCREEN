@@ -86,7 +86,7 @@ extension ActivityStatusExtension on ActivityStatus {
       this == ActivityStatus.completed || this == ActivityStatus.skipped;
 }
 
-/// One of the five Session 1 modules. The [id] is the stable activity key
+/// One of the five modules of a session. The [id] is the stable activity key
 /// shared with the backend; the module's questions come from the backend.
 class AssessmentActivity {
   final String id;
@@ -146,9 +146,9 @@ class ScreeningActivities {
     ),
     AssessmentActivity(
       id: 'memory',
-      title: 'Memory (Digit Recall – Forward)',
+      title: 'Memory (Digit Recall)',
       shortTitle: 'Memory',
-      shortDescription: 'The child repeats sequences of numbers in the same order. The numbers they say are typed in.',
+      shortDescription: 'The child repeats sequences of numbers. The numbers they say are typed in.',
       icon: Icons.psychology_outlined,
       accentColor: AppColors.navy,
     ),
