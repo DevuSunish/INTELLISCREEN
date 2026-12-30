@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/assessment_content.dart';
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/child_names.dart';
@@ -139,7 +140,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
             Icons.arrow_back_rounded,
             color: AppColors.textHeading,
           ),
-          tooltip: 'Return to Children',
+          tooltip: 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
@@ -163,7 +164,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Main Form Card
-                    Card(
+                    InkCard(
+                      padding: EdgeInsets.zero,
                       color: AppColors.surfaceWhite,
                       child: Padding(
                         padding: const EdgeInsets.all(24),

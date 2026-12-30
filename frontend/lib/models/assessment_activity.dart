@@ -148,7 +148,7 @@ class ScreeningActivities {
       id: 'memory',
       title: 'Memory (Digit Recall – Forward)',
       shortTitle: 'Memory',
-      shortDescription: 'The child repeats sequences of numbers in the same order. An audio recording is made.',
+      shortDescription: 'The child repeats sequences of numbers in the same order. The numbers they say are typed in.',
       icon: Icons.psychology_outlined,
       accentColor: AppColors.navy,
     ),

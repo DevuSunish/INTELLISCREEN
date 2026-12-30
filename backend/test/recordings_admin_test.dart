@@ -41,7 +41,7 @@ void main() {
     final id =
         await completeAssessment(app, headers, await demoChildId(app, headers));
     final wavs = await files(id);
-    expect(wavs, hasLength(3));
+    expect(wavs, hasLength(2));
     final admin =
         RecordingsAdmin(app.db, DiskRecordingStorage(app.recordingsDir));
 
@@ -51,11 +51,11 @@ void main() {
     expect(wavs.every((f) => f.existsSync()), isTrue);
 
     final listed = await admin.purge(confirm: false);
-    expect(listed, hasLength(3));
+    expect(listed, hasLength(2));
     expect(wavs.every((f) => f.existsSync()), isTrue,
         reason: 'listing deletes nothing');
 
-    expect(await admin.purge(confirm: true), hasLength(3));
+    expect(await admin.purge(confirm: true), hasLength(2));
     expect(wavs.any((f) => f.existsSync()), isFalse);
     final rows = await app.db.listRecordings(id);
     expect(rows.every((r) => r.deletedAt != null), isTrue,

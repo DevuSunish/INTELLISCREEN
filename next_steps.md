@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/session-2`.
+Current working branch: `feature/memory-typed-answers`.
 
 ---
 
@@ -61,6 +61,15 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
 ## ✅ Done
+
+**2026-12-30: three tabs, typed Memory answers**
+- [x] Bottom bar is Home, Progress, Profile; black with white text.
+- [x] Home holds the children and their screenings: one button per child starts or continues a screening. The Children and Tests tabs are gone.
+- [x] Progress tab: past screenings, their answers and the PDF report, per child.
+- [x] Child page is shorter: its history moved to Progress & Report.
+- [x] Fixed: an answer changed while offline could upload the old answer.
+- [ ] Build adaptive progress tracking (its place is marked in the Progress tab).
+- [ ] Try the new tabs and the Memory module on the phone.
 
 **2026-12-30: new look**
 - [x] Whole app restyled: mint and lilac pages, outlined cards, violet pill buttons and an orange cloud mascot (drawn in code, no image files). All functions kept.
@@ -115,7 +124,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 **2026-12-16: offline use, phase 1**
 - [x] Answers, timings and recordings made without internet are kept on the tablet and uploaded later (automatically every 20 s, or "Retry now").
-- [x] Banner "N changes waiting to upload" on the children list and assessment screen.
+- [x] Banner "N changes waiting to upload" on Home, the children list and assessment screen.
 - [x] Finishing a module or the assessment waits until everything is uploaded.
 - [x] `PRIVACY.md` added next to the in-app privacy policy.
 
@@ -156,6 +165,8 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 ## 📌 Decisions
 
+- 2026-12-30: Three tabs only. Progress tracking and the report are one page; adaptive progress tracking will be added there.
+- 2026-12-30: Memory is not recorded; the adult types exactly what the child said.
 - 2026-12-30: New look follows the "Maker" reference; green-lime is used where the reference has yellow, because of the "remove yellow" note below.
 - 2026-12-10: Backend moves to Dart; Python is kept as a backup for now.
 - 2026-12-10: Target devices: Android tablets and phones.
@@ -169,5 +180,5 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 make instructions formal (done: handwriting script, and the parent/assessor instructions of every module; the scripts read to the child in Reading, RAN and Memory are unchanged)
 handwriting dataset photo saved to db (done)
-reading audio extraction of words using deepgram
-memory data should be typed
+reading audio extraction of words using deepgram (done)
+memory data should be typed (done: no audio; the numbers the child said are typed for each trial)

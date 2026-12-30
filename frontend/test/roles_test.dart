@@ -65,19 +65,25 @@ void main() {
   testWidgets('a parent can screen and share the child', (tester) async {
     await open(tester, isOwner: true);
     expect(find.text('Invite assessor'), findsOneWidget);
-    expect(find.text('Share PDF report'), findsOneWidget);
     expect(find.text('Privacy and consent'), findsOneWidget);
     expect(find.byType(SwitchListTile), findsNWidgets(3));
     expect(find.text('New Assessment'), findsOneWidget);
-    expect(find.text('Start New Assessment'), findsOneWidget);
+
+    // The report is with the child's progress.
+    await tester.tap(find.text('Progress & Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share PDF report'), findsOneWidget);
   });
 
   testWidgets('an assessor screens and cannot share or delete', (tester) async {
     await open(tester, isOwner: false);
     expect(find.text('New Assessment'), findsOneWidget);
-    expect(find.text('Start New Assessment'), findsOneWidget);
     expect(find.text('Invite assessor'), findsNothing);
     expect(find.text('Privacy and consent'), findsNothing);
+    await tester.tap(find.text('Progress & Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share PDF report'), findsNothing);
+    expect(find.textContaining('Only the parent'), findsOneWidget);
   });
 
   test('the name travels in the link but the code stays readable', () {

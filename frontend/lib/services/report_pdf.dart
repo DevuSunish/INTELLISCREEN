@@ -32,7 +32,6 @@ Future<Uint8List> buildScreeningReport(
 
   List<pw.Widget> assessment(AssessmentSummary record) {
     final saved = responses[record.id] ?? const <SavedResponse>[];
-    int marked(ItemMark mark) => saved.where((r) => r.mark == mark).length;
     final timed = saved.where((r) => r.durationMs != null);
     final remarks = saved.where((r) => (r.remarks ?? '').isNotEmpty);
     return [
@@ -53,12 +52,7 @@ Future<Uint8List> buildScreeningReport(
         cellStyle: const pw.TextStyle(fontSize: 9),
         headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
       ),
-      if (saved.any((r) => r.mark != null))
-        line(
-          'Marked items: ${marked(ItemMark.correct)} correct, '
-          '${marked(ItemMark.incorrect)} incorrect, '
-          '${marked(ItemMark.notAttempted)} not attempted',
-        ),
+      for (final summary in markSummaries(saved)) line(summary),
       for (final r in timed)
         line(
           'Time for ${r.itemId}: ${(r.durationMs! / 1000).toStringAsFixed(1)} s',

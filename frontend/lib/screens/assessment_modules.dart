@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../widgets/handwriting_photo.dart';
 import '../widgets/reading_words.dart';
@@ -54,7 +55,7 @@ class ModuleContent extends StatelessWidget {
       case 'ran':
         return _RanModule(controller: controller, ran: content.ran);
       case 'memory':
-        return _MemoryModule(controller: controller, memory: content.memory);
+        return _MemoryModule(controller: controller, content: content);
     }
     return const SizedBox.shrink();
   }
@@ -1351,30 +1352,50 @@ class _RanModule extends StatelessWidget {
 
 class _MemoryModule extends StatelessWidget {
   final AssessmentController controller;
-  final MemoryContent memory;
+  final AssessmentContent content;
 
-  const _MemoryModule({required this.controller, required this.memory});
+  const _MemoryModule({required this.controller, required this.content});
 
   @override
   Widget build(BuildContext context) {
+    final memory = content.memory;
+    final ids = [
+      for (final (l, level) in memory.levels.indexed)
+        for (var t = 0; t < level.trials.length; t++)
+          content.memoryItemId(l, t),
+    ];
+    final entered = ids.where((id) {
+      final saved = controller.responseFor(id);
+      return saved?.response != null || saved?.mark != null;
+    }).length;
     return _Panel(
       title: 'Digit Recall – ${memory.condition}',
       tag: 'Do not show to the child',
       children: [
         _Script(memory.script),
         const Text(
-          'Start the recording before the first trial. Read each sequence aloud '
-          'in the order shown and present every trial, regardless of errors. '
-          'Stop the recording after the last trial.',
+          'Read each sequence aloud, then type the numbers exactly as the child '
+          'said them, including any mistakes. Present every trial, regardless '
+          'of errors.',
           style: TextStyle(fontSize: 14, color: _muted),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '$entered of ${ids.length} sequences entered. '
+          '${controller.savingAnswers ? 'Saving…' : 'All entries saved'}',
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primaryBtn,
+          ),
         ),
         const SizedBox(height: 10),
         _Steps(
           label: 'Level',
           steps: [
-            for (final level in memory.levels)
+            for (final (l, level) in memory.levels.indexed)
               Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
                     level.label,
@@ -1384,28 +1405,122 @@ class _MemoryModule extends StatelessWidget {
                       color: _ink,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  for (final (index, trial) in level.trials.indexed)
-                    Text(
-                      'Trial ${index + 1}:  ${trial.join(' - ')}',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        height: 1.8,
-                        color: AppColors.textHeading,
-                      ),
+                  for (final (t, trial) in level.trials.indexed)
+                    _MemoryTrial(
+                      key: ValueKey(content.memoryItemId(l, t)),
+                      controller: controller,
+                      itemId: content.memoryItemId(l, t),
+                      title: 'Trial ${t + 1}:  ${trial.join(' - ')}',
                     ),
                 ],
               ),
           ],
         ),
-        const SizedBox(height: 4),
-        _TimedRecorder(
-          controller: controller,
-          activityKey: 'memory',
-          recordActivity: 'memory',
-          startLabel: 'Start Recording',
-        ),
       ],
+    );
+  }
+}
+
+/// One number sequence and what the child said, typed by the adult.
+class _MemoryTrial extends StatefulWidget {
+  final AssessmentController controller;
+  final String itemId;
+  final String title;
+
+  const _MemoryTrial({
+    super.key,
+    required this.controller,
+    required this.itemId,
+    required this.title,
+  });
+
+  @override
+  State<_MemoryTrial> createState() => _MemoryTrialState();
+}
+
+class _MemoryTrialState extends State<_MemoryTrial> {
+  late final _digits = TextEditingController(
+    text: widget.controller.responseFor(widget.itemId)?.response ?? '',
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _digits.dispose();
+    super.dispose();
+  }
+
+  /// Saves what was typed, or with [noAnswer] that the child said nothing.
+  /// Neither one clears the entry.
+  Future<void> _save({bool noAnswer = false}) async {
+    final typed = _digits.text;
+    final controller = widget.controller;
+    if (typed.isEmpty &&
+        !noAnswer &&
+        controller.statusOf('memory') == ActivityStatus.completed) {
+      setState(() => _error = 'Type the numbers or select No answer');
+      return;
+    }
+    setState(() => _error = null);
+    try {
+      await controller.saveAnswer(
+        widget.itemId,
+        activityKey: 'memory',
+        response: typed.isEmpty ? null : typed,
+        mark: noAnswer ? ItemMark.notAttempted : null,
+      );
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = 'Not saved: ${error.message}');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.controller.canRecord('memory');
+    final noAnswer =
+        widget.controller.responseFor(widget.itemId)?.mark ==
+        ItemMark.notAttempted;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.title,
+            style: const TextStyle(fontSize: 22, color: AppColors.textHeading),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _digits,
+            enabled: enabled,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(20),
+            ],
+            onChanged: (_) => _save(),
+            style: const TextStyle(fontSize: 22, letterSpacing: 6),
+            decoration: InputDecoration(
+              labelText: 'What the child said',
+              errorText: _error,
+              errorMaxLines: 3,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 4),
+          FilterChip(
+            label: const Text('No answer'),
+            selected: noAnswer,
+            onSelected: enabled
+                ? (selected) {
+                    _digits.clear();
+                    _save(noAnswer: selected);
+                  }
+                : null,
+          ),
+        ],
+      ),
     );
   }
 }

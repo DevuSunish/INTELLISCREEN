@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:printing/printing.dart';
 
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/child_names.dart';
-import '../services/report_pdf.dart';
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 
-/// For the parent: invite an assessor, remove one, or share a PDF report.
+/// For the parent: invite an assessor or remove one.
 class SharingCard extends StatefulWidget {
   const SharingCard({super.key, required this.child});
 
@@ -68,8 +67,8 @@ class _SharingCardState extends State<SharingCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Send this to your assessor. In the app, they tap Children, then '
-              '"Use invitation", and paste it. It works once, for 7 days.',
+              'Send this to your assessor. On Home in the app, they tap '
+              '"Use invitation" and paste it. It works once, for 7 days.',
             ),
             const SizedBox(height: 12),
             SelectableText(link),
@@ -101,26 +100,10 @@ class _SharingCardState extends State<SharingCard> {
     await _loadAssessors();
   });
 
-  Future<void> _shareReport() => _run(() async {
-    final progress = await _api.getProgress(widget.child.backendId);
-    final responses = {
-      for (final record in progress.history)
-        record.id: await _api.getResponses(record.id),
-    };
-    final bytes = await buildScreeningReport(
-      widget.child,
-      progress,
-      responses: responses,
-    );
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: 'intelliscreen-${widget.child.participantCode}.pdf',
-    );
-  });
-
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return InkCard(
+      padding: EdgeInsets.zero,
       color: AppColors.lavender,
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -140,12 +123,6 @@ class _SharingCardState extends State<SharingCard> {
               onPressed: _busy ? null : _invite,
               icon: const Icon(Icons.link_rounded),
               label: const Text('Invite assessor'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _shareReport,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text('Share PDF report'),
             ),
             for (final assessor in _assessors)
               ListTile(

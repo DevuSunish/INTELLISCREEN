@@ -531,7 +531,8 @@ Read the following instructions aloud to the child for each module:
 1. **Raw Data Collection Only:**
    - No diagnostic formulas, WPM, accuracy percentages, or totals are computed by the application.
 2. **Audio-Recorded Modules:**
-   - **Reading**, **RAN**, and **Memory** are recorded via audio for retrospective research analysis.
+   - **Reading** and **RAN** are recorded via audio for retrospective research analysis.
+   - **Memory** is not recorded: the assessor or parent types the numbers exactly as the child said them, including mistakes, or selects No answer.
 3. **Assessor-Scored Modules (Phonological Awareness & Grapheme–Phoneme):**
    - Each item is manually scored: `CORRECT (1)`, `INCORRECT (0)`, or `NOT ATTEMPTED (null)`.
    - Where the protocol does not specify an expected answer (e.g. 11–13 S02 complex segmentation), the assessor evaluates child response live.

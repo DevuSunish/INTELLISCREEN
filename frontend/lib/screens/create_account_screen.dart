@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 import '../widgets/role_picker.dart';
 import '../models/user_role.dart';
 import '../services/api_client.dart';
@@ -101,7 +102,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: Card(
+              child: InkCard(
+                padding: EdgeInsets.zero,
                 color: AppColors.surfaceWhite,
                 child: Padding(
                   padding: const EdgeInsets.all(24),
