@@ -462,7 +462,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String roleTitle = role.title;
+    final String roleTitle = role.label;
     final String greetingName = widget.fullName ?? role.label;
 
     // The system back button returns to Home, then leaves the app without

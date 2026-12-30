@@ -22,16 +22,6 @@ enum UserRole {
     }
   }
 
-  /// Longer title shown on the dashboard.
-  String get title {
-    switch (this) {
-      case UserRole.parent:
-        return 'Parent / Caregiver';
-      case UserRole.assessor:
-        return 'Assessor';
-    }
-  }
-
   IconData get icon {
     switch (this) {
       case UserRole.parent:
