@@ -383,44 +383,59 @@ class _TimedRecorderState extends State<_TimedRecorder> {
         : controller.recordingFor(widget.recordActivity!);
 
     if (widget.big) {
+      final time = Text(
+        _elapsedLabel(_stopwatch.elapsed),
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 36,
+          fontWeight: FontWeight.w700,
+          fontFeatures: [FontFeature.tabularFigures()],
+          color: AppColors.navy,
+        ),
+      );
+      final button = ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: running ? AppColors.navy : AppColors.primaryBtn,
+          minimumSize: const Size.fromHeight(54),
+        ),
+        onPressed: _saving
+            ? null
+            : running
+            ? _stop
+            : canStart
+            ? _start
+            : null,
+        icon: Icon(
+          running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+          size: 28,
+        ),
+        label: Text(
+          _saving
+              ? 'Saving…'
+              : running
+              ? 'Stop & Save'
+              : widget.startLabel,
+        ),
+      );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _elapsedLabel(_stopwatch.elapsed),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 36,
-              fontWeight: FontWeight.w700,
-              fontFeatures: [FontFeature.tabularFigures()],
-              color: AppColors.navy,
-            ),
-          ),
-          const SizedBox(height: 4),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: running ? AppColors.navy : AppColors.primaryBtn,
-              minimumSize: const Size.fromHeight(54),
-            ),
-            onPressed: _saving
-                ? null
-                : running
-                ? _stop
-                : canStart
-                ? _start
-                : null,
-            icon: Icon(
-              running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-              size: 28,
-            ),
-            label: Text(
-              _saving
-                  ? 'Saving…'
-                  : running
-                  ? 'Stop & Save'
-                  : widget.startLabel,
-            ),
-          ),
+          // Upright, side by side: that leaves more room for the text.
+          if (MediaQuery.orientationOf(context) == Orientation.portrait)
+            Row(
+              children: [
+                Expanded(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: time),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: button),
+              ],
+            )
+          else ...[
+            time,
+            const SizedBox(height: 4),
+            button,
+          ],
           if (savedDuration != null) ...[
             const SizedBox(height: 10),
             Text(
@@ -609,6 +624,43 @@ class _StepsState extends State<_Steps> {
   }
 }
 
+/// Text at its full size on a card; long text scrolls, with a visible bar.
+class _ScrollingCard extends StatefulWidget {
+  final List<Widget> children;
+
+  const _ScrollingCard({required this.children});
+
+  @override
+  State<_ScrollingCard> createState() => _ScrollingCardState();
+}
+
+class _ScrollingCardState extends State<_ScrollingCard> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => InkCard(
+    padding: const EdgeInsets.fromLTRB(18, 14, 6, 14),
+    child: Scrollbar(
+      controller: _scroll,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        padding: const EdgeInsets.only(right: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: widget.children,
+        ),
+      ),
+    ),
+  );
+}
+
 /// Handwriting as full screens, one after the other: each task's instruction,
 /// the task with its timer, then a photo of the sheet.
 class HandwritingPages extends StatefulWidget {
@@ -647,7 +699,7 @@ class _HandwritingPagesState extends State<HandwritingPages> {
   );
 
   /// One screen: the headline, then [top] (the timer), then [text] on a card,
-  /// which shrinks if it would not fit. With the phone on its side the card
+  /// which scrolls if it is long; the text is never made smaller. With the phone on its side the card
   /// goes beside the rest. The mascot shows on instruction pages only, never
   /// beside the child's task.
   Widget _page(
@@ -659,28 +711,7 @@ class _HandwritingPagesState extends State<HandwritingPages> {
   }) {
     final short = _isShort(context);
     final headline = HighlightHeadline(title, highlight: highlight);
-    final card = InkCard(
-      child: LayoutBuilder(
-        builder: (context, constraints) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            // Long instructions: longer lines, so they shrink less.
-            width:
-                constraints.maxWidth *
-                (!mascot
-                    ? 1
-                    : short
-                    ? 1.4
-                    : 1.15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: text,
-            ),
-          ),
-        ),
-      ),
-    );
+    final card = _ScrollingCard(children: text);
     return Padding(
       padding: short
           ? const EdgeInsets.fromLTRB(20, 2, 20, 8)
@@ -706,8 +737,8 @@ class _HandwritingPagesState extends State<HandwritingPages> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 headline,
-                const SizedBox(height: 14),
-                if (top != null) ...[top, const SizedBox(height: 14)],
+                const SizedBox(height: 8),
+                if (top != null) ...[top, const SizedBox(height: 10)],
                 if (mascot)
                   const Align(
                     alignment: Alignment.centerRight,
@@ -803,12 +834,12 @@ class _HandwritingPagesState extends State<HandwritingPages> {
 
   /// Instructions and questions share one font.
   Widget _main(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 20),
+    padding: const EdgeInsets.only(bottom: 12),
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 24,
-        height: 1.6,
+        fontSize: 22,
+        height: 1.5,
         fontWeight: FontWeight.w500,
         color: AppColors.navy,
       ),

@@ -72,6 +72,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Handwriting photos: after each task (Copying, Dictation) a cue asks for its photo before the next task starts. The photo is shown, and can be retaken or deleted. Kept in the Neon database (table `handwriting_photos`); also shown in the finished assessment. Works offline like recordings.
 - [ ] Try a handwriting photo on the phone (camera, gallery, delete).
 - [x] The photo is required before the next task. Photos have their own parent consent (Add Child and the child page); without it the steps go on without photos. Children added earlier need this consent switched on.
+- [x] Handwriting text has one readable size for every age; long text scrolls instead of shrinking.
 - [ ] Try the new look on the phone and say what to change.
 
 **2026-12-17**
