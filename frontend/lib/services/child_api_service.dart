@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../models/assessment_activity.dart';
 import '../models/assessment_content.dart';
 import '../models/json_utils.dart';
@@ -66,6 +69,8 @@ class ChildApiService {
     String? gender,
     String? grade,
     bool audioConsent = false,
+    bool photoConsent = false,
+    bool transcriptConsent = false,
   }) async {
     final data = await client.post('/children/', {
       'participant_code': ?participantCode,
@@ -73,6 +78,8 @@ class ChildApiService {
       'gender': gender,
       'grade': grade,
       'audio_consent': audioConsent,
+      'photo_consent': photoConsent,
+      'transcript_consent': transcriptConsent,
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }
@@ -101,10 +108,18 @@ class ChildApiService {
   Future<void> removeAssessor(int childId, int assessorId) =>
       client.delete('/children/$childId/assessors/$assessorId');
 
-  /// Records or withdraws the guardian's consent to audio recording.
-  Future<BackendChild> setAudioConsent(int childId, bool consent) async {
+  /// Records or withdraws the guardian's consent to audio recording, to
+  /// handwriting photos and to speech to text. One left out stays as it is.
+  Future<BackendChild> setConsent(
+    int childId, {
+    bool? audio,
+    bool? photo,
+    bool? transcript,
+  }) async {
     final data = await client.put('/children/$childId/consent', {
-      'consent': consent,
+      'consent': ?audio,
+      'photo_consent': ?photo,
+      'transcript_consent': ?transcript,
     });
     return client.parse(() => BackendChild.fromJson(asJsonMap(data)));
   }
@@ -186,6 +201,53 @@ class ChildApiService {
     );
     return client.parse(() => SavedRecording.fromJson(asJsonMap(data)));
   }
+
+  /// Turns the reading recording into words, or returns those already saved.
+  Future<SavedRecording> transcribeReading(int assessmentId) async {
+    final data = await client.post(
+      '/assessments/$assessmentId/recordings/reading/words',
+      const <String, Object>{},
+    );
+    return client.parse(() => SavedRecording.fromJson(asJsonMap(data)));
+  }
+
+  String _photoPath(int assessmentId, String itemId) =>
+      '/assessments/$assessmentId/photos/${Uri.encodeComponent(itemId)}';
+
+  Future<List<SavedPhoto>> getPhotos(int assessmentId) async {
+    final data = await client.get('/assessments/$assessmentId/photos');
+    return client.parse(
+      () =>
+          asJsonList(data)
+              .map((item) => SavedPhoto.fromJson(asJsonMap(item)))
+              .toList(),
+    );
+  }
+
+  /// The JPEG of one handwriting photo.
+  Future<Uint8List> getPhoto(int assessmentId, String itemId) async {
+    final data = await client.get(_photoPath(assessmentId, itemId));
+    return client.parse(
+      () => base64Decode(readString(asJsonMap(data), 'jpeg_base64')),
+    );
+  }
+
+  /// Uploads a photo; it replaces any earlier one of the task.
+  Future<SavedPhoto> uploadPhoto({
+    required int assessmentId,
+    required String itemId,
+    required String filePath,
+  }) async {
+    final data = await client.putFile(
+      _photoPath(assessmentId, itemId),
+      filePath,
+      contentType: 'image/jpeg',
+    );
+    return client.parse(() => SavedPhoto.fromJson(asJsonMap(data)));
+  }
+
+  Future<void> deletePhoto(int assessmentId, String itemId) =>
+      client.delete(_photoPath(assessmentId, itemId));
 
   Future<ActivityStatus> setActivityStatus({
     required int assessmentId,

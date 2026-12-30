@@ -14,12 +14,12 @@ MULTIPLE_CHOICE = "multiple_choice"
 OPEN = "open"
 
 SCRIPTS = {
-    "handwriting_intro": "I am going to give you a few writing activities. "
-    "Please do them as naturally as you can.",
-    "copying": "Please copy this exactly as it is written. Take your time and try to "
-    "write normally.",
-    "dictation": "I will read a sentence. Please write what I say.",
-    "dictation_note": "Assessor may re-read sentence as many times as needed.",
+    "handwriting_intro": "You will now complete some writing tasks. "
+    "Please work as you normally do.",
+    "copying": "Please copy the text exactly as it is written. Take the time you need "
+    "and use your usual handwriting.",
+    "dictation": "A sentence will be read aloud to you. Please listen carefully and write it down.",
+    "dictation_note": "The sentence may be repeated as many times as needed.",
     "reading": "Please read this passage aloud. Try to read it naturally.",
     "ran": "Look at the items and name them from left to right as quickly and "
     "accurately as you can.",

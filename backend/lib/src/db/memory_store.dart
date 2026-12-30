@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import '../core/constants.dart';
+import '../core/speech_to_text.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
 import 'store.dart';
@@ -12,6 +15,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
   final List<ScreeningResultRecord> _results = [];
   final List<ItemResponseRecord> _responses = [];
   final List<AudioRecordingRecord> _recordings = [];
+  final Map<(int, String), (HandwritingPhotoRecord, Uint8List)> _photos = {};
 
   /// Invitations by code hash, and (child id, assessor id) grants.
   final Map<String, ({int childId, DateTime expiresAt})> _invites = {};
@@ -112,6 +116,8 @@ class InMemoryDatabaseStore implements DatabaseStore {
     String? grade,
     required int ownerId,
     DateTime? audioConsentAt,
+    DateTime? photoConsentAt,
+    DateTime? transcriptConsentAt,
   }) async {
     if (_children.any((c) => c.participantCode == participantCode)) {
       throw const DuplicateRecordException('Participant code already exists');
@@ -125,6 +131,8 @@ class InMemoryDatabaseStore implements DatabaseStore {
       ownerId: ownerId,
       createdAt: DateTime.now().toUtc(),
       audioConsentAt: audioConsentAt,
+      photoConsentAt: photoConsentAt,
+      transcriptConsentAt: transcriptConsentAt,
     );
     _children.add(child);
     return child;
@@ -134,10 +142,34 @@ class InMemoryDatabaseStore implements DatabaseStore {
   Future<ChildProfileRecord> setAudioConsent(
     int childId,
     DateTime? audioConsentAt,
-  ) async {
+  ) async =>
+      _replaceConsent(childId,
+          (c) => (audioConsentAt, c.photoConsentAt, c.transcriptConsentAt));
+
+  @override
+  Future<ChildProfileRecord> setPhotoConsent(
+    int childId,
+    DateTime? photoConsentAt,
+  ) async =>
+      _replaceConsent(childId,
+          (c) => (c.audioConsentAt, photoConsentAt, c.transcriptConsentAt));
+
+  @override
+  Future<ChildProfileRecord> setTranscriptConsent(
+    int childId,
+    DateTime? transcriptConsentAt,
+  ) async =>
+      _replaceConsent(childId,
+          (c) => (c.audioConsentAt, c.photoConsentAt, transcriptConsentAt));
+
+  ChildProfileRecord _replaceConsent(
+    int childId,
+    (DateTime?, DateTime?, DateTime?) Function(ChildProfileRecord) consents,
+  ) {
     final idx = _children.indexWhere((c) => c.id == childId);
     final c = _children[idx];
-    final updated = ChildProfileRecord(
+    final (audio, photo, transcript) = consents(c);
+    return _children[idx] = ChildProfileRecord(
       id: c.id,
       participantCode: c.participantCode,
       ageYears: c.ageYears,
@@ -145,10 +177,10 @@ class InMemoryDatabaseStore implements DatabaseStore {
       grade: c.grade,
       ownerId: c.ownerId,
       createdAt: c.createdAt,
-      audioConsentAt: audioConsentAt,
+      audioConsentAt: audio,
+      photoConsentAt: photo,
+      transcriptConsentAt: transcript,
     );
-    _children[idx] = updated;
-    return updated;
   }
 
   @override
@@ -165,6 +197,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     _results.removeWhere((x) => ids.contains(x.assessmentId));
     _responses.removeWhere((x) => ids.contains(x.assessmentId));
     _recordings.removeWhere((x) => ids.contains(x.assessmentId));
+    _photos.removeWhere((key, _) => ids.contains(key.$1));
     _assessments.removeWhere((x) => ids.contains(x.id));
     _children.removeWhere((c) => c.id == childId);
     _invites.removeWhere((_, invite) => invite.childId == childId);
@@ -502,6 +535,38 @@ class InMemoryDatabaseStore implements DatabaseStore {
   }
 
   @override
+  Future<List<HandwritingPhotoRecord>> listPhotos(int assessmentId) async => [
+        for (final (photo, _) in _photos.values)
+          if (photo.assessmentId == assessmentId) photo,
+      ];
+
+  @override
+  Future<Uint8List?> findPhoto(int assessmentId, String itemId) async =>
+      _photos[(assessmentId, itemId)]?.$2;
+
+  @override
+  Future<HandwritingPhotoRecord> savePhoto({
+    required int assessmentId,
+    required String itemId,
+    required Uint8List jpeg,
+  }) async {
+    _markActivityStarted(assessmentId, 'handwriting');
+    final saved = HandwritingPhotoRecord(
+      assessmentId: assessmentId,
+      itemId: itemId,
+      sizeBytes: jpeg.length,
+      updatedAt: DateTime.now().toUtc(),
+    );
+    _photos[(assessmentId, itemId)] = (saved, jpeg);
+    return saved;
+  }
+
+  @override
+  Future<void> deletePhoto(int assessmentId, String itemId) async {
+    _photos.remove((assessmentId, itemId));
+  }
+
+  @override
   Future<List<AudioRecordingRecord>> listRecordings(int assessmentId) async {
     return _recordings.where((r) => r.assessmentId == assessmentId).toList()
       ..sort((a, b) => a.id.compareTo(b.id));
@@ -582,8 +647,33 @@ class InMemoryDatabaseStore implements DatabaseStore {
       sizeBytes: r.sizeBytes,
       durationMs: r.durationMs,
       deletedAt: DateTime.now().toUtc(),
+      transcript: r.transcript,
       createdAt: r.createdAt,
       updatedAt: DateTime.now().toUtc(),
+    );
+  }
+
+  @override
+  Future<AudioRecordingRecord?> saveTranscript(
+    AudioRecordingRecord recording,
+    List<HeardWord> words,
+  ) async {
+    final idx = _recordings.indexWhere((r) =>
+        r.id == recording.id &&
+        r.updatedAt == recording.updatedAt &&
+        r.deletedAt == null);
+    if (idx == -1) return null;
+    final r = _recordings[idx];
+    return _recordings[idx] = AudioRecordingRecord(
+      id: r.id,
+      assessmentId: r.assessmentId,
+      activityKey: r.activityKey,
+      filePath: r.filePath,
+      sizeBytes: r.sizeBytes,
+      durationMs: r.durationMs,
+      transcript: words,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
     );
   }
 

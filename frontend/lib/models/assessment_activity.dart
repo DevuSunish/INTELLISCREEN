@@ -91,6 +91,9 @@ extension ActivityStatusExtension on ActivityStatus {
 class AssessmentActivity {
   final String id;
   final String title;
+
+  /// For narrow places such as the app bar.
+  final String shortTitle;
   final String shortDescription;
   final IconData icon;
   final Color accentColor;
@@ -98,6 +101,7 @@ class AssessmentActivity {
   const AssessmentActivity({
     required this.id,
     required this.title,
+    required this.shortTitle,
     required this.shortDescription,
     required this.icon,
     required this.accentColor,
@@ -110,35 +114,41 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'handwriting',
       title: 'Handwriting',
-      shortDescription: 'Copying and dictation on paper. The app times each task; the sheet is photographed separately.',
+      shortTitle: 'Handwriting',
+      shortDescription: 'The child completes a copying task and a dictation task on paper. Each task is timed and then photographed.',
       icon: Icons.draw_outlined,
       accentColor: AppColors.primaryBtn,
     ),
     AssessmentActivity(
       id: 'reading',
       title: 'Reading',
-      shortDescription: 'The child reads the passage aloud. Audio is recorded.',
+      shortTitle: 'Reading',
+      shortDescription:
+          'The child reads a short passage aloud. An audio recording is made.',
       icon: Icons.menu_book_rounded,
       accentColor: AppColors.primaryBtn,
     ),
     AssessmentActivity(
       id: 'phonological',
       title: 'Phonological Awareness',
-      shortDescription: 'Each item is marked Correct, Incorrect or Not attempted, with optional remarks.',
+      shortTitle: 'Phonological',
+      shortDescription: 'The child answers questions about the sounds in words. Each response is marked, with optional remarks.',
       icon: Icons.record_voice_over_outlined,
       accentColor: AppColors.primaryBtn,
     ),
     AssessmentActivity(
       id: 'ran',
       title: 'Rapid Automatized Naming (RAN)',
-      shortDescription: 'The child names the grid items left to right. Timed and audio recorded.',
+      shortTitle: 'Rapid Naming',
+      shortDescription: 'The child names a series of items from left to right. The task is timed and an audio recording is made.',
       icon: Icons.timer_outlined,
       accentColor: AppColors.streakSub,
     ),
     AssessmentActivity(
       id: 'memory',
       title: 'Memory (Digit Recall – Forward)',
-      shortDescription: 'The child repeats digit sequences in the same order. Audio is recorded.',
+      shortTitle: 'Memory',
+      shortDescription: 'The child repeats sequences of numbers in the same order. An audio recording is made.',
       icon: Icons.psychology_outlined,
       accentColor: AppColors.navy,
     ),

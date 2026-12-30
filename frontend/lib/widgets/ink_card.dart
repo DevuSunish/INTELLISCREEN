@@ -135,3 +135,63 @@ class HighlightHeadline extends StatelessWidget {
     );
   }
 }
+
+/// Where the reader is: a wide bar for the current page, dots for the rest.
+class PaginationDots extends StatelessWidget {
+  const PaginationDots({super.key, required this.count, required this.page});
+
+  final int count;
+  final int page;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Page ${page + 1} of $count',
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < count; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == page ? 26 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: i == page
+                    ? AppColors.navy
+                    : AppColors.navy.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The main button, fixed under the page, with an optional line above it.
+class BottomDock extends StatelessWidget {
+  const BottomDock({super.key, this.header, required this.child});
+
+  final Widget? header;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (header != null) ...[header!, const SizedBox(height: 12)],
+            child,
+          ],
+        ),
+      ),
+    ),
+  );
+}

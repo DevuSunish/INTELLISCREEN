@@ -1,15 +1,15 @@
 # INTELLISCREEN privacy policy
-
 (Same text as the in-app screen `frontend/lib/screens/privacy_policy_screen.dart`. Keep both in step.)
 
 - **Who is identified:** children are identified only by a participant code. No names. Age, grade and gender are also kept.
-- **What is collected:** answers and marks from the screening activities, timings, and, only with parent/guardian consent, voice recordings of the reading and naming tasks.
+- **What is collected:** answers and marks from the screening activities, timings, and, only with parent/guardian consent, photos of the handwriting sheets and voice recordings of the reading and naming tasks. Details hidden in a photo, such as where it was taken, are removed before it is saved.
 - **Your account:** your name, email, role and, if you give it, phone number. With "Sign in with Google", Google tells us your name and email address; we never see your Google password.
-- **Consent:** voice is recorded only after a parent or guardian consented; the date is saved on the profile. The server refuses recordings without it. Consent can be withdrawn at any time on the profile.
+- **Consent:** voice is recorded and handwriting is photographed only after a parent or guardian consented to each; the dates are saved on the profile. The server refuses recordings and photos without it. Consent can be withdrawn at any time on the profile.
+- **Speech to text:** only with a separate consent, the reading recording is sent to Deepgram, a company in the United States, which returns the words heard. No name or code is sent with it, and Deepgram is asked each time not to keep it or train its models with it. The words are saved with the assessment, so that they can be checked, until the profile is deleted.
 - **Where it is stored:** on the INTELLISCREEN server and its database. Only the account that created a profile can see it.
 - **Date of birth:** kept on the parent's phone only; the server receives the age in years.
-- **Recordings:** used to extract speech features, then deleted; only the features are kept.
-- **Withdrawal:** "Delete child profile" on the Profile tab permanently removes the profile, assessments, answers, results and recordings.
+- **Recordings:** used to extract speech features, then deleted; only the features and the words heard are kept.
+- **Withdrawal:** "Delete child profile" on the Profile tab permanently removes the profile, assessments, answers, results, photos and recordings. A single handwriting photo can be deleted where it is shown.
 - **Not a diagnosis:** INTELLISCREEN is a screening aid.
 - **Contact:** intelliscreen67@gmail.com
 ## Children's names

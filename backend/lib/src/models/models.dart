@@ -1,4 +1,5 @@
 import '../core/constants.dart';
+import '../core/speech_to_text.dart';
 
 String? toUtcIso(DateTime? value) => value?.toUtc().toIso8601String();
 
@@ -48,6 +49,13 @@ class ChildProfileRecord {
   /// When the parent/guardian consented to audio recording; null if not yet.
   final DateTime? audioConsentAt;
 
+  /// When the parent/guardian consented to handwriting photos; null if not yet.
+  final DateTime? photoConsentAt;
+
+  /// When the parent/guardian consented to the reading recording being sent to
+  /// Deepgram and turned into words; null if not yet.
+  final DateTime? transcriptConsentAt;
+
   const ChildProfileRecord({
     required this.id,
     required this.participantCode,
@@ -57,10 +65,16 @@ class ChildProfileRecord {
     this.ownerId,
     required this.createdAt,
     this.audioConsentAt,
+    this.photoConsentAt,
+    this.transcriptConsentAt,
   });
 
   bool get isDemo =>
       ownerId == null && demoParticipantCodes.contains(participantCode);
+
+  /// Demo profiles never need consent.
+  bool get allowsPhotos => isDemo || photoConsentAt != null;
+  bool get allowsTranscripts => isDemo || transcriptConsentAt != null;
 
   /// [viewerId] is the account asking: the app shows owner actions only when
   /// `is_owner` is true.
@@ -74,6 +88,9 @@ class ChildProfileRecord {
         'is_demo': isDemo,
         'audio_consent_at':
             audioConsentAt == null ? null : toUtcIso(audioConsentAt!),
+        'photo_consent_at':
+            photoConsentAt == null ? null : toUtcIso(photoConsentAt!),
+        'transcript_consent_at': toUtcIso(transcriptConsentAt),
         'created_at': toUtcIso(createdAt),
       };
 }
@@ -272,8 +289,38 @@ class ItemResponseValues {
   });
 }
 
+List<Map<String, Object>>? transcriptToJson(List<HeardWord>? words) =>
+    words == null
+        ? null
+        : [
+            for (final w in words) {'word': w.word, 'confidence': w.confidence},
+          ];
+
 /// A WAV recording of one activity; the file lives under the recordings
 /// directory. Re-recording replaces both the file and this row.
+/// A photo of one handwriting task's sheet. The picture itself stays in the
+/// database and is read separately.
+class HandwritingPhotoRecord {
+  final int assessmentId;
+  final String itemId;
+  final int sizeBytes;
+  final DateTime updatedAt;
+
+  const HandwritingPhotoRecord({
+    required this.assessmentId,
+    required this.itemId,
+    required this.sizeBytes,
+    required this.updatedAt,
+  });
+
+  Map<String, dynamic> toResponseJson() => {
+        'assessment_id': assessmentId,
+        'item_id': itemId,
+        'size_bytes': sizeBytes,
+        'updated_at': toUtcIso(updatedAt),
+      };
+}
+
 class AudioRecordingRecord {
   final int id;
   final int assessmentId;
@@ -288,6 +335,9 @@ class AudioRecordingRecord {
   /// Set when the WAV file was deleted after feature extraction; the row is
   /// kept as a record that the recording existed.
   final DateTime? deletedAt;
+
+  /// The words heard in it; null until they were asked for.
+  final List<HeardWord>? transcript;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -300,6 +350,7 @@ class AudioRecordingRecord {
     required this.sizeBytes,
     this.durationMs,
     this.deletedAt,
+    this.transcript,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -312,6 +363,7 @@ class AudioRecordingRecord {
         'deleted_at': toUtcIso(deletedAt),
         'size_bytes': sizeBytes,
         'duration_ms': durationMs,
+        'transcript': transcriptToJson(transcript),
         'updated_at': toUtcIso(updatedAt),
       };
 }

@@ -55,6 +55,9 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] **Start the Dart server once** (see HOW_TO_RUN.md): it adds the new consent column to the Neon database by itself.
 - [ ] **Test on a tablet**: add a child with consent, record, then try airplane mode mid-session. Tell Claude what breaks.
 - [x] **Set up Google sign-in** (done, tried on the phone).
+- [x] **Speech to text:** Deepgram key is in `backend\.env` (2026-12-30); checked with a computer-made voice.
+- [ ] Try speech to text on the phone with your own voice, then check the words in the finished assessment.
+- [ ] **Ask your guide/college** whether children's voices may be sent to Deepgram: its terms do not mention children.
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
 ## ✅ Done
@@ -64,6 +67,16 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] New opening screen, and a five-page introduction shown once on a new device (Skip leaves it).
 - [x] No mascot beside the child's task itself, so it does not distract.
 - [x] Module buttons are full width; screens checked on a small phone with large text.
+- [x] Assessment workflow and activity pages follow `prompt_ui.md` too: headline, mascot card, two-column grid, progress boxes, one main button at the bottom.
+- [x] Handwriting instructions are formal, on both servers and in ASSESSOR_QUESTION_GUIDE.md.
+- [x] New accounts must choose Parent or Assessor (nothing is chosen beforehand). Google sign-in says so when the email already has an account.
+- [x] New test runs a whole session and presses every assessment button (test/assessment_flow_test.dart).
+- [x] Screens fit when the phone is turned sideways, and a running timer is kept (test/landscape_test.dart).
+- [x] Handwriting photos: after each task (Copying, Dictation) a cue asks for its photo before the next task starts. The photo is shown, and can be retaken or deleted. Kept in the Neon database (table `handwriting_photos`); also shown in the finished assessment. Works offline like recordings.
+- [ ] Try a handwriting photo on the phone (camera, gallery, delete).
+- [x] The photo is required before the next task. Photos have their own parent consent (Add Child and the child page); without it the steps go on without photos. Children added earlier need this consent switched on.
+- [x] Handwriting text has one readable size for every age; long text scrolls instead of shrinking.
+- [x] Reading: the recording is turned into words by Deepgram and shown to the assessor and the parent to check. Needs its own parent consent; works once the key is on the server. Words are kept in `audio_recordings.transcript`.
 - [ ] Try the new look on the phone and say what to change.
 
 **2026-12-17**
@@ -154,9 +167,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - 2026-12-16: Consent and withdrawal built on the Dart server first; Python backup not updated, to be deleted once the Dart server is proven.
 - 2026-12-10: Recordings are deleted after features are extracted: on command for now, automatically once the model is good.
 
-
-remove yellow
-make instructions formal
-handwriting dataset photo saved to db
+make instructions formal (done: handwriting script, and the parent/assessor instructions of every module; the scripts read to the child in Reading, RAN and Memory are unchanged)
+handwriting dataset photo saved to db (done)
 reading audio extraction of words using deepgram
 memory data should be typed

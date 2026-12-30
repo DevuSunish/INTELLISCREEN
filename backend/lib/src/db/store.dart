@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import '../core/speech_to_text.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
 
@@ -35,6 +38,8 @@ abstract interface class DatabaseStore {
     String? grade,
     required int ownerId,
     DateTime? audioConsentAt,
+    DateTime? photoConsentAt,
+    DateTime? transcriptConsentAt,
   });
 
   /// Records (or, with null, withdraws) the guardian's consent to audio
@@ -42,6 +47,18 @@ abstract interface class DatabaseStore {
   Future<ChildProfileRecord> setAudioConsent(
     int childId,
     DateTime? audioConsentAt,
+  );
+
+  /// The same for photos of the child's handwriting.
+  Future<ChildProfileRecord> setPhotoConsent(
+    int childId,
+    DateTime? photoConsentAt,
+  );
+
+  /// The same for turning the reading recording into words with Deepgram.
+  Future<ChildProfileRecord> setTranscriptConsent(
+    int childId,
+    DateTime? transcriptConsentAt,
   );
 
   /// Deletes a child and everything recorded about them (assessments,
@@ -128,6 +145,29 @@ abstract interface class DatabaseStore {
   });
 
   Future<List<AudioRecordingRecord>> listRecordings(int assessmentId);
+
+  /// Saves the words heard in [recording]. Returns null, saving nothing, if it
+  /// was recorded again or deleted in the meantime. A new recording clears them.
+  Future<AudioRecordingRecord?> saveTranscript(
+    AudioRecordingRecord recording,
+    List<HeardWord> words,
+  );
+
+  /// The handwriting photos of an assessment, without the pictures.
+  Future<List<HandwritingPhotoRecord>> listPhotos(int assessmentId);
+
+  /// The JPEG of one handwriting photo, or null if there is none.
+  Future<Uint8List?> findPhoto(int assessmentId, String itemId);
+
+  /// Creates or replaces the photo of one handwriting task and moves the
+  /// activity from not started to in progress, in one transaction.
+  Future<HandwritingPhotoRecord> savePhoto({
+    required int assessmentId,
+    required String itemId,
+    required Uint8List jpeg,
+  });
+
+  Future<void> deletePhoto(int assessmentId, String itemId);
 
   /// Marks completed assessments as having had their features extracted.
   /// Returns the ids that were marked now: ids that are unknown, not completed

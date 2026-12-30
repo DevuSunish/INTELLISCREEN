@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -9,12 +10,14 @@ import '../core/constants.dart';
 import '../core/content.dart';
 import '../core/errors.dart';
 import '../core/security.dart';
+import '../core/speech_to_text.dart';
 import '../db/store.dart';
 import '../models/models.dart';
 import '../screening/adapter.dart';
 import '../screening/service.dart';
 import '../storage/recording_storage.dart';
 import 'middleware.dart';
+import 'photos.dart';
 import 'recordings.dart';
 import 'validation.dart';
 
@@ -27,6 +30,7 @@ void registerAssessmentRoutes(
   SecurityService security,
   ScreeningAdapterProvider adapterProvider,
   RecordingStorage storage,
+  Transcriber? transcribe,
 ) {
   Future<AssessmentRecord> ownedAssessment(
       Request request, String rawId) async {
@@ -396,6 +400,131 @@ void registerAssessmentRoutes(
       if (await temp.exists()) await temp.delete();
     }
   });
+
+  /// The words heard in the reading recording, for the assessor or the parent
+  /// to check. Asked for once per recording, then kept in the database.
+  router.post('$prefix/assessments/<assessmentId>/recordings/reading/words', (
+    Request request,
+    String assessmentId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    final recording = (await db.listRecordings(assessment.id))
+        .where((r) => r.activityKey == 'reading')
+        .firstOrNull;
+    if (recording == null) throw notFoundException('No reading recording');
+    if (recording.transcript != null) {
+      return jsonResponse(recording.toResponseJson());
+    }
+    final child = await db.findChildById(assessment.childId);
+    if (child == null) throw notFoundException('Child profile not found');
+    if (!child.allowsTranscripts) {
+      throw const ApiHttpException(
+        403,
+        'The parent/guardian has not consented to speech to text',
+      );
+    }
+    if (transcribe == null) {
+      throw const ApiHttpException(
+        503,
+        'Speech to text is not set up on the server yet',
+      );
+    }
+    final wav = recording.deletedAt == null
+        ? await storage.read(recording.filePath)
+        : null;
+    if (wav == null) {
+      throw notFoundException('The reading recording is no longer kept');
+    }
+    final List<HeardWord> words;
+    try {
+      words = await transcribe(wav);
+    } on SpeechToTextException catch (error) {
+      throw ApiHttpException(502, error.message);
+    }
+    final saved = await db.saveTranscript(recording, words);
+    if (saved == null) {
+      throw conflictException('The reading was recorded again. Try again.');
+    }
+    return jsonResponse(saved.toResponseJson());
+  });
+
+  const photoPath = '/assessments/<assessmentId>/photos';
+
+  /// Which handwriting tasks have a photo.
+  router.get('$prefix$photoPath', (
+    Request request,
+    String assessmentId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    final photos = await db.listPhotos(assessment.id);
+    return jsonResponse([for (final p in photos) p.toResponseJson()]);
+  });
+
+  /// One photo, as base64 JPEG.
+  router.get('$prefix$photoPath/<itemId>', (
+    Request request,
+    String assessmentId,
+    String itemId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    final jpeg = await db.findPhoto(assessment.id, itemId);
+    if (jpeg == null) throw notFoundException('Photo not found');
+    return jsonResponse({'item_id': itemId, 'jpeg_base64': base64Encode(jpeg)});
+  });
+
+  /// Store the photo of one handwriting task, replacing an earlier one.
+  router.put('$prefix$photoPath/<itemId>', (
+    Request request,
+    String assessmentId,
+    String itemId,
+  ) async {
+    final assessment = await ownedAssessment(request, assessmentId);
+    _requireInProgress(assessment);
+    if (timedItemIds(_requireAgeGroup(assessment))[itemId] != 'handwriting') {
+      throw notFoundException('Unknown handwriting task');
+    }
+    _requireNotSkipped(assessment, 'handwriting');
+    final child = await db.findChildById(assessment.childId);
+    if (child == null) throw notFoundException('Child profile not found');
+    if (!child.allowsPhotos) {
+      throw const ApiHttpException(
+        403,
+        'The parent/guardian has not consented to handwriting photos',
+      );
+    }
+
+    final tempDir = storage.tempDir;
+    await tempDir.create(recursive: true);
+    final suffix = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final temp = File('${tempDir.path}/photo-$suffix.part');
+    try {
+      await receiveMultipartFile(
+        request,
+        temp,
+        maxBytes: BackendConfig.maxPhotoBytes,
+      );
+      final saved = await db.savePhoto(
+        assessmentId: assessment.id,
+        itemId: itemId,
+        jpeg: await cleanPhoto(await temp.readAsBytes()),
+      );
+      return jsonResponse(saved.toResponseJson());
+    } finally {
+      if (await temp.exists()) await temp.delete();
+    }
+  });
+
+  /// Delete a photo for good, also after the assessment is finished. Whoever
+  /// ran the assessment and the child's parent may do this. Repeating is harmless.
+  router.delete('$prefix$photoPath/<itemId>', (
+    Request request,
+    String assessmentId,
+    String itemId,
+  ) async {
+    final assessment = await visibleAssessment(request, assessmentId);
+    await db.deletePhoto(assessment.id, itemId);
+    return Response(204);
+  });
 }
 
 void _requireInProgress(AssessmentRecord assessment) {
@@ -456,6 +585,21 @@ Future<List<String>> _missingForCompletion(
       missing.add('timer for $itemId');
     }
   });
+
+  // Each handwriting task needs its photo, unless the parent did not consent.
+  if (activityKey == 'handwriting') {
+    final child = await db.findChildById(assessment.childId);
+    if (child != null && child.allowsPhotos) {
+      final photographed = {
+        for (final p in await db.listPhotos(assessment.id)) p.itemId,
+      };
+      timedItemIds(ageGroup).forEach((itemId, key) {
+        if (key == activityKey && !photographed.contains(itemId)) {
+          missing.add('photo for $itemId');
+        }
+      });
+    }
+  }
 
   if (recordedActivities.contains(activityKey) &&
       !recorded.contains(activityKey)) {

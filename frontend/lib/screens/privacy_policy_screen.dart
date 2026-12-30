@@ -20,9 +20,10 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       'What is collected',
-      'Answers and marks from the screening activities, timings, and, only '
-          'when the parent/guardian has consented, voice recordings of the reading '
-          'and naming tasks.',
+      'Answers and marks from the screening activities, timings, and, only when '
+          'the parent/guardian has consented, photos of the handwriting sheets '
+          'and voice recordings of the reading and naming tasks. Details hidden in a photo, such as where it was '
+          'taken, are removed before it is saved.',
     ),
     (
       'Your account',
@@ -44,14 +45,23 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       'Saving',
-      'Answers, timings and recordings are saved to our server as you go, and '
+      'Answers, timings, photos and recordings are saved to our server as you go, and '
           'are restored when you return.',
     ),
     (
       'Consent',
-      'Voice is recorded only after a parent or guardian has consented, and the '
-          'date is saved on the child\'s profile. Without consent the server refuses '
-          'recordings. Consent can be withdrawn at any time on the profile.',
+      'Voice is recorded and handwriting is photographed only after a parent or '
+          'guardian has consented to each, and the dates are saved on the '
+          'child\'s profile. Without consent the server refuses recordings and '
+          'photos. Consent can be withdrawn at any time on the profile.',
+    ),
+    (
+      'Speech to text',
+      'Only with a separate consent, the reading recording is sent to Deepgram, '
+          'a company in the United States, which returns the words heard. We '
+          'send no name or code with it, and ask Deepgram each time not to keep '
+          'it or train its models with it. The words are saved with the '
+          'assessment, so that they can be checked, until the profile is deleted.',
     ),
     (
       'Where it is stored',
@@ -61,12 +71,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       'How long recordings are kept',
       'Recordings are used to extract speech features. After that they are deleted '
-          'and only the features are kept.',
+          'and only the features and the words heard are kept.',
     ),
     (
       'Withdrawal and deletion',
       'On the Profile tab, "Delete child profile" permanently removes '
-          'the profile, assessments, answers, results and recordings.',
+          'the profile, assessments, answers, results, photos and recordings. A '
+          'single handwriting photo can be deleted where it is shown.',
     ),
     (
       'Not a diagnosis',

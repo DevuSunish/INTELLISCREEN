@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/role_picker.dart';
 import '../models/user_role.dart';
 import '../services/api_client.dart';
 import '../services/auth_api_service.dart';
@@ -26,7 +27,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
 
-  UserRole _role = UserRole.parent;
+  /// Set by the role picker, which the form requires.
+  UserRole? _role;
   bool _passwordVisible = false;
   bool _saving = false;
 
@@ -53,7 +55,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         fullName: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        role: _role.apiValue,
+        role: _role!.apiValue,
         phone: phone.isEmpty ? null : phone,
       );
       if (mounted) Navigator.of(context).pop(user);
@@ -70,12 +72,6 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       if (mounted) setState(() => _saving = false);
     }
   }
-
-  static const _label = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: AppColors.textHeading,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -132,21 +128,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                         ),
                         const SizedBox(height: 20),
 
-                        const Text('I am a *', style: _label),
-                        const SizedBox(height: 8),
-                        SegmentedButton<UserRole>(
-                          segments: [
-                            for (final role in UserRole.values)
-                              ButtonSegment<UserRole>(
-                                value: role,
-                                label: Text(role.label),
-                                icon: Icon(role.icon, size: 18),
-                              ),
-                          ],
-                          selected: {_role},
-                          onSelectionChanged: (selection) =>
-                              setState(() => _role = selection.first),
-                        ),
+                        RolePicker(onChanged: (role) => _role = role),
                         const SizedBox(height: 18),
 
                         TextFormField(

@@ -12,6 +12,7 @@ class BackendConfig {
 
   /// Largest accepted WAV upload.
   static const int maxRecordingBytes = 200 * 1024 * 1024;
+  static const int maxPhotoBytes = 15 * 1024 * 1024;
 
   /// Local origins allowed to call the API from a browser (Flutter web debug runs).
   static final RegExp corsOriginRegex = RegExp(
@@ -45,6 +46,9 @@ class BackendConfig {
   /// OAuth "Web application" client ID. Google sign-in is off while empty.
   final String googleClientId;
 
+  /// Deepgram key for turning reading recordings into words. Off while empty.
+  final String deepgramApiKey;
+
   /// Sample children for demonstrations (`INTELLISCREEN_DEMO_PROFILES=true`).
   final bool demoProfilesEnabled;
 
@@ -70,6 +74,7 @@ class BackendConfig {
     this.r2AccessKeyId = '',
     this.r2SecretAccessKey = '',
     this.googleClientId = '',
+    this.deepgramApiKey = '',
     this.demoProfilesEnabled = false,
   });
 
@@ -143,6 +148,7 @@ class BackendConfig {
       r2AccessKeyId: readEnv('R2_ACCESS_KEY_ID'),
       r2SecretAccessKey: readEnv('R2_SECRET_ACCESS_KEY'),
       googleClientId: readEnv('GOOGLE_CLIENT_ID'),
+      deepgramApiKey: readEnv('DEEPGRAM_API_KEY'),
       demoProfilesEnabled:
           readEnv('INTELLISCREEN_DEMO_PROFILES').toLowerCase() == 'true',
     );

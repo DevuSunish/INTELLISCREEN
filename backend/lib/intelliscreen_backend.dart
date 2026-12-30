@@ -6,6 +6,7 @@ export 'src/core/google_auth.dart';
 export 'src/core/constants.dart';
 export 'src/core/errors.dart';
 export 'src/core/security.dart';
+export 'src/core/speech_to_text.dart';
 export 'src/db/memory_store.dart';
 export 'src/db/postgres_store.dart';
 export 'src/db/store.dart';

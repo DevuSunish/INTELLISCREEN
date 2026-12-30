@@ -80,33 +80,90 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
         ),
       );
 
-  /// What the assessor reads aloud and how the module is run.
+  static const _readAloud = 'Read aloud to the child';
+
+  /// How to run the module, for the parent or assessor: its purpose, the
+  /// procedure, the words to read aloud, and what is recorded or marked.
   List<(String, String)> get _guide {
     final content = widget.content;
     switch (widget.activity.id) {
       case 'reading':
         return [
-          ('Say', content.reading.script),
-          ('Rules', 'The child reads aloud while the voice is recorded.'),
+          (
+            'Purpose',
+            'This activity records how the child reads a short passage aloud.',
+          ),
+          (
+            'Procedure',
+            'Read the instruction to the child. Select Start Recording before '
+                'the child begins, and Stop & Save when the passage is finished.',
+          ),
+          (_readAloud, '"${content.reading.script}"'),
+          (
+            'Recording',
+            'An audio recording is required to complete this module. A quiet '
+                'room is recommended.',
+          ),
         ];
       case 'phonological':
         return [
           (
-            'Rules',
-            'Read each question aloud. Mark every answer Correct, Incorrect '
-                'or Not Attempted.',
+            'Purpose',
+            'This activity records how the child identifies and works with the '
+                'sounds in spoken words.',
+          ),
+          (
+            'Procedure',
+            'Read each question aloud and allow the child to respond. Present '
+                'the questions one at a time, in the order shown.',
+          ),
+          (
+            'Scoring',
+            'If answer options are shown, select the option the child gives. '
+                'Otherwise, mark the response Correct or Incorrect. If the child '
+                'does not respond, select Not attempted. Every item must be '
+                'marked; remarks are optional.',
           ),
         ];
       case 'ran':
         return [
-          ('Say', content.ran.script),
-          ('Then', content.ran.goScript),
-          ('Rules', 'Items are named from left to right, with recording on.'),
+          (
+            'Purpose',
+            'This activity records how quickly and accurately the child names a '
+                'series of familiar items.',
+          ),
+          (
+            'Procedure',
+            'Read the instruction to the child. Say "${content.ran.goScript}" and '
+                'select Start. The child names the items from left to right. '
+                'Select Stop & Save after the last item.',
+          ),
+          (_readAloud, '"${content.ran.script}"'),
+          (
+            'Recording',
+            'The time and an audio recording are saved together. Both are '
+                'required to complete this module.',
+          ),
         ];
       case 'memory':
         return [
-          ('Say', content.memory.script),
-          ('Rules', 'Read out each set of numbers, with recording on.'),
+          (
+            'Purpose',
+            'This activity records how accurately the child repeats sequences of '
+                'numbers from memory.',
+          ),
+          (
+            'Procedure',
+            'Select Start Recording. Read each sequence aloud and allow the '
+                'child to repeat it. Present every trial, then select Stop & '
+                'Save. The numbers should not be visible to the child.',
+          ),
+          (_readAloud, '"${content.memory.script}"'),
+          (
+            'Recording',
+            'One audio recording covers all trials. It is required to complete '
+                'this module.',
+          ),
         ];
     }
     return const [];
@@ -128,17 +185,19 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
   }
 
   Widget _titlePage() {
+    // A phone on its side.
+    final short = MediaQuery.sizeOf(context).height < 520;
     return GestureDetector(
       key: const ValueKey('title'),
       behavior: HitTestBehavior.opaque,
       onTap: _showRules,
       child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(short ? 12 : 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Mascot(size: 190, mood: MascotMood.excited),
+              Mascot(size: short ? 110 : 190, mood: MascotMood.excited),
               const SizedBox(height: 20),
               Icon(widget.activity.icon, size: 40, color: AppColors.navy),
               const SizedBox(height: 12),
@@ -162,65 +221,104 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
     final guide = _guide;
     final (label, text) = guide[_step];
     final last = _step == guide.length - 1;
-    return Center(
-      key: ValueKey('rule $_step'),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              'Guide ${_step + 1} of ${guide.length}',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                DoodleArrow(size: 40),
-                SizedBox(width: 8),
-                Mascot(size: 90, mood: MascotMood.curious),
-                SizedBox(width: 16),
-              ],
-            ),
-            InkCard(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkChip(label, color: AppColors.lavender),
-                  const SizedBox(height: 8),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      height: 1.6,
-                      color: AppColors.textHeading,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: last ? _showQuestions : () => setState(() => _step++),
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.arrow_forward_rounded),
-              label: Text(last ? 'Show Questions' : 'Next'),
-            ),
-            if (_step > 0)
-              TextButton(
-                onPressed: () => setState(() => _step--),
-                child: const Text('Back'),
-              ),
-          ],
+    // A phone on its side: the text goes beside the headline.
+    final short = MediaQuery.sizeOf(context).height < 520;
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HighlightHeadline(
+          'Before you start:',
+          highlight: widget.activity.shortTitle,
         ),
+        const SizedBox(height: 8),
+        Text(
+          'Guide ${_step + 1} of ${guide.length}',
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+      ],
+    );
+    final card = InkCard(
+      padding: EdgeInsets.all(short ? 16 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkChip(label, color: AppColors.lavender),
+          const SizedBox(height: 8),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 20,
+              height: 1.6,
+              color: AppColors.textHeading,
+            ),
+          ),
+        ],
       ),
+    );
+    return Column(
+      key: ValueKey('rule $_step'),
+      children: [
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: short ? 900 : 600),
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.fromLTRB(20, short ? 4 : 20, 20, 20),
+                children: short
+                    ? [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 2, child: heading),
+                            const SizedBox(width: 20),
+                            Expanded(flex: 3, child: card),
+                          ],
+                        ),
+                      ]
+                    : [
+                        heading,
+                        const SizedBox(height: 16),
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            DoodleArrow(size: 40),
+                            SizedBox(width: 8),
+                            Mascot(size: 90, mood: MascotMood.curious),
+                            SizedBox(width: 16),
+                          ],
+                        ),
+                        card,
+                      ],
+              ),
+            ),
+          ),
+        ),
+        BottomDock(
+          header: PaginationDots(count: guide.length, page: _step),
+          child: Row(
+            children: [
+              if (_step > 0) ...[
+                OutlinedButton(
+                  onPressed: () => setState(() => _step--),
+                  child: const Text('Back'),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: last
+                      ? _showQuestions
+                      : () => setState(() => _step++),
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  label: Text(last ? 'Show Questions' : 'Next'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

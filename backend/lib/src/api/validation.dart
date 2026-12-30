@@ -128,6 +128,8 @@ String? _optionalText(Map<String, dynamic> body, String key, int maxLength) {
   String? gender,
   String? grade,
   bool audioConsent,
+  bool photoConsent,
+  bool transcriptConsent,
 }) validateChildCreate(Map<String, dynamic> body) {
   // Left out by the app, so that the server makes a random code.
   final rawCode = body['participant_code'];
@@ -152,6 +154,8 @@ String? _optionalText(Map<String, dynamic> body, String key, int maxLength) {
     gender: _optionalText(body, 'gender', 30),
     grade: _optionalText(body, 'grade', 30),
     audioConsent: _optionalBool(body, 'audio_consent'),
+    photoConsent: _optionalBool(body, 'photo_consent'),
+    transcriptConsent: _optionalBool(body, 'transcript_consent'),
   );
 }
 
@@ -162,13 +166,21 @@ bool _optionalBool(Map<String, dynamic> body, String key) {
   return value;
 }
 
-/// The `consent` flag of a consent update.
-bool validateConsentUpdate(Map<String, dynamic> body) {
-  final value = body['consent'];
-  if (value is! bool) {
+/// A consent update: `consent` is for audio, `photo_consent` for handwriting
+/// photos, `transcript_consent` for turning the reading into words. One left
+/// out stays as it is.
+({bool? audio, bool? photo, bool? transcript}) validateConsentUpdate(
+    Map<String, dynamic> body) {
+  final audio = body['consent'];
+  final photo = body['photo_consent'];
+  final transcript = body['transcript_consent'];
+  if (audio is! bool? ||
+      photo is! bool? ||
+      transcript is! bool? ||
+      (audio == null && photo == null && transcript == null)) {
     throw validationException('consent must be true or false');
   }
-  return value;
+  return (audio: audio, photo: photo, transcript: transcript);
 }
 
 ({int childId, String assessmentType, String ageGroup})

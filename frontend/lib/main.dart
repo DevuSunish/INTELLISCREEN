@@ -142,6 +142,17 @@ class _WelcomeLoginScreenState extends State<WelcomeLoginScreen> {
       if (token == null) return;
       final result = await _authService.signInWithGoogle(idToken: token);
       user = result.user;
+      if (user != null && mounted) {
+        // Says why no sign-up questions were asked.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${user.email} already has an account '
+              '(${UserRole.fromApi(user.role).label}). You are signed in.',
+            ),
+          ),
+        );
+      }
       if (user == null && mounted) {
         user = await Navigator.of(context).push<AuthUser>(
           MaterialPageRoute(

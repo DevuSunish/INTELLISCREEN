@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'sigv4.dart';
 
@@ -14,6 +15,9 @@ abstract interface class RecordingStorage {
   /// Stores [source] under [relativePath], replacing what was there.
   /// [source] may be moved; the caller deletes it if it still exists.
   Future<void> save(String relativePath, File source);
+
+  /// The recording's bytes, or null if it is missing.
+  Future<Uint8List?> read(String relativePath);
 
   /// Deletes the recording; a missing one is not an error.
   Future<void> delete(String relativePath);
@@ -43,6 +47,12 @@ class DiskRecordingStorage implements RecordingStorage {
       // A different drive: copy instead of moving.
       await source.copy(target.path);
     }
+  }
+
+  @override
+  Future<Uint8List?> read(String relativePath) async {
+    final file = _file(relativePath);
+    return await file.exists() ? file.readAsBytes() : null;
   }
 
   @override
@@ -133,6 +143,19 @@ class R2RecordingStorage implements RecordingStorage {
       throw R2Exception(
           'Upload of $relativePath failed (HTTP ${response.statusCode}): $text');
     }
+  }
+
+  @override
+  Future<Uint8List?> read(String relativePath) async {
+    final response = await _send('GET', relativePath);
+    final bytes = BytesBuilder(copy: false);
+    await response.forEach(bytes.add);
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) {
+      throw R2Exception(
+          'Download of $relativePath failed (HTTP ${response.statusCode})');
+    }
+    return bytes.takeBytes();
   }
 
   @override

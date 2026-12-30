@@ -33,6 +33,13 @@ void main() {
         } else {
           objects[key] = body;
         }
+      } else if (request.method == 'GET') {
+        final object = objects[key];
+        if (object == null) {
+          request.response.statusCode = 404;
+        } else {
+          request.response.add(object);
+        }
       } else if (request.method == 'DELETE') {
         objects.remove(key);
         request.response.statusCode = 204;
@@ -66,6 +73,14 @@ void main() {
     expect(put.headers.value('x-amz-content-sha256'), 'UNSIGNED-PAYLOAD');
     expect(
         put.headers.value('authorization'), contains('/auto/s3/aws4_request'));
+  });
+
+  test('reads a recording back; a missing one is null', () async {
+    final file = await wavFile();
+    final bytes = file.readAsBytesSync();
+    await storage.save('x/a.wav', file);
+    expect(await storage.read('x/a.wav'), bytes);
+    expect(await storage.read('x/b.wav'), isNull);
   });
 
   test('deletes, and a missing object is not an error', () async {

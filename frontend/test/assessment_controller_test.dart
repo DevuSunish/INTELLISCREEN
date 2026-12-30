@@ -78,10 +78,19 @@ void main() {
         final path = request.url.path;
         if (path.endsWith('/content'))
           return Future.value(jsonResponse(_content));
-        if (path.endsWith('/responses') || path.endsWith('/recordings')) {
+        if (path.endsWith('/responses') ||
+            path.endsWith('/recordings') ||
+            path.endsWith('/photos')) {
           return Future.value(jsonResponse([]));
         }
         if (path.contains('/responses/')) return pendingSave.future;
+        if (path.contains('/photos/')) {
+          return Future.value(
+            request.method == 'DELETE'
+                ? http.Response('', 204)
+                : jsonResponse({'item_id': 'HW', 'updated_at': 'now'}),
+          );
+        }
         if (path.contains('/activities/')) {
           return Future.value(
             jsonResponse({
@@ -213,6 +222,45 @@ void main() {
       requests.any((r) => r.url.path.endsWith('/responses/PA_5-7_S01_Q4')),
       isTrue,
     );
+  });
+
+  test('photos taken offline can be deleted, retaken and uploaded', () async {
+    final folder = Directory.systemTemp.createTempSync('photo-');
+    String photo(int byte) =>
+        (File('${folder.path}/$byte.jpg')..writeAsBytesSync([byte])).path;
+    Iterable<String> sent() => requests
+        .where((r) => r.url.path.contains('/photos/'))
+        .map((r) => r.method);
+    final c = controller();
+    await c.start('5-7');
+
+    offline = true;
+    await c.savePhoto('HW', photo(1));
+    expect(await c.loadPhoto('HW'), [1]);
+    expect(c.photoWaiting('HW'), isTrue);
+    await c.deletePhoto('HW');
+    expect(c.photoVersion('HW'), isNull);
+    expect(outbox.pending.value, 0);
+
+    await c.savePhoto('HW', photo(2));
+    await c.savePhoto('HW', photo(3));
+    expect(outbox.pending.value, 1, reason: 'only the newest is kept');
+    expect(await c.loadPhoto('HW'), [3]);
+
+    offline = false;
+    await c.setActivityStatus('handwriting', ActivityStatus.completed);
+    expect(sent(), ['PUT']);
+    expect(c.photoWaiting('HW'), isFalse);
+    expect(c.photoVersion('HW'), isNotNull);
+
+    // Once uploaded, deleting needs the server; a failure is reported.
+    offline = true;
+    await expectLater(c.deletePhoto('HW'), throwsA(isA<ApiException>()));
+    expect(c.photoVersion('HW'), isNotNull);
+    offline = false;
+    await c.deletePhoto('HW');
+    expect(sent(), ['PUT', 'DELETE']);
+    expect(c.photoVersion('HW'), isNull);
   });
 
   test(
