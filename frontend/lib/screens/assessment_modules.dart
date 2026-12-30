@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
+import '../widgets/mascot.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../services/audio_recorder.dart';
@@ -146,21 +148,17 @@ class _Script extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Assessor says:',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryBtn,
-            ),
+          const InkChip(
+            'Read aloud to the child',
+            icon: Icons.campaign_outlined,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             '"$text"',
             style: const TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              fontStyle: FontStyle.italic,
+              fontSize: 16,
+              height: 1.45,
+              fontWeight: FontWeight.w500,
               color: _ink,
             ),
           ),
@@ -185,8 +183,8 @@ class _ChildText extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Text(
@@ -570,29 +568,39 @@ class _StepsState extends State<_Steps> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        PaginationDots(count: count, page: _step),
+        const SizedBox(height: 8),
         Text(
           '${widget.label} ${_step + 1} of $count',
+          textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.w600, color: _muted),
         ),
         const SizedBox(height: 8),
         // Every step stays built, so typed remarks and running timers survive.
         for (var i = 0; i < count; i++)
           Offstage(offstage: i != _step, child: widget.steps[i]),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
+        Row(
           children: [
-            TextButton(
-              onPressed: _step > 0 ? () => setState(() => _step--) : null,
-              child: const Text('Back'),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _step > 0 ? () => setState(() => _step--) : null,
+                child: const Text('Back'),
+              ),
             ),
-            if (_step < count - 1)
-              TextButton.icon(
-                onPressed: () => setState(() => _step++),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: _step < count - 1
+                    ? () => setState(() => _step++)
+                    : null,
+                iconAlignment: IconAlignment.end,
                 icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                 label: const Text('Next'),
               ),
+            ),
           ],
         ),
+        const SizedBox(height: 14),
       ],
     );
   }
@@ -631,38 +639,47 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     big: true,
   );
 
-  /// One screen without scrolling: the heading, then [top] (the timer), then
-  /// [text], which shrinks if it would not fit. Every page starts in the same
-  /// places.
+  /// One screen without scrolling: the headline, then [top] (the timer), then
+  /// [text] on a card, which shrinks if it would not fit. The mascot shows on
+  /// instruction pages only, never beside the child's task.
   Widget _page(
     String title,
-    Color tint, {
+    String highlight, {
     Widget? top,
+    bool mascot = false,
     required List<Widget> text,
   }) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: tint,
-        borderRadius: BorderRadius.circular(24),
-        border: AppShapes.inkBorder,
-        boxShadow: AppShapes.flatShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy,
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HighlightHeadline(title, highlight: highlight),
+        const SizedBox(height: 14),
+        if (top != null) ...[top, const SizedBox(height: 14)],
+        if (mascot)
+          const Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: EdgeInsets.only(right: 18),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DoodleArrow(size: 36),
+                  SizedBox(width: 8),
+                  // The card below covers the mascot's lower edge.
+                  Align(
+                    widthFactor: 1,
+                    heightFactor: 0.78,
+                    alignment: Alignment.topCenter,
+                    child: Mascot(size: 92, mood: MascotMood.curious),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          if (top != null) ...[top, const SizedBox(height: 20)],
-          Expanded(
+        Expanded(
+          child: InkCard(
             child: LayoutBuilder(
               builder: (context, constraints) => FittedBox(
                 fit: BoxFit.scaleDown,
@@ -677,8 +694,8 @@ class _HandwritingPagesState extends State<HandwritingPages> {
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 
@@ -693,6 +710,14 @@ class _HandwritingPagesState extends State<HandwritingPages> {
         fontWeight: FontWeight.w500,
         color: AppColors.navy,
       ),
+    ),
+  );
+
+  Widget _badge(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: InkChip(text, color: AppColors.lavender),
     ),
   );
 
@@ -711,37 +736,34 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     final dictation = content.dictation;
     final pages = [
       _page(
-        'Copying: instruction',
-        AppColors.peach,
+        'Copying:',
+        'Instructions',
+        mascot: true,
         text: [
-          _small('Assessor says:'),
+          _badge('Read aloud to the child'),
           _main('"${content.handwritingIntro}"'),
           _main('"${copy.script}"'),
         ],
       ),
+      _page('Copying:', 'Task', top: _timer(copy), text: [_main(copy.text)]),
       _page(
-        'Copying: look and write',
-        AppColors.surfaceWhite,
-        top: _timer(copy),
-        text: [_main(copy.text)],
-      ),
-      _page(
-        'Dictation: instruction',
-        AppColors.peach,
+        'Dictation:',
+        'Instructions',
+        mascot: true,
         text: [
-          _small('Assessor says:'),
+          _badge('Read aloud to the child'),
           _main('"${dictation.script}"'),
           if (dictation.note != null) _small(dictation.note!),
         ],
       ),
       _page(
-        'Dictation: listen and write',
-        AppColors.surfaceWhite,
+        'Dictation:',
+        'Task',
         top: _timer(dictation),
         text: [
-          _small('Assessor only – read aloud'),
+          _badge('For the assessor only. Read this sentence aloud'),
           _main(dictation.text),
-          _small('The paper sheet is kept and photographed separately.'),
+          _small('Please keep the paper sheet. It is photographed separately.'),
         ],
       ),
     ];
@@ -753,7 +775,10 @@ class _HandwritingPagesState extends State<HandwritingPages> {
         : 'Next';
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceSoft,
+      // Lilac to listen, mint to write.
+      backgroundColor: _step.isEven
+          ? AppColors.pageLilac
+          : AppColors.surfaceSoft,
       appBar: AppBar(
         title: const Text('Handwriting'),
         actions: [
@@ -767,43 +792,43 @@ class _HandwritingPagesState extends State<HandwritingPages> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  Text(
-                    'Step ${_step + 1} of ${pages.length}',
-                    style: const TextStyle(color: _muted),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: (_step + 1) / pages.length,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ],
-              ),
-            ),
             // Every page stays built, so a running timer survives moving on.
             Expanded(
               child: IndexedStack(index: _step, children: pages),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            BottomDock(
+              header: Column(
+                children: [
+                  PaginationDots(count: pages.length, page: _step),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Step ${_step + 1} of ${pages.length}',
+                    style: const TextStyle(fontSize: 12.5, color: _muted),
+                  ),
+                ],
+              ),
               child: Row(
                 children: [
-                  if (_step > 0)
-                    TextButton(
+                  if (_step > 0) ...[
+                    OutlinedButton(
                       onPressed: () => setState(() => _step--),
                       child: const Text('Back'),
                     ),
-                  const SizedBox(width: 8),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
-                    child: ElevatedButton(
+                    child: ElevatedButton.icon(
                       onPressed: last
                           ? widget.onComplete
                           : () => setState(() => _step++),
-                      child: Text(forward),
+                      iconAlignment: IconAlignment.end,
+                      icon: Icon(
+                        last
+                            ? Icons.check_rounded
+                            : Icons.arrow_forward_rounded,
+                        size: 20,
+                      ),
+                      label: Text(forward),
                     ),
                   ),
                 ],

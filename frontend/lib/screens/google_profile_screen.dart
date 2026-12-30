@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/user_role.dart';
 import '../services/api_client.dart';
 import '../services/auth_api_service.dart';
+import '../widgets/role_picker.dart';
 
 /// Asks for what Google does not provide (role and phone) on a first Google
 /// sign-in, then pops with the signed-in [AuthUser].
@@ -30,7 +31,8 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
   late final _nameController = TextEditingController(text: widget.fullName);
   final _phoneController = TextEditingController();
 
-  UserRole _role = UserRole.parent;
+  /// Set by the role picker, which the form requires.
+  UserRole? _role;
   bool _saving = false;
 
   static final _phonePattern = RegExp(r'^\+?[0-9 ()\-]+$');
@@ -59,7 +61,7 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
       final result = await _auth.signInWithGoogle(
         idToken: widget.idToken,
         fullName: _nameController.text.trim(),
-        role: _role.apiValue,
+        role: _role!.apiValue,
         phone: phone.isEmpty ? null : phone,
       );
       if (mounted) Navigator.of(context).pop(result.user);
@@ -89,21 +91,7 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
                   children: [
                     Text('Signed in with Google as ${widget.email}'),
                     const SizedBox(height: 20),
-                    const Text('I am a *'),
-                    const SizedBox(height: 8),
-                    SegmentedButton<UserRole>(
-                      segments: [
-                        for (final role in UserRole.values)
-                          ButtonSegment<UserRole>(
-                            value: role,
-                            label: Text(role.label),
-                            icon: Icon(role.icon, size: 18),
-                          ),
-                      ],
-                      selected: {_role},
-                      onSelectionChanged: (selection) =>
-                          setState(() => _role = selection.first),
-                    ),
+                    RolePicker(onChanged: (role) => _role = role),
                     const SizedBox(height: 18),
                     TextFormField(
                       controller: _nameController,

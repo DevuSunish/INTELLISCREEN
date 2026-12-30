@@ -101,10 +101,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         constraints: const BoxConstraints(maxWidth: 480),
                         child: Column(
                           children: [
-                            _PaginationDots(
-                              count: _buttons.length,
-                              page: _page,
-                            ),
+                            PaginationDots(count: _buttons.length, page: _page),
                             const SizedBox(height: 14),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
@@ -166,38 +163,6 @@ class _TopBrandBar extends StatelessWidget {
             onPressed: onSkip,
             child: const Text('Skip'),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PaginationDots extends StatelessWidget {
-  const _PaginationDots({required this.count, required this.page});
-
-  final int count;
-  final int page;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Page ${page + 1} of $count',
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < count; i++)
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: i == page ? 26 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: i == page
-                    ? AppColors.navy
-                    : AppColors.navy.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
         ],
       ),
     );
@@ -391,13 +356,6 @@ class _ModulesPage extends StatefulWidget {
 class _ModulesPageState extends State<_ModulesPage> {
   int _selected = 0;
 
-  static const _short = [
-    'Handwriting',
-    'Reading',
-    'Sounds',
-    'Naming',
-    'Memory',
-  ];
   static const _tints = [
     AppColors.peach,
     AppColors.pink,
@@ -437,7 +395,7 @@ class _ModulesPageState extends State<_ModulesPage> {
                             Icon(all[i].icon, size: 28, color: AppColors.navy),
                             const SizedBox(height: 8),
                             Text(
-                              _short[i],
+                              all[i].shortTitle,
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,

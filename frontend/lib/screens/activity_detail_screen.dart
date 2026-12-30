@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
@@ -127,162 +128,125 @@ class ActivityDetailScreen extends StatelessWidget {
     }
   }
 
+  /// The headline of each page: plain words, then the highlighted ones.
+  (String, String) get _headline => switch (activity.id) {
+    'handwriting' => ('Copy and', 'write.'),
+    'reading' => ('Read the passage', 'aloud.'),
+    'phonological' => ('Listen and', 'answer.'),
+    'ran' => ('Name the items', 'in order.'),
+    _ => ('Repeat the', 'numbers.'),
+  };
+
   Widget _page(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surfaceSoft,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.textHeading,
-          ),
-          tooltip: 'Return to Assessment Activities',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          activity.title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textHeading,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) {
-                  final status = controller.statusOf(activity.id);
-                  final bool canEdit =
-                      controller.hasActiveAssessment && !controller.busy;
-                  final content = controller.content;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final status = controller.statusOf(activity.id);
+        final canEdit = controller.hasActiveAssessment && !controller.busy;
+        final content = controller.content;
+        final skipped = status == ActivityStatus.skipped;
+        final controls = controller.hasActiveAssessment && content != null;
+        final (title, highlight) = _headline;
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (content == null)
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceWhite,
-                            borderRadius: BorderRadius.circular(24),
-                            border: AppShapes.inkBorder,
-                          ),
-                          child: Text(
-                            '${activity.shortDescription}\n\n'
-                            'Start the assessment and choose an age group on the previous '
-                            'screen to see this module\'s questions.',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.45,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        )
-                      else if (status == ActivityStatus.skipped)
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: AppColors.border,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const Text(
-                            'This module was skipped. Resume it below to record data.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.streakSub,
-                            ),
-                          ),
-                        )
-                      else
-                        ModuleContent(
-                          controller: controller,
-                          activityKey: activity.id,
-                          content: content,
+        return Scaffold(
+          backgroundColor: AppColors.surfaceSoft,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.textHeading,
+              ),
+              tooltip: 'Return to Assessment Activities',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            titleSpacing: 0,
+            title: Text(activity.shortTitle),
+            actions: [
+              if (controls && !skipped)
+                TextButton(
+                  onPressed: canEdit ? () => _confirmSkip(context) : null,
+                  child: const Text('Skip Module'),
+                ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            HighlightHeadline(title, highlight: highlight),
+                            const SizedBox(height: 18),
+                            if (content == null)
+                              InkCard(
+                                child: Text(
+                                  '${activity.shortDescription}\n\n'
+                                  'Start the assessment and choose an age group on the previous '
+                                  'screen to see this module\'s questions.',
+                                  style: const TextStyle(
+                                    height: 1.45,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              )
+                            else if (skipped)
+                              const InkCard(
+                                color: AppColors.peach,
+                                child: Text(
+                                  'This module was skipped. Resume it below to record data.',
+                                  style: TextStyle(color: AppColors.streakSub),
+                                ),
+                              )
+                            else
+                              ModuleContent(
+                                controller: controller,
+                                activityKey: activity.id,
+                                content: content,
+                              ),
+                          ],
                         ),
-                      const SizedBox(height: 22),
-
-                      // Module status controls
-                      if (controller.hasActiveAssessment &&
-                          content != null) ...[
-                        if (status == ActivityStatus.skipped)
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.primaryBtn,
-                              side: AppShapes.ink,
-                              backgroundColor: AppColors.bgPage,
-                              minimumSize: const Size.fromHeight(46),
-                            ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (controls)
+                  BottomDock(
+                    child: skipped
+                        ? ElevatedButton.icon(
                             onPressed: canEdit
                                 ? () => _setStatus(
                                     context,
                                     ActivityStatus.inProgress,
                                   )
                                 : null,
-                            icon: const Icon(
-                              Icons.play_arrow_rounded,
-                              size: 16,
-                            ),
+                            icon: const Icon(Icons.play_arrow_rounded),
                             label: const Text('Resume Module'),
                           )
-                        else
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primaryBtn,
-                                  foregroundColor: AppColors.surfaceWhite,
-                                  minimumSize: const Size.fromHeight(46),
-                                ),
-                                onPressed:
-                                    canEdit &&
-                                        status != ActivityStatus.completed
-                                    ? () => _setStatus(
-                                        context,
-                                        ActivityStatus.completed,
-                                      )
-                                    : null,
-                                icon: const Icon(Icons.check_rounded, size: 16),
-                                label: const Text('Mark Module Completed'),
-                              ),
-                              const SizedBox(height: 10),
-                              OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.streakSub,
-                                  side: AppShapes.ink,
-                                  minimumSize: const Size.fromHeight(46),
-                                ),
-                                onPressed: canEdit
-                                    ? () => _confirmSkip(context)
-                                    : null,
-                                icon: const Icon(
-                                  Icons.skip_next_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Skip Module'),
-                              ),
-                            ],
+                        : ElevatedButton.icon(
+                            onPressed:
+                                canEdit && status != ActivityStatus.completed
+                                ? () => _setStatus(
+                                    context,
+                                    ActivityStatus.completed,
+                                  )
+                                : null,
+                            icon: const Icon(Icons.check_rounded),
+                            label: const Text('Mark Module Completed'),
                           ),
-                        const SizedBox(height: 12),
-                      ],
-                    ],
-                  );
-                },
-              ),
+                  ),
+              ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

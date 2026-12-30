@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../widgets/ink_card.dart';
+import '../widgets/mascot.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
@@ -222,10 +223,16 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     }
   }
 
+  /// The first activity still to be done, if any.
+  AssessmentActivity? get _next {
+    for (final activity in _controller.activities) {
+      if (!_controller.statusOf(activity.id).isFinished) return activity;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    const Color primaryTeal = AppColors.primaryBtn;
-
     return Scaffold(
       backgroundColor: AppColors.surfaceSoft,
       appBar: AppBar(
@@ -237,13 +244,11 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           tooltip: 'Return to Child Profile',
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Assessment Workflow',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textHeading,
-          ),
+        titleSpacing: 0,
+        title: const Wordmark(
+          fontSize: 20,
+          color: AppColors.navy,
+          rays: AppColors.mascot,
         ),
         actions: [
           ListenableBuilder(
@@ -263,278 +268,285 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) {
-                  final activities = _controller.activities;
-                  final int finishedCount = _controller.finishedCount;
-                  final double progressPercent = activities.isEmpty
-                      ? 0.0
-                      : finishedCount / activities.length;
-                  final String? ageGroup = _controller.assessment?.ageGroup;
-                  final bool active = _controller.hasActiveAssessment;
-                  final bool busy = _controller.busy;
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const OfflineBanner(),
-                      _SessionHeader(
-                        child: child,
-                        statusLabel: _controller.statusLabel,
-                        sessionLabel: active && ageGroup != null
-                            ? 'Session 1 • ${ageGroupLabel(ageGroup)}'
-                            : null,
-                        finished: finishedCount,
-                        total: activities.length,
-                        progress: progressPercent,
-                      ),
-                      const SizedBox(height: 20),
-
-                      if (_controller.loading)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 16),
-                          child: LinearProgressIndicator(),
-                        )
-                      else if (_controller.loadError != null) ...[
-                        LoadErrorCard(
-                          title: 'Could not load saved assessment progress',
-                          message: _controller.loadError!,
-                          onRetry: _controller.load,
-                        ),
-                        const SizedBox(height: 16),
-                      ] else if (!active) ...[
-                        InkCard(
-                          color: AppColors.peach,
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'No assessment in progress',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.navy,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                ageGroupForAge(child.age) == null
-                                    ? 'Start an assessment and choose the age group to see the Session 1 questions and record responses.'
-                                    : 'Session 1 questions for ${ageGroupLabel(ageGroupForAge(child.age)!).toLowerCase()} will be shown, based on the child\'s age (${child.age}).',
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  height: 1.5,
-                                  color: AppColors.navy,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryTeal,
-                                  foregroundColor: AppColors.surfaceWhite,
-                                  minimumSize: const Size.fromHeight(46),
-                                ),
-                                onPressed: busy ? null : _startAssessment,
-                                icon: busy
-                                    ? const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: AppColors.surfaceWhite,
-                                        ),
-                                      )
-                                    : const Icon(
-                                        Icons.play_arrow_rounded,
-                                        size: 20,
-                                      ),
-                                label: const Text('Start Assessment'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      // Section Header
-                      const Text(
-                        'Screening Activities',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textHeading,
-                        ),
-                      ),
-                      const Text(
-                        'Tap a module to open it',
-                        style: TextStyle(color: AppColors.textMuted),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 2. The Five Assessment Activity Cards
-                      ...activities.map(
-                        (activity) => _ActivityCardItem(
-                          activity: activity,
-                          status: _controller.statusOf(activity.id),
-                          onTap: () => _openModule(activity),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Complete Session Button
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryTeal,
-                          foregroundColor: AppColors.surfaceWhite,
-                          minimumSize: const Size.fromHeight(50),
-                        ),
-                        onPressed:
-                            active && _controller.allActivitiesFinished && !busy
-                            ? _completeSession
-                            : null,
-                        icon: const Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 20,
-                        ),
-                        label: const Text(
-                          'Complete & Save Screening Session',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                      if (active && !_controller.allActivitiesFinished) ...[
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Complete or skip all five modules to finish the assessment.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-
-                      // Return to Profile button
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textMuted,
-                          side: AppShapes.ink,
-                          minimumSize: const Size.fromHeight(46),
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Return to Child Profile'),
-                      ),
-                    ],
-                  );
-                },
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: _content(),
+                    ),
+                  ),
+                ),
               ),
-            ),
+              _dock(),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _content() {
+    final activities = _controller.activities;
+    final active = _controller.hasActiveAssessment;
+    final ageGroup = _controller.assessment?.ageGroup;
+    final next = _next;
+    final (title, highlight) = !active
+        ? ('Five activities,', 'one session.')
+        : next == null
+        ? ('All activities', 'are done.')
+        : _controller.finishedCount == 0
+        ? ("Let's start with", '${next.shortTitle}.')
+        : ('Next activity:', '${next.shortTitle}.');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const OfflineBanner(),
+        HighlightHeadline(title, highlight: highlight),
+        const SizedBox(height: 12),
+        Text(
+          '${child.name} • ${child.grade} • ${child.ageLabel}\n'
+          'ID: ${child.participantCode}',
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.45,
+            color: AppColors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            InkChip(_controller.statusLabel),
+            if (active && ageGroup != null)
+              InkChip('Session 1 • ${ageGroupLabel(ageGroup)}'),
+            if (child.isDemoRecord) const InkChip('DEMO'),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (_controller.loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: LinearProgressIndicator(),
+          )
+        else if (_controller.loadError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: LoadErrorCard(
+              title: 'Could not load saved assessment progress',
+              message: _controller.loadError!,
+              onRetry: _controller.load,
+            ),
+          )
+        else
+          _sparkCard(active, next),
+        const SizedBox(height: 22),
+        const Text(
+          'Screening Activities',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const Text(
+          'Tap a module to open it',
+          style: TextStyle(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < activities.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + 2 && j < activities.length; j++) ...[
+                    if (j > i) const SizedBox(width: 14),
+                    Expanded(
+                      child: _ActivityTile(
+                        activity: activities[j],
+                        status: _controller.statusOf(activities[j].id),
+                        onTap: () => _openModule(activities[j]),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        if (active && !_controller.allActivitiesFinished)
+          const Text(
+            'Complete or skip all five modules to finish the assessment.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Return to Child Profile'),
+        ),
+      ],
+    );
+  }
+
+  /// What to do now, with the mascot peeking over the card.
+  Widget _sparkCard(bool active, AssessmentActivity? next) {
+    final startAge = ageGroupForAge(child.age);
+    final (badge, heading, text) = !active
+        ? (
+            'Session 1',
+            'No assessment in progress',
+            startAge == null
+                ? 'Start an assessment and choose the age group to see the Session 1 questions and record responses.'
+                : 'Session 1 questions for ${ageGroupLabel(startAge).toLowerCase()} will be shown, based on the child\'s age (${child.age}).',
+          )
+        : next == null
+        ? (
+            'Finished',
+            'Save the session',
+            'Every activity is completed or skipped. Save the session to finish the assessment.',
+          )
+        : (
+            'Next up',
+            'Activity ${_controller.activities.indexOf(next) + 1} of ${_controller.activities.length}',
+            next.shortDescription,
+          );
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 18),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const DoodleArrow(size: 38),
+                const SizedBox(width: 8),
+                // The card below covers the mascot's lower edge.
+                Align(
+                  widthFactor: 1,
+                  heightFactor: 0.78,
+                  alignment: Alignment.topCenter,
+                  child: Mascot(
+                    size: 104,
+                    mood: next == null ? MascotMood.excited : MascotMood.happy,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: InkCard(
+            color: AppColors.spark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkChip(badge),
+                const SizedBox(height: 10),
+                Text(
+                  heading,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  text,
+                  style: const TextStyle(height: 1.45, color: AppColors.navy),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Progress and the one main action, always in reach.
+  Widget _dock() {
+    final active = _controller.hasActiveAssessment;
+    final busy = _controller.busy || _controller.loading;
+    final next = _next;
+    final (label, action) = !active
+        ? ('Start Assessment', _startAssessment)
+        : next == null
+        ? ('Complete & Save Screening Session', _completeSession)
+        : (
+            _controller.statusOf(next.id) == ActivityStatus.inProgress
+                ? 'Continue activity'
+                : 'Start activity',
+            () => _openModule(next),
+          );
+    final ready = !busy && _controller.loadError == null;
+    return BottomDock(
+      header: _ProgressChecks(
+        done: [
+          for (final activity in _controller.activities)
+            _controller.statusOf(activity.id).isFinished,
+        ],
+      ),
+      child: ElevatedButton.icon(
+        onPressed: ready ? action : null,
+        iconAlignment: IconAlignment.end,
+        icon: busy
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.arrow_forward_rounded, size: 20),
+        label: Text(label),
+      ),
+    );
+  }
 }
 
-/// The child being assessed and how much of the session is done.
-class _SessionHeader extends StatelessWidget {
-  final ChildRecord child;
-  final String statusLabel;
-  final String? sessionLabel;
-  final int finished;
-  final int total;
-  final double progress;
+/// One box per activity, ticked when it is completed or skipped.
+class _ProgressChecks extends StatelessWidget {
+  const _ProgressChecks({required this.done});
 
-  const _SessionHeader({
-    required this.child,
-    required this.statusLabel,
-    required this.sessionLabel,
-    required this.finished,
-    required this.total,
-    required this.progress,
-  });
+  final List<bool> done;
 
   @override
   Widget build(BuildContext context) {
-    return InkCard(
-      padding: const EdgeInsets.all(20),
-      color: AppColors.surfaceSky,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final count = done.where((d) => d).length;
+    return Semantics(
+      label: '$count of ${done.length} modules finished',
+      excludeSemantics: true,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      child.name,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textOnSky,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${child.grade} • ${child.ageLabel}\nID: ${child.participantCode}',
-                      style: const TextStyle(
-                        height: 1.5,
-                        color: AppColors.textOnSky,
-                      ),
-                    ),
-                  ],
-                ),
+          for (final ticked in done)
+            Container(
+              width: 24,
+              height: 24,
+              margin: const EdgeInsets.only(right: 6),
+              decoration: BoxDecoration(
+                color: ticked ? AppColors.olive : AppColors.surfaceWhite,
+                borderRadius: BorderRadius.circular(7),
+                border: AppShapes.inkBorder,
               ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 76,
-                height: 76,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CircularProgressIndicator(
-                      value: progress,
-                      strokeWidth: 8,
-                      strokeCap: StrokeCap.round,
-                      backgroundColor: AppColors.surfaceWhite,
-                      color: AppColors.primaryBtn,
-                    ),
-                    Center(
-                      child: Text(
-                        '$finished/$total',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              InkChip(statusLabel),
-              if (sessionLabel != null) InkChip(sessionLabel!),
-              if (child.isDemoRecord) InkChip('DEMO'),
-            ],
+              child: ticked
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 16,
+                      color: AppColors.navy,
+                    )
+                  : null,
+            ),
+          Expanded(
+            child: Text(
+              '$count of ${done.length} modules',
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -542,13 +554,13 @@ class _SessionHeader extends StatelessWidget {
   }
 }
 
-/// Card representing an individual screening activity in the session.
-class _ActivityCardItem extends StatelessWidget {
+/// One activity in the two-column grid.
+class _ActivityTile extends StatelessWidget {
   final AssessmentActivity activity;
   final ActivityStatus status;
   final VoidCallback onTap;
 
-  const _ActivityCardItem({
+  const _ActivityTile({
     required this.activity,
     required this.status,
     required this.onTap,
@@ -571,66 +583,43 @@ class _ActivityCardItem extends StatelessWidget {
       _ => 'View',
     };
     return InkCard(
-      margin: const EdgeInsets.only(bottom: 16),
       color: _tint,
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Icon(activity.icon, size: 30, color: AppColors.navy),
+          const SizedBox(height: 10),
+          Text(
+            activity.title,
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy,
+            ),
+          ),
+          const Spacer(),
+          const SizedBox(height: 12),
+          InkChip(status.label, icon: status.icon),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceWhite,
-                  shape: BoxShape.circle,
-                  border: AppShapes.inkBorder,
-                ),
-                child: Icon(activity.icon, color: AppColors.navy),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
+              Flexible(
                 child: Text(
-                  activity.title,
+                  action,
                   style: const TextStyle(
-                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppColors.navy,
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            activity.shortDescription,
-            style: const TextStyle(height: 1.5, color: AppColors.navy),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Icon(status.icon, size: 16, color: AppColors.navy),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  status.label,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.navy,
-                  ),
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBtn,
-                  foregroundColor: AppColors.surfaceWhite,
-                  minimumSize: const Size(0, 44),
-                ),
-                onPressed: onTap,
-                iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                label: Text(action),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 18,
+                color: AppColors.navy,
               ),
             ],
           ),

@@ -64,6 +64,10 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] New opening screen, and a five-page introduction shown once on a new device (Skip leaves it).
 - [x] No mascot beside the child's task itself, so it does not distract.
 - [x] Module buttons are full width; screens checked on a small phone with large text.
+- [x] Assessment workflow and activity pages follow `prompt_ui.md` too: headline, mascot card, two-column grid, progress boxes, one main button at the bottom.
+- [x] Handwriting instructions are formal, on both servers and in ASSESSOR_QUESTION_GUIDE.md.
+- [x] New accounts must choose Parent or Assessor (nothing is chosen beforehand). Google sign-in says so when the email already has an account.
+- [x] New test runs a whole session and presses every assessment button (test/assessment_flow_test.dart).
 - [ ] Try the new look on the phone and say what to change.
 
 **2026-12-17**
@@ -154,9 +158,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - 2026-12-16: Consent and withdrawal built on the Dart server first; Python backup not updated, to be deleted once the Dart server is proven.
 - 2026-12-10: Recordings are deleted after features are extracted: on command for now, automatically once the model is good.
 
-
-remove yellow
-make instructions formal
+make instructions formal (handwriting done; other activities not yet)
 handwriting dataset photo saved to db
 reading audio extraction of words using deepgram
 memory data should be typed

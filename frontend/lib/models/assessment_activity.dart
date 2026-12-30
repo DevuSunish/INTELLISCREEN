@@ -91,6 +91,9 @@ extension ActivityStatusExtension on ActivityStatus {
 class AssessmentActivity {
   final String id;
   final String title;
+
+  /// For narrow places such as the app bar.
+  final String shortTitle;
   final String shortDescription;
   final IconData icon;
   final Color accentColor;
@@ -98,6 +101,7 @@ class AssessmentActivity {
   const AssessmentActivity({
     required this.id,
     required this.title,
+    required this.shortTitle,
     required this.shortDescription,
     required this.icon,
     required this.accentColor,
@@ -110,6 +114,7 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'handwriting',
       title: 'Handwriting',
+      shortTitle: 'Handwriting',
       shortDescription: 'Copying and dictation on paper. The app times each task; the sheet is photographed separately.',
       icon: Icons.draw_outlined,
       accentColor: AppColors.primaryBtn,
@@ -117,6 +122,7 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'reading',
       title: 'Reading',
+      shortTitle: 'Reading',
       shortDescription: 'The child reads the passage aloud. Audio is recorded.',
       icon: Icons.menu_book_rounded,
       accentColor: AppColors.primaryBtn,
@@ -124,6 +130,7 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'phonological',
       title: 'Phonological Awareness',
+      shortTitle: 'Phonological',
       shortDescription: 'Each item is marked Correct, Incorrect or Not attempted, with optional remarks.',
       icon: Icons.record_voice_over_outlined,
       accentColor: AppColors.primaryBtn,
@@ -131,6 +138,7 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'ran',
       title: 'Rapid Automatized Naming (RAN)',
+      shortTitle: 'Rapid Naming',
       shortDescription: 'The child names the grid items left to right. Timed and audio recorded.',
       icon: Icons.timer_outlined,
       accentColor: AppColors.streakSub,
@@ -138,6 +146,7 @@ class ScreeningActivities {
     AssessmentActivity(
       id: 'memory',
       title: 'Memory (Digit Recall – Forward)',
+      shortTitle: 'Memory',
       shortDescription: 'The child repeats digit sequences in the same order. Audio is recorded.',
       icon: Icons.psychology_outlined,
       accentColor: AppColors.navy,

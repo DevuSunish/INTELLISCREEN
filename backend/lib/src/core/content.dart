@@ -52,17 +52,17 @@ const Map<String, Map<String, Object?>> _session1 = {
     'session': 'S01',
     'handwriting': {
       'intro_script':
-          'I am going to give you a few writing activities. Please do them as naturally as you can.',
+          'You will now complete some writing tasks. Please work as you normally do.',
       'copy': {
         'id': 'HW_5-7_S01_COPY',
         'script':
-            'Please copy this exactly as it is written. Take your time and try to write normally.',
+            'Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.',
         'text': 'The little bird sat on a tree.',
       },
       'dictation': {
         'id': 'HW_5-7_S01_DICT',
-        'script': 'I will read a sentence. Please write what I say.',
-        'note': 'Assessor may re-read sentence as many times as needed.',
+        'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
+        'note': 'The assessor may repeat the sentence as many times as needed.',
         'text': 'The boy has a red ball.',
       },
     },
@@ -317,18 +317,18 @@ const Map<String, Map<String, Object?>> _session1 = {
     'session': 'S01',
     'handwriting': {
       'intro_script':
-          'I am going to give you a few writing activities. Please do them as naturally as you can.',
+          'You will now complete some writing tasks. Please work as you normally do.',
       'copy': {
         'id': 'HW_8-10_S01_COPY',
         'script':
-            'Please copy this exactly as it is written. Take your time and try to write normally.',
+            'Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.',
         'text':
             'On Saturday morning, Rahul went to the park with his sister. They saw many birds near the pond and played under a large tree.',
       },
       'dictation': {
         'id': 'HW_8-10_S01_DICT',
-        'script': 'I will read a sentence. Please write what I say.',
-        'note': 'Assessor may re-read sentence as many times as needed.',
+        'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
+        'note': 'The assessor may repeat the sentence as many times as needed.',
         'text':
             'The boy helped his teacher clean the classroom along with his friends.',
       },
@@ -558,18 +558,18 @@ const Map<String, Map<String, Object?>> _session1 = {
     'session': 'S01',
     'handwriting': {
       'intro_script':
-          'I am going to give you a few writing activities. Please do them as naturally as you can.',
+          'You will now complete some writing tasks. Please work as you normally do.',
       'copy': {
         'id': 'HW_11-13_S01_COPY',
         'script':
-            'Please copy this exactly as it is written. Take your time and try to write normally.',
+            'Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.',
         'text':
             'Technology has changed the way people communicate, learn, and work. Although digital devices are useful, strong reading and writing skills remain important because they help people express ideas clearly and understand information effectively.',
       },
       'dictation': {
         'id': 'HW_11-13_S01_DICT',
-        'script': 'I will read a sentence. Please write what I say.',
-        'note': 'Assessor may re-read sentence as many times as needed.',
+        'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
+        'note': 'The assessor may repeat the sentence as many times as needed.',
         'text': 'The children visited the museum during their school trip.',
       },
     },
@@ -822,18 +822,18 @@ const Map<String, Map<String, Object?>> _session1 = {
     'session': 'S01',
     'handwriting': {
       'intro_script':
-          'I am going to give you a few writing activities. Please do them as naturally as you can.',
+          'You will now complete some writing tasks. Please work as you normally do.',
       'copy': {
         'id': 'HW_14-15_S01_COPY',
         'script':
-            'Please copy this exactly as it is written. Take your time and try to write normally.',
+            'Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.',
         'text':
             'People increasingly depend on digital technology for communication, education, and access to information. However, the ability to organize ideas and communicate clearly through writing remains an important academic and practical skill.',
       },
       'dictation': {
         'id': 'HW_14-15_S01_DICT',
-        'script': 'I will read a sentence. Please write what I say.',
-        'note': 'Assessor may re-read sentence as many times as needed.',
+        'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
+        'note': 'The assessor may repeat the sentence as many times as needed.',
         'text':
             'Effective communication requires people to organize their thoughts clearly and express them accurately.',
       },

@@ -116,6 +116,7 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create Account'));
     await tester.pumpAndSettle();
     expect(find.text('Please enter your full name'), findsOneWidget);
+    expect(find.text('Please choose Parent or Assessor'), findsOneWidget);
     expect(find.text('Please enter a valid email address'), findsOneWidget);
     expect(find.text('Password must be at least 8 characters'), findsOneWidget);
 

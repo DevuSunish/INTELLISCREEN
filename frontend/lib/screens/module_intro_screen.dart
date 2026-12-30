@@ -162,65 +162,84 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
     final guide = _guide;
     final (label, text) = guide[_step];
     final last = _step == guide.length - 1;
-    return Center(
+    return Column(
       key: ValueKey('rule $_step'),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              'Guide ${_step + 1} of ${guide.length}',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                DoodleArrow(size: 40),
-                SizedBox(width: 8),
-                Mascot(size: 90, mood: MascotMood.curious),
-                SizedBox(width: 16),
-              ],
-            ),
-            InkCard(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(20),
                 children: [
-                  InkChip(label, color: AppColors.lavender),
+                  HighlightHeadline(
+                    'Before you start:',
+                    highlight: widget.activity.shortTitle,
+                  ),
                   const SizedBox(height: 8),
                   Text(
-                    text,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      height: 1.6,
-                      color: AppColors.textHeading,
+                    'Guide ${_step + 1} of ${guide.length}',
+                    style: const TextStyle(color: AppColors.textMuted),
+                  ),
+                  const SizedBox(height: 16),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      DoodleArrow(size: 40),
+                      SizedBox(width: 8),
+                      Mascot(size: 90, mood: MascotMood.curious),
+                      SizedBox(width: 16),
+                    ],
+                  ),
+                  InkCard(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkChip(label, color: AppColors.lavender),
+                        const SizedBox(height: 8),
+                        Text(
+                          text,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            height: 1.6,
+                            color: AppColors.textHeading,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: last ? _showQuestions : () => setState(() => _step++),
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.arrow_forward_rounded),
-              label: Text(last ? 'Show Questions' : 'Next'),
-            ),
-            if (_step > 0)
-              TextButton(
-                onPressed: () => setState(() => _step--),
-                child: const Text('Back'),
-              ),
-          ],
+          ),
         ),
-      ),
+        BottomDock(
+          header: PaginationDots(count: guide.length, page: _step),
+          child: Row(
+            children: [
+              if (_step > 0) ...[
+                OutlinedButton(
+                  onPressed: () => setState(() => _step--),
+                  child: const Text('Back'),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: last
+                      ? _showQuestions
+                      : () => setState(() => _step++),
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  label: Text(last ? 'Show Questions' : 'Next'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

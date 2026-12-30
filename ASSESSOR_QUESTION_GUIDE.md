@@ -11,9 +11,9 @@ Read the following instructions aloud to the child for each module:
 
 | Module | Spoken Script / Assessor Prompt |
 |---|---|
-| **Handwriting Intro** | *"I am going to give you a few writing activities. Please do them as naturally as you can."* |
-| **Copying** | *"Please copy this exactly as it is written. Take your time and try to write normally."* |
-| **Dictation** | *"I will read a sentence. Please write what I say."* *(Note: Assessor may re-read sentence as many times as needed)* |
+| **Handwriting Intro** | *"You will now complete some writing tasks. Please work as you normally do."* |
+| **Copying** | *"Please copy the text exactly as it is written. Take the time you need and use your usual handwriting."* |
+| **Dictation** | *"A sentence will be read aloud to you. Please listen carefully and write it down."* *(Note: The assessor may repeat the sentence as many times as needed)* |
 | **Reading** | *"Please read this passage aloud. Try to read it naturally."* |
 | **RAN (Rapid Naming)** | *"Look at the items and name them from left to right as quickly and accurately as you can."* *(Followed by: "Ready? Go.")* |
 | **Memory – Session 1 (Forward)** | *"I will say some numbers. Say them back to me in the same order."* |

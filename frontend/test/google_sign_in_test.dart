@@ -72,6 +72,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Finish signing up'), findsOneWidget);
 
+    // The role is a required choice.
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please choose Parent or Assessor'), findsOneWidget);
+    expect(sent, hasLength(1));
+
     await tester.tap(find.text('Assessor'));
     await tester.enterText(find.byType(TextFormField).at(1), '+91 98765 43210');
     await tester.tap(find.text('Continue'));
