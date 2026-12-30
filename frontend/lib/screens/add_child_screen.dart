@@ -141,8 +141,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
         title: const Text(
           'Add Child Profile',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -215,6 +215,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             const Text('Grade of Study *', style: _labelStyle),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _selectedGrade,
                               decoration: const InputDecoration(
                                 prefixIcon: Icon(
@@ -243,6 +244,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             const Text('Gender', style: _labelStyle),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _selectedGender,
                               decoration: const InputDecoration(
                                 prefixIcon: Icon(
@@ -324,7 +326,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                             OutlinedButton(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.textMuted,
-                                side: const BorderSide(color: AppColors.border),
+                                side: AppShapes.ink,
                                 minimumSize: const Size.fromHeight(48),
                               ),
                               onPressed: () => Navigator.of(context).pop(),

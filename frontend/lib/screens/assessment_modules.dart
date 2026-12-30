@@ -10,7 +10,6 @@ import '../state/assessment_controller.dart';
 
 const _ink = AppColors.textHeading;
 const _muted = AppColors.textMuted;
-const _border = AppColors.border;
 const _teal = AppColors.primaryBtn;
 const _red = AppColors.navy;
 
@@ -72,22 +71,25 @@ class _Panel extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _border),
+        borderRadius: BorderRadius.circular(AppShapes.card),
+        border: AppShapes.inkBorder,
+        boxShadow: AppShapes.flatShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: _ink,
-                  ),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: _ink,
                 ),
               ),
               if (tag != null) _Tag(tag!),
@@ -139,7 +141,7 @@ class _Script extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.bgPage,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.surfaceSky),
+        border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,7 +187,7 @@ class _ChildText extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.peach),
+        border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Text(
         text,
@@ -396,7 +398,7 @@ class _TimedRecorderState extends State<_TimedRecorder> {
           const SizedBox(height: 4),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.navy,
+              backgroundColor: running ? AppColors.navy : AppColors.primaryBtn,
               minimumSize: const Size.fromHeight(54),
             ),
             onPressed: _saving
@@ -438,7 +440,7 @@ class _TimedRecorderState extends State<_TimedRecorder> {
       decoration: BoxDecoration(
         color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _border),
+        border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -449,8 +451,8 @@ class _TimedRecorderState extends State<_TimedRecorder> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Icon(
                     running
@@ -643,7 +645,9 @@ class _HandwritingPagesState extends State<HandwritingPages> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: tint,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
+        border: AppShapes.inkBorder,
+        boxShadow: AppShapes.flatShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -973,7 +977,8 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
         color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: saved?.mark == null ? _border : AppColors.surfaceSky,
+          color: saved?.mark == null ? AppColors.border : AppColors.primaryBtn,
+          width: saved?.mark == null ? 1.5 : 2.5,
         ),
       ),
       child: Column(
@@ -1100,7 +1105,7 @@ class _RanModule extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceSoft,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.peach),
+            border: Border.all(color: AppColors.border, width: 1.5),
           ),
           child: Column(
             children: [

@@ -175,8 +175,8 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
         title: Text(
           'Assessment #${widget.assessment.id}',
           style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),

@@ -4,6 +4,7 @@ import '../models/child_record.dart';
 import '../models/user_role.dart';
 import '../services/api_client.dart';
 import '../theme/app_colors.dart';
+import '../widgets/mascot.dart';
 import 'privacy_policy_screen.dart';
 
 /// The signed-in account: who it is, the privacy policy, deleting
@@ -104,8 +105,8 @@ class ProfileScreen extends StatelessWidget {
         title: const Text(
           'Profile',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -117,17 +118,7 @@ class ProfileScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Center(
-                  child: CircleAvatar(
-                    radius: 40,
-                    backgroundColor: AppColors.surfaceSky,
-                    child: Icon(
-                      Icons.person_rounded,
-                      size: 44,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                ),
+                const Center(child: Mascot(size: 120)),
                 const SizedBox(height: 16),
                 card([
                   detail(Icons.badge_outlined, 'Name', name),

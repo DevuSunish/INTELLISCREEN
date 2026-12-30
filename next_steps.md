@@ -3,7 +3,7 @@
 The project's to-do list. Keep it up to date: tick items off when they are
 done, add new ones as they come up. Newest decisions go in **Decisions**.
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-30_
 
 ---
 
@@ -58,6 +58,13 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
 ## ✅ Done
+
+**2026-12-30: new look**
+- [x] Whole app restyled: mint and lilac pages, outlined cards, violet pill buttons and an orange cloud mascot (drawn in code, no image files). All functions kept.
+- [x] New opening screen, and a five-page introduction shown once on a new device (Skip leaves it).
+- [x] No mascot beside the child's task itself, so it does not distract.
+- [x] Module buttons are full width; screens checked on a small phone with large text.
+- [ ] Try the new look on the phone and say what to change.
 
 **2026-12-17**
 - [x] A module now opens only once its questions have loaded (fixes the white page shown on a slow connection).
@@ -136,6 +143,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 ## 📌 Decisions
 
+- 2026-12-30: New look follows the "Maker" reference; green-lime is used where the reference has yellow, because of the "remove yellow" note below.
 - 2026-12-10: Backend moves to Dart; Python is kept as a backup for now.
 - 2026-12-10: Target devices: Android tablets and phones.
 - 2026-12-10: App ID `com.intelliscreen.app`.
@@ -145,3 +153,10 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - 2026-12-10: Parents consent to recordings; children are identified only by codes; contact intelliscreen67@gmail.com.
 - 2026-12-16: Consent and withdrawal built on the Dart server first; Python backup not updated, to be deleted once the Dart server is proven.
 - 2026-12-10: Recordings are deleted after features are extracted: on command for now, automatically once the model is good.
+
+
+remove yellow
+make instructions formal
+handwriting dataset photo saved to db
+reading audio extraction of words using deepgram
+memory data should be typed

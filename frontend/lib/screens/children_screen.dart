@@ -4,6 +4,7 @@ import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/child_names.dart';
 import '../theme/app_colors.dart';
+import '../widgets/mascot.dart';
 import 'offline_banner.dart';
 import '../models/child_record.dart';
 import 'add_child_screen.dart';
@@ -88,7 +89,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
     const Color primaryTeal = AppColors.primaryBtn;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceSoft,
+      backgroundColor: AppColors.pageLilac,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: !widget.showBack
@@ -104,8 +105,8 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
         title: const Text(
           'Child Profiles',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -190,15 +191,21 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                       Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: Text(
-                            widget.isAssessor
-                                ? 'No children yet. Ask a parent for an invitation link, then tap "Use invitation".'
-                                : 'No children yet. Tap "Add Child" to create one.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 14,
-                            ),
+                          child: Column(
+                            children: [
+                              const Mascot(size: 130, mood: MascotMood.curious),
+                              const SizedBox(height: 16),
+                              Text(
+                                widget.isAssessor
+                                    ? 'No children yet. Ask a parent for an invitation link, then tap "Use invitation".'
+                                    : 'No children yet. Tap "Add Child" to create one.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )
@@ -222,7 +229,8 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                           ),
                         ),
 
-                    const SizedBox(height: 24),
+                    // Room for the button that floats over the list.
+                    const SizedBox(height: 80),
                   ],
                 );
               },
@@ -254,7 +262,7 @@ class LoadErrorCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.peach,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.peach),
+        border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,5 +307,3 @@ class LoadErrorCard extends StatelessWidget {
     );
   }
 }
-
-/// Individual card displaying a child profile item in the roster list.

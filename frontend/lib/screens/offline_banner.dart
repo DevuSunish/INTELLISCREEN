@@ -71,7 +71,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
           decoration: BoxDecoration(
             color: AppColors.peach,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.peach),
+            border: Border.all(color: AppColors.border, width: 1.5),
           ),
           child: Row(
             children: [

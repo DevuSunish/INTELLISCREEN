@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
@@ -239,8 +240,8 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
         title: const Text(
           'Assessment Workflow',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -308,12 +309,9 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                         ),
                         const SizedBox(height: 16),
                       ] else if (!active) ...[
-                        Container(
+                        InkCard(
+                          color: AppColors.peach,
                           padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: AppColors.peach,
-                            borderRadius: BorderRadius.circular(28),
-                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -430,7 +428,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.textMuted,
-                          side: const BorderSide(color: AppColors.border),
+                          side: AppShapes.ink,
                           minimumSize: const Size.fromHeight(46),
                         ),
                         onPressed: () => Navigator.of(context).pop(),
@@ -466,37 +464,11 @@ class _SessionHeader extends StatelessWidget {
     required this.progress,
   });
 
-  Widget _chip(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceWhite,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w600,
-        color: AppColors.navy,
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSky,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
+      color: AppColors.surfaceSky,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -559,9 +531,9 @@ class _SessionHeader extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _chip(statusLabel),
-              if (sessionLabel != null) _chip(sessionLabel!),
-              if (child.isDemoRecord) _chip('DEMO'),
+              InkChip(statusLabel),
+              if (sessionLabel != null) InkChip(sessionLabel!),
+              if (child.isDemoRecord) InkChip('DEMO'),
             ],
           ),
         ],
@@ -588,7 +560,7 @@ class _ActivityCardItem extends StatelessWidget {
     'reading' => AppColors.pink,
     'phonological' => AppColors.lavender,
     'ran' => AppColors.surfaceSky,
-    _ => AppColors.bgPage,
+    _ => AppColors.cream,
   };
 
   @override
@@ -598,74 +570,71 @@ class _ActivityCardItem extends StatelessWidget {
       ActivityStatus.inProgress => 'Continue',
       _ => 'View',
     };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: _tint,
-        borderRadius: BorderRadius.circular(28),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppColors.surfaceWhite,
-                      child: Icon(activity.icon, color: AppColors.navy),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        activity.title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                    ),
-                  ],
+    return InkCard(
+      margin: const EdgeInsets.only(bottom: 16),
+      color: _tint,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceWhite,
+                  shape: BoxShape.circle,
+                  border: AppShapes.inkBorder,
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  activity.shortDescription,
-                  style: const TextStyle(height: 1.5, color: AppColors.navy),
+                child: Icon(activity.icon, color: AppColors.navy),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  activity.title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Icon(status.icon, size: 16, color: AppColors.navy),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        status.label,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.navy,
-                        foregroundColor: AppColors.surfaceWhite,
-                        minimumSize: const Size(0, 44),
-                      ),
-                      onPressed: onTap,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: Text(action),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            activity.shortDescription,
+            style: const TextStyle(height: 1.5, color: AppColors.navy),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Icon(status.icon, size: 16, color: AppColors.navy),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  status.label,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navy,
+                  ),
+                ),
+              ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBtn,
+                  foregroundColor: AppColors.surfaceWhite,
+                  minimumSize: const Size(0, 44),
+                ),
+                onPressed: onTap,
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                label: Text(action),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

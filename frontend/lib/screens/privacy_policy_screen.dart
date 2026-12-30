@@ -85,8 +85,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
         title: const Text(
           'Privacy policy',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),

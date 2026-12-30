@@ -142,8 +142,8 @@ class ActivityDetailScreen extends StatelessWidget {
         title: Text(
           activity.title,
           style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -171,13 +171,7 @@ class ActivityDetailScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceWhite,
                             borderRadius: BorderRadius.circular(24),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: AppColors.shadow,
-                                blurRadius: 24,
-                                offset: Offset(0, 8),
-                              ),
-                            ],
+                            border: AppShapes.inkBorder,
                           ),
                           child: Text(
                             '${activity.shortDescription}\n\n'
@@ -196,7 +190,10 @@ class ActivityDetailScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.peach),
+                            border: Border.all(
+                              color: AppColors.border,
+                              width: 1.5,
+                            ),
                           ),
                           child: const Text(
                             'This module was skipped. Resume it below to record data.',
@@ -221,9 +218,7 @@ class ActivityDetailScreen extends StatelessWidget {
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.primaryBtn,
-                              side: const BorderSide(
-                                color: AppColors.surfaceSky,
-                              ),
+                              side: AppShapes.ink,
                               backgroundColor: AppColors.bgPage,
                               minimumSize: const Size.fromHeight(46),
                             ),
@@ -240,49 +235,41 @@ class ActivityDetailScreen extends StatelessWidget {
                             label: const Text('Resume Module'),
                           )
                         else
-                          Row(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.streakSub,
-                                    side: const BorderSide(
-                                      color: AppColors.peach,
-                                    ),
-                                    minimumSize: const Size.fromHeight(46),
-                                  ),
-                                  onPressed: canEdit
-                                      ? () => _confirmSkip(context)
-                                      : null,
-                                  icon: const Icon(
-                                    Icons.skip_next_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Skip Module'),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primaryBtn,
+                                  foregroundColor: AppColors.surfaceWhite,
+                                  minimumSize: const Size.fromHeight(46),
                                 ),
+                                onPressed:
+                                    canEdit &&
+                                        status != ActivityStatus.completed
+                                    ? () => _setStatus(
+                                        context,
+                                        ActivityStatus.completed,
+                                      )
+                                    : null,
+                                icon: const Icon(Icons.check_rounded, size: 16),
+                                label: const Text('Mark Module Completed'),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryBtn,
-                                    foregroundColor: AppColors.surfaceWhite,
-                                    minimumSize: const Size.fromHeight(46),
-                                  ),
-                                  onPressed:
-                                      canEdit &&
-                                          status != ActivityStatus.completed
-                                      ? () => _setStatus(
-                                          context,
-                                          ActivityStatus.completed,
-                                        )
-                                      : null,
-                                  icon: const Icon(
-                                    Icons.check_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Mark Module Completed'),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.streakSub,
+                                  side: AppShapes.ink,
+                                  minimumSize: const Size.fromHeight(46),
                                 ),
+                                onPressed: canEdit
+                                    ? () => _confirmSkip(context)
+                                    : null,
+                                icon: const Icon(
+                                  Icons.skip_next_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('Skip Module'),
                               ),
                             ],
                           ),

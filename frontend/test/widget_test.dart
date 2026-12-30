@@ -50,7 +50,10 @@ Future<void> pumpApp(WidgetTester tester) async {
 
 void main() {
   setUp(() {
-    FlutterSecureStorage.setMockInitialValues({});
+    // Not a new device: the introduction has its own test.
+    FlutterSecureStorage.setMockInitialValues({
+      'intelliscreen_intro_seen': 'yes',
+    });
     AuthSession.instance.signOut();
     childrenStore.clear();
   });

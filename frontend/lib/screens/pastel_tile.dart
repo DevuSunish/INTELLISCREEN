@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 
-/// A rounded pastel row used by the Children and Tests lists.
+/// An outlined pastel row used by the Children and Tests lists.
 class PastelTile extends StatelessWidget {
   const PastelTile({
     super.key,
@@ -31,75 +32,49 @@ class PastelTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: _tints[index % _tints.length],
-        borderRadius: BorderRadius.circular(26),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+    return InkCard(
+      margin: const EdgeInsets.only(bottom: 16),
+      color: _tints[index % _tints.length],
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceWhite,
+              shape: BoxShape.circle,
+              border: AppShapes.inkBorder,
+            ),
+            child: Icon(icon, color: AppColors.navy),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: AppColors.surfaceWhite,
-                  child: Icon(icon, color: AppColors.navy),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                      for (final line in lines)
-                        Text(
-                          line,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.navy,
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceWhite,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          tag,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.navy,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (onTap != null)
-                  const Icon(
-                    Icons.chevron_right_rounded,
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.navy,
                   ),
+                ),
+                for (final line in lines)
+                  Text(
+                    line,
+                    style: const TextStyle(fontSize: 13, color: AppColors.navy),
+                  ),
+                const SizedBox(height: 8),
+                InkChip(tag),
               ],
             ),
           ),
-        ),
+          if (onTap != null)
+            const Icon(Icons.chevron_right_rounded, color: AppColors.navy),
+        ],
       ),
     );
   }

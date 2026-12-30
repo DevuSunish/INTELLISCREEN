@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
+import '../widgets/mascot.dart';
 import 'sharing_card.dart';
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
@@ -289,26 +291,13 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
 
   /// Who the child is, on one sky card with white detail pills.
   Widget _header(String dobText, String registeredText) {
-    return Container(
+    return InkCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSky,
-        borderRadius: BorderRadius.circular(28),
-      ),
+      color: AppColors.surfaceSky,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(
-            child: CircleAvatar(
-              radius: 36,
-              backgroundColor: AppColors.surfaceWhite,
-              child: Icon(
-                Icons.child_care_rounded,
-                size: 40,
-                color: AppColors.navy,
-              ),
-            ),
-          ),
+          const Center(child: Mascot(size: 100, mood: MascotMood.excited)),
           const SizedBox(height: 12),
           Text(
             child.name,
@@ -406,8 +395,8 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         title: Text(
           child.name,
           style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
             color: AppColors.textHeading,
           ),
         ),
@@ -488,7 +477,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primaryBtn,
-                            side: const BorderSide(color: AppColors.surfaceSky),
+                            side: AppShapes.ink,
                             backgroundColor: AppColors.bgPage,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
@@ -552,32 +541,15 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                // Illustration / Icon
-                                Container(
-                                  width: 68,
-                                  height: 68,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceWhite,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AppColors.surfaceSky,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.assignment_outlined,
-                                    size: 32,
-                                    color: primaryTeal,
-                                  ),
-                                ),
+                                const Mascot(size: 110, mood: MascotMood.calm),
                                 const SizedBox(height: 16),
 
                                 // Required heading
                                 const Text(
                                   'No assessments yet',
                                   style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
                                     color: AppColors.textHeading,
                                   ),
                                 ),
@@ -827,13 +799,7 @@ class _AssessmentCardItem extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surfaceSoft,
                 borderRadius: BorderRadius.circular(8),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.shadow,
-                    blurRadius: 24,
-                    offset: Offset(0, 8),
-                  ),
-                ],
+                border: AppShapes.inkBorder,
               ),
               child: Row(
                 children: [
@@ -880,12 +846,14 @@ class _AssessmentCardItem extends StatelessWidget {
                           color: record.statusOf(activity.id).textColor,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          activity.title,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: record.statusOf(activity.id).textColor,
+                        Flexible(
+                          child: Text(
+                            activity.title,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: record.statusOf(activity.id).textColor,
+                            ),
                           ),
                         ),
                       ],
@@ -973,7 +941,8 @@ class _DetailPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Row(
         children: [

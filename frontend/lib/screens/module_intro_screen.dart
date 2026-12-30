@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../models/assessment_activity.dart';
 import '../models/assessment_content.dart';
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
+import '../widgets/mascot.dart';
 
 /// A module's opening: its title, then its guide and rules. "Show Questions"
 /// moves on to [questions].
@@ -113,7 +115,7 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceSoft,
+      backgroundColor: _rules ? AppColors.surfaceSoft : AppColors.pageLilac,
       appBar: AppBar(),
       body: SafeArea(
         child: AnimatedSwitcher(
@@ -136,16 +138,10 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 56,
-                backgroundColor: AppColors.surfaceSky,
-                child: Icon(
-                  widget.activity.icon,
-                  size: 56,
-                  color: AppColors.navy,
-                ),
-              ),
-              const SizedBox(height: 24),
+              const Mascot(size: 190, mood: MascotMood.excited),
+              const SizedBox(height: 20),
+              Icon(widget.activity.icon, size: 40, color: AppColors.navy),
+              const SizedBox(height: 12),
               Text(
                 widget.activity.title,
                 textAlign: TextAlign.center,
@@ -183,36 +179,37 @@ class _ModuleIntroScreenState extends State<ModuleIntroScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryBtn,
-                      ),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                DoodleArrow(size: 40),
+                SizedBox(width: 8),
+                Mascot(size: 90, mood: MascotMood.curious),
+                SizedBox(width: 16),
+              ],
+            ),
+            InkCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkChip(label, color: AppColors.lavender),
+                  const SizedBox(height: 8),
+                  Text(
+                    text,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      height: 1.6,
+                      color: AppColors.textHeading,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      text,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        height: 1.6,
-                        color: AppColors.textHeading,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: last ? _showQuestions : () => setState(() => _step++),
+              iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.arrow_forward_rounded),
               label: Text(last ? 'Show Questions' : 'Next'),
             ),
