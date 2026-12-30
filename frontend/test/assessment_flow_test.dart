@@ -244,7 +244,10 @@ void main() {
       await tap(tester, find.text('Show Question'));
       await tap(tester, find.text('Next'));
       if (task == 0) {
-        expect(find.textContaining('Before the next task'), findsOneWidget);
+        expect(
+          find.textContaining('before proceeding to the next task'),
+          findsOneWidget,
+        );
         expect(find.text('Continue without photo'), findsOneWidget);
         await takePhoto();
         expect(photos, hasLength(1));

@@ -162,7 +162,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - 2026-12-16: Consent and withdrawal built on the Dart server first; Python backup not updated, to be deleted once the Dart server is proven.
 - 2026-12-10: Recordings are deleted after features are extracted: on command for now, automatically once the model is good.
 
-make instructions formal (handwriting done; other activities not yet)
+make instructions formal (done: handwriting script, and the parent/assessor instructions of every module; the scripts read to the child in Reading, RAN and Memory are unchanged)
 handwriting dataset photo saved to db (done)
 reading audio extraction of words using deepgram
 memory data should be typed

@@ -51,7 +51,10 @@ void main() {
     expect(find.text('Copy sentence'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
     await next('Next');
-    expect(find.textContaining('Before the next task'), findsOneWidget);
+    expect(
+      find.textContaining('before proceeding to the next task'),
+      findsOneWidget,
+    );
     expect(find.text('"Write this."'), findsNothing);
     await next('Continue without photo');
     expect(find.text('"Write this."'), findsOneWidget);

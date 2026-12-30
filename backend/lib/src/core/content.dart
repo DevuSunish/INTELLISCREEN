@@ -62,7 +62,7 @@ const Map<String, Map<String, Object?>> _session1 = {
       'dictation': {
         'id': 'HW_5-7_S01_DICT',
         'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
-        'note': 'The assessor may repeat the sentence as many times as needed.',
+        'note': 'The sentence may be repeated as many times as needed.',
         'text': 'The boy has a red ball.',
       },
     },
@@ -328,7 +328,7 @@ const Map<String, Map<String, Object?>> _session1 = {
       'dictation': {
         'id': 'HW_8-10_S01_DICT',
         'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
-        'note': 'The assessor may repeat the sentence as many times as needed.',
+        'note': 'The sentence may be repeated as many times as needed.',
         'text':
             'The boy helped his teacher clean the classroom along with his friends.',
       },
@@ -569,7 +569,7 @@ const Map<String, Map<String, Object?>> _session1 = {
       'dictation': {
         'id': 'HW_11-13_S01_DICT',
         'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
-        'note': 'The assessor may repeat the sentence as many times as needed.',
+        'note': 'The sentence may be repeated as many times as needed.',
         'text': 'The children visited the museum during their school trip.',
       },
     },
@@ -833,7 +833,7 @@ const Map<String, Map<String, Object?>> _session1 = {
       'dictation': {
         'id': 'HW_14-15_S01_DICT',
         'script': 'A sentence will be read aloud to you. Please listen carefully and write it down.',
-        'note': 'The assessor may repeat the sentence as many times as needed.',
+        'note': 'The sentence may be repeated as many times as needed.',
         'text':
             'Effective communication requires people to organize their thoughts clearly and express them accurately.',
       },

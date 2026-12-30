@@ -19,7 +19,7 @@ SCRIPTS = {
     "copying": "Please copy the text exactly as it is written. Take the time you need "
     "and use your usual handwriting.",
     "dictation": "A sentence will be read aloud to you. Please listen carefully and write it down.",
-    "dictation_note": "The assessor may repeat the sentence as many times as needed.",
+    "dictation_note": "The sentence may be repeated as many times as needed.",
     "reading": "Please read this passage aloud. Try to read it naturally.",
     "ran": "Look at the items and name them from left to right as quickly and "
     "accurately as you can.",

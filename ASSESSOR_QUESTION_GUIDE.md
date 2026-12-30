@@ -13,7 +13,7 @@ Read the following instructions aloud to the child for each module:
 |---|---|
 | **Handwriting Intro** | *"You will now complete some writing tasks. Please work as you normally do."* |
 | **Copying** | *"Please copy the text exactly as it is written. Take the time you need and use your usual handwriting."* |
-| **Dictation** | *"A sentence will be read aloud to you. Please listen carefully and write it down."* *(Note: The assessor may repeat the sentence as many times as needed)* |
+| **Dictation** | *"A sentence will be read aloud to you. Please listen carefully and write it down."* *(Note: The sentence may be repeated as many times as needed)* |
 | **Reading** | *"Please read this passage aloud. Try to read it naturally."* |
 | **RAN (Rapid Naming)** | *"Look at the items and name them from left to right as quickly and accurately as you can."* *(Followed by: "Ready? Go.")* |
 | **Memory – Session 1 (Forward)** | *"I will say some numbers. Say them back to me in the same order."* |

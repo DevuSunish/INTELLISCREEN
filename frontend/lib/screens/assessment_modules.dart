@@ -665,8 +665,14 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           fit: BoxFit.scaleDown,
           alignment: Alignment.topLeft,
           child: SizedBox(
-            // Long instructions sideways: longer lines, so they shrink less.
-            width: constraints.maxWidth * (short && mascot ? 1.4 : 1),
+            // Long instructions: longer lines, so they shrink less.
+            width:
+                constraints.maxWidth *
+                (!mascot
+                    ? 1
+                    : short
+                    ? 1.4
+                    : 1.15),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: text,
@@ -751,7 +757,8 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Photograph the writing only, without the child or their name.',
+            'Include the handwriting only. The child and their name should not '
+            'be visible.',
             style: TextStyle(fontSize: 14, color: AppColors.navy),
           ),
           const SizedBox(height: 14),
@@ -827,12 +834,16 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           _badge('Read aloud to the child'),
           _main('"${content.handwritingIntro}"'),
           _main('"${copy.script}"'),
+          _small(
+            'Provide paper and a pencil. Select Start on the next page when '
+            'the child begins to write.',
+          ),
         ],
       ),
       _page('Copying:', 'Task', top: _timer(copy), text: [_main(copy.text)]),
       _photoPage(
         'Copying:',
-        'Before the next task, take a photo of the copied text.',
+        'Please photograph the copied text before proceeding to the next task.',
         copy,
       ),
       _page(
@@ -843,6 +854,10 @@ class _HandwritingPagesState extends State<HandwritingPages> {
           _badge('Read aloud to the child'),
           _main('"${dictation.script}"'),
           if (dictation.note != null) _small(dictation.note!),
+          _small(
+            'The sentence appears on the next page and should not be visible '
+            'to the child.',
+          ),
         ],
       ),
       _page(
@@ -850,14 +865,17 @@ class _HandwritingPagesState extends State<HandwritingPages> {
         'Task',
         top: _timer(dictation),
         text: [
-          _badge('For the assessor only. Read this sentence aloud'),
+          _badge('Read aloud. Do not show to the child'),
           _main(dictation.text),
-          _small('Please keep the paper sheet for the photo in the next step.'),
+          _small(
+            'Select Stop & Save when the child has finished writing. Retain the '
+            'sheet for the photograph in the next step.',
+          ),
         ],
       ),
       _photoPage(
         'Dictation:',
-        'To finish, take a photo of the dictated sentence.',
+        'Please photograph the dictated sentence to conclude this module.',
         dictation,
       ),
     ];
@@ -960,9 +978,9 @@ class _ReadingModule extends StatelessWidget {
       tag: reading.id,
       children: [
         _Script(reading.script),
-        _AssessorText('Title (assessor view only)', reading.title),
+        _AssessorText('Title (for reference)', reading.title),
         const Text(
-          'Shown to the child:',
+          'Passage for the child to read:',
           style: TextStyle(fontSize: 12.5, color: _muted),
         ),
         const SizedBox(height: 4),
@@ -999,8 +1017,9 @@ class _PhonologicalModule extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '$marked of ${items.length} items marked. Every item must be marked '
-                  '(Not attempted is allowed) before the module can be completed.',
+                  '$marked of ${items.length} items marked. All items must be marked '
+                  'before the module can be completed. Select Not attempted if '
+                  'the child does not respond.',
                   style: const TextStyle(fontSize: 14, color: _muted),
                 ),
               ),
@@ -1228,7 +1247,7 @@ class _RanModule extends StatelessWidget {
       children: [
         _Script(
           ran.script,
-          note: 'Then say: "${ran.goScript}" and press Start.',
+          note: 'Say "${ran.goScript}" and select Start immediately.',
         ),
         Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -1286,12 +1305,13 @@ class _MemoryModule extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Panel(
       title: 'Digit Recall – ${memory.condition}',
-      tag: 'Assessor only',
+      tag: 'Do not show to the child',
       children: [
         _Script(memory.script),
         const Text(
-          'Start the recording, read each sequence aloud in order, then stop after the last trial. '
-          'All trials are given (no stop rule).',
+          'Start the recording before the first trial. Read each sequence aloud '
+          'in the order shown and present every trial, regardless of errors. '
+          'Stop the recording after the last trial.',
           style: TextStyle(fontSize: 14, color: _muted),
         ),
         const SizedBox(height: 10),
