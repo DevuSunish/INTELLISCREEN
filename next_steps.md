@@ -55,7 +55,8 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] **Start the Dart server once** (see HOW_TO_RUN.md): it adds the new consent column to the Neon database by itself.
 - [ ] **Test on a tablet**: add a child with consent, record, then try airplane mode mid-session. Tell Claude what breaks.
 - [x] **Set up Google sign-in** (done, tried on the phone).
-- [ ] **Speech to text:** make a free Deepgram account (no card), create an API key and add `DEEPGRAM_API_KEY=...` to `backend\.env`, then restart the server. Never paste the key in chat or GitHub.
+- [x] **Speech to text:** Deepgram key is in `backend\.env` (2026-12-30); checked with a computer-made voice.
+- [ ] Try speech to text on the phone with your own voice, then check the words in the finished assessment.
 - [ ] **Ask your guide/college** whether children's voices may be sent to Deepgram: its terms do not mention children.
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
