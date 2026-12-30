@@ -110,6 +110,9 @@ class PostgresDatabaseStore implements DatabaseStore {
       settings: PoolSettings(
         maxConnectionCount: maxConnectionCount,
         sslMode: parsed.sslMode,
+        // Neon's free plan closes connections after 5 idle minutes. Replace
+        // them earlier, so a request never meets a dead one.
+        maxConnectionAge: const Duration(minutes: 4),
       ),
     );
     return PostgresDatabaseStore._(pool, showDemoProfiles);

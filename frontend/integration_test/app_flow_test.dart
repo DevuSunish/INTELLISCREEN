@@ -113,11 +113,23 @@ Future<void> runFlow(WidgetTester tester, String email) async {
     await waitFor(tester, find.text('New Assessment'));
   }
 
-  // Both sessions are in Progress; the answers can be read.
+  await checkProgress(tester);
+}
+
+/// Both sessions are in Progress and their answers can be read. Then signs out.
+Future<void> checkProgress(WidgetTester tester) async {
   await tapText(tester, 'Progress');
   await waitFor(tester, find.text('2 completed'));
   await waitFor(tester, find.textContaining('Session 2 • Ages'));
   await waitFor(tester, find.textContaining('Session 1 • Ages'));
+  final answers = find.text('Tap to see answers');
+  for (var i = 0; i < 20 && answers.evaluate().isEmpty; i++) {
+    await tester.drag(
+      find.byType(RefreshIndicator).hitTestable(),
+      const Offset(0, -300),
+    );
+    await settle(tester);
+  }
   await tapText(tester, 'Tap to see answers');
   await waitFor(tester, find.textContaining('Audio: saved'));
   expect(find.textContaining('not marked'), findsNothing);

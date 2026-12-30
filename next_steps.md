@@ -74,6 +74,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Opening and login pages: poster headline (Anton) and tilted name (Titan One). Both fonts are free. Text a child reads stays in Lexend.
 - [x] Celebration: the orange figure claps after each completed module; a full page with confetti when the assessment is finished. The praise never depends on the answers.
 - [x] integration_test/app_flow_test.dart rewritten for the current app (sign-up, both sessions, comparison).
+- [x] Fixed: signing in could fail after the server had been unused for a while (Neon closes idle connections).
 - [ ] Try Session 2, the celebrations, the comparison and deleting a child on the phone.
 
 **2026-12-30: three tabs, typed Memory answers**
@@ -115,7 +116,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Child name card removed from the module screens.
 - [x] Handwriting is now full-screen steps; "Return to Assessment Activities" button removed (the back arrow stays).
 - [x] Test flow checked on all five modules: one question / level / step at a time; Show Questions crash risk fixed.
-- [ ] Update integration_test/app_flow_test.dart for the step-by-step modules (it has never been run).
+- [x] Update integration_test/app_flow_test.dart for the step-by-step modules. Run on the laptop against a throwaway server; not on a phone, because it removes the installed app there.
 - [x] Handwriting is step by step (instruction, then task with Start / Stop). Pastel style on Children, Tests and the child page; smaller home text; date of birth at child creation (kept on the phone).
 - [x] Assessment screen restyled: sky header with progress ring, pastel module tiles.
 - [x] A module's guide shows one rule at a time (Next / Back), then the questions.
@@ -201,3 +202,6 @@ make instructions formal (done: handwriting script, and the parent/assessor inst
 handwriting dataset photo saved to db (done)
 reading audio extraction of words using deepgram (done)
 memory data should be typed (done: no audio; the numbers the child said are typed for each trial)
+
+
+get the complete problems of the projecgt
