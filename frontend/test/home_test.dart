@@ -18,9 +18,11 @@ import 'package:http/testing.dart';
 
 void main() {
   late int count;
+  var owner = true;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    owner = true;
     childrenStore.clear();
     AuthSession.instance.signIn(
       't',
@@ -40,7 +42,7 @@ void main() {
                 'age_years': 9,
                 'grade': 'Grade 4',
                 'is_demo': false,
-                'is_owner': true,
+                'is_owner': owner,
               },
           ];
         } else if (path.contains('/progress/')) {
@@ -104,11 +106,13 @@ void main() {
     await open(tester, UserRole.parent);
     expect(find.text('Your child'), findsOneWidget);
     expect(find.text('Add child'), findsOneWidget);
-    expect(find.textContaining('See all'), findsNothing);
 
     await tester.tap(find.text('P-1'));
     await tester.pumpAndSettle();
     expect(find.byType(ChildProfileScreen), findsOneWidget);
+    // Starting is only on Home, the report only in Progress.
+    expect(find.text('Continue Assessment'), findsNothing);
+    expect(find.text('Progress & Report'), findsNothing);
     Navigator.of(tester.element(find.byType(ChildProfileScreen))).pop();
     await tester.pumpAndSettle();
 
@@ -119,23 +123,17 @@ void main() {
     expect(find.byType(AssessmentWorkflowScreen), findsOneWidget);
   });
 
-  testWidgets('several children: a list, and one chosen in Progress', (
+  testWidgets('a parent of several children chooses one in Progress', (
     tester,
   ) async {
     count = 6;
-    await open(tester, UserRole.assessor);
-    expect(find.text('Children'), findsOneWidget);
-    expect(find.text('Use invitation'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('See all 6 children'), 200);
-    await tester.tap(find.text('See all 6 children'));
-    await tester.pumpAndSettle();
-    expect(find.text('Child Profiles'), findsOneWidget);
-    await tester.tap(find.byTooltip('Return to Dashboard'));
-    await tester.pumpAndSettle();
+    await open(tester, UserRole.parent);
+    expect(find.text('Your children'), findsOneWidget);
 
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     expect(find.byType(ChoiceChip), findsNWidgets(6));
+    expect(find.text('Share PDF report'), findsOneWidget);
     expect(find.text('1 completed'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Tap to see answers'),
@@ -166,20 +164,63 @@ void main() {
   testWidgets('the three tabs fit sideways and with large text', (
     tester,
   ) async {
-    count = 2;
-    await open(tester, UserRole.parent);
-    for (final (size, scale) in [
-      (const Size(1280, 720), 1.0),
-      (const Size(720, 1280), 1.6),
+    count = 12;
+    for (final (role, first) in [
+      (UserRole.parent, 'Home'),
+      (UserRole.assessor, 'Children'),
     ]) {
-      tester.view.physicalSize = size;
-      tester.platformDispatcher.textScaleFactorTestValue = scale;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      for (final tab in ['Progress', 'Profile', 'Home']) {
-        await tester.tap(find.widgetWithText(NavigationDestination, tab));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '$tab at $size');
+      childrenStore.clear();
+      await tester.pumpWidget(const SizedBox());
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await open(tester, role);
+      for (final (size, scale) in [
+        (const Size(1280, 720), 1.0),
+        (const Size(720, 1280), 1.6),
+      ]) {
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final tab in ['Progress', 'Profile', first]) {
+          await tester.tap(find.widgetWithText(NavigationDestination, tab));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$tab at $size');
+        }
       }
     }
+  });
+
+  testWidgets('an assessor finds one of many children', (tester) async {
+    count = 12;
+    owner = false;
+    await open(tester, UserRole.assessor);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('11'), findsOneWidget);
+    // An open screening comes first.
+    expect(find.text('Continue'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('P-1')).dy,
+      lessThan(tester.getTopLeft(find.text('P-10')).dy),
+    );
+
+    await tester.tap(find.text('In progress').first);
+    await tester.pumpAndSettle();
+    expect(find.text('P-1'), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
+    await tester.tap(find.text('All'));
+    await tester.enterText(find.byType(TextField), 'p-7');
+    await tester.pumpAndSettle();
+    expect(find.text('P-7'), findsOneWidget);
+    expect(find.text('P-1'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'nobody');
+    await tester.pumpAndSettle();
+    expect(find.text('No child matches.'), findsOneWidget);
+
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('P-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 completed'), findsOneWidget);
+    expect(find.text('Share PDF report'), findsNothing);
+    expect(find.textContaining('Only the parent'), findsOneWidget);
   });
 }

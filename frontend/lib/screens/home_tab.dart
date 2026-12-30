@@ -9,28 +9,12 @@ import 'child_profile_screen.dart';
 import 'children_screen.dart';
 import 'offline_banner.dart';
 
-/// The home page: each child with one button to start or continue a screening,
-/// and the saved screening counts.
+/// A parent's home page: each child with one button to start or continue a
+/// screening. Assessors have [ChildrenScreen] instead.
 class HomeTab extends StatelessWidget {
-  const HomeTab({
-    super.key,
-    required this.name,
-    required this.email,
-    required this.roleTitle,
-    required this.isAssessor,
-    required this.onShowProgress,
-  });
+  const HomeTab({super.key, required this.name});
 
   final String name;
-  final String email;
-  final String roleTitle;
-
-  /// An assessor adds children by invitation; a parent creates them.
-  final bool isAssessor;
-  final VoidCallback onShowProgress;
-
-  /// More children than this are listed on their own page.
-  static const _shown = 4;
 
   Future<void> _screen(BuildContext context, ChildRecord child) async {
     await Navigator.of(context).push(
@@ -78,41 +62,8 @@ class HomeTab extends StatelessWidget {
                     if (children.isNotEmpty) ...[
                       _childrenHeading(context, children.length),
                       const SizedBox(height: 10),
-                      for (final (i, child) in children.take(_shown).indexed)
+                      for (final (i, child) in children.indexed)
                         _childCard(context, i, child),
-                      if (children.length > _shown)
-                        OutlinedButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  ChildrenScreen(isAssessor: isAssessor),
-                            ),
-                          ),
-                          child: Text('See all ${children.length} children'),
-                        ),
-                      const SizedBox(height: 12),
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _stat(
-                                '${childrenStore.completedAssessmentCount}',
-                                'Completed',
-                                Icons.check_circle_outline_rounded,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: _stat(
-                                '${childrenStore.inProgressAssessmentCount}',
-                                'In progress',
-                                Icons.pending_outlined,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ],
                   ],
                 ),
@@ -137,22 +88,12 @@ class HomeTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  InkChip(roleTitle, color: AppColors.spark),
-                  const SizedBox(height: 12),
                   Text(
                     'Welcome back, $name!',
                     style: const TextStyle(
                       fontSize: 22,
                       height: 1.2,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.surfaceWhite,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    email,
-                    style: const TextStyle(
-                      fontSize: 12.5,
                       color: AppColors.surfaceWhite,
                     ),
                   ),
@@ -172,31 +113,25 @@ class HomeTab extends StatelessWidget {
     );
   }
 
-  String get _addLabel => isAssessor ? 'Use invitation' : 'Add child';
-  IconData get _addIcon =>
-      isAssessor ? Icons.link_rounded : Icons.person_add_alt_1_rounded;
-
   Widget _firstChild(BuildContext context) => InkCard(
     color: AppColors.spark,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          isAssessor ? 'Add your first child' : 'Add your child',
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        const Text(
+          'Add your child',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
-        Text(
-          isAssessor
-              ? 'Ask a parent for an invitation link, then paste it here.'
-              : 'Create a profile to start the first screening.',
-          style: const TextStyle(fontSize: 14, height: 1.4),
+        const Text(
+          'Create a profile to start the first screening.',
+          style: TextStyle(fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 14),
         ElevatedButton.icon(
-          onPressed: () => addChild(context, isAssessor: isAssessor),
-          icon: Icon(_addIcon, size: 20),
-          label: Text(_addLabel),
+          onPressed: () => addChild(context, isAssessor: false),
+          icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+          label: const Text('Add child'),
         ),
       ],
     ),
@@ -206,23 +141,19 @@ class HomeTab extends StatelessWidget {
     children: [
       Expanded(
         child: Text(
-          isAssessor
-              ? 'Children'
-              : count == 1
-              ? 'Your child'
-              : 'Your children',
+          count == 1 ? 'Your child' : 'Your children',
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
       ),
       TextButton.icon(
-        onPressed: () => addChild(context, isAssessor: isAssessor),
-        icon: Icon(_addIcon, size: 18),
-        label: Text(_addLabel),
+        onPressed: () => addChild(context, isAssessor: false),
+        icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+        label: const Text('Add child'),
       ),
     ],
   );
 
-  /// Tap the card for the child's page; the button goes straight to screening.
+  /// Tap the card for the child's details; the button goes to the screening.
   Widget _childCard(BuildContext context, int index, ChildRecord child) {
     const tints = [AppColors.spark, AppColors.pink, AppColors.peach];
     final progress = childrenStore.progressFor(child);
@@ -256,14 +187,20 @@ class HomeTab extends StatelessWidget {
                       '${child.grade} • ${child.ageLabel}',
                       style: const TextStyle(fontSize: 14),
                     ),
-                    const SizedBox(height: 10),
-                    InkChip(progress?.statusSummary ?? 'Status unavailable'),
+                    // "Continue" already says that a screening is open.
+                    if (!open) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        progress?.statusSummary ?? 'Status unavailable',
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ],
                   ],
                 ),
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                semanticLabel: 'Open profile',
+                semanticLabel: 'Child details',
               ),
             ],
           ),
@@ -278,30 +215,4 @@ class HomeTab extends StatelessWidget {
       ),
     );
   }
-
-  Widget _stat(String value, String title, IconData icon) => InkCard(
-    onTap: onShowProgress,
-    padding: const EdgeInsets.all(14),
-    child: Row(
-      children: [
-        Icon(icon, size: 24, color: AppColors.navy),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(title, style: const TextStyle(fontSize: 12.5)),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }

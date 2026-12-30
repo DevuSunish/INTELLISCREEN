@@ -4,12 +4,14 @@ import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/child_names.dart';
 import '../theme/app_colors.dart';
+import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
 import 'offline_banner.dart';
 import '../models/child_record.dart';
 import 'add_child_screen.dart';
+import 'assessment_workflow_screen.dart';
 import 'child_profile_screen.dart';
-import 'pastel_tile.dart';
+import 'progress_screen.dart';
 
 /// Adds a child: a parent creates the profile, an assessor uses a parent's
 /// invitation link.
@@ -65,178 +67,283 @@ Future<void> _useInvitation(BuildContext context) async {
   }
 }
 
-/// Screen displaying the list of registered child profiles.
-/// Profiles and their status are loaded from the backend.
+/// Where a child stands, in the order an assessor needs them.
+enum ChildStatus {
+  inProgress('In progress', AppColors.peach),
+  notStarted('Not started', AppColors.lavender),
+  completed('Completed', AppColors.spark);
+
+  const ChildStatus(this.label, this.color);
+
+  final String label;
+  final Color color;
+
+  /// Null when the child's progress is not loaded.
+  static ChildStatus? of(ChildRecord child) {
+    final progress = childrenStore.progressFor(child);
+    if (progress == null) return null;
+    if (progress.inProgressAssessments > 0) return inProgress;
+    return progress.completedAssessments > 0 ? completed : notStarted;
+  }
+}
+
+/// An assessor's list of children, with search and a filter by status. It is
+/// used twice: the Children tab starts screenings, the Progress tab opens a
+/// child's past screenings.
 class ChildrenScreen extends StatefulWidget {
-  const ChildrenScreen({
-    super.key,
-    this.showBack = true,
-    this.isAssessor = false,
-  });
+  const ChildrenScreen({super.key, this.forProgress = false});
 
-  /// False when shown as a tab of the bottom bar.
-  final bool showBack;
-
-  /// An assessor adds children by invitation; a parent creates them.
-  final bool isAssessor;
+  final bool forProgress;
 
   @override
   State<ChildrenScreen> createState() => _ChildrenScreenState();
 }
 
 class _ChildrenScreenState extends State<ChildrenScreen> {
-  @override
-  void initState() {
-    super.initState();
-    if (childrenStore.state != LoadState.ready) {
-      childrenStore.load();
-    }
+  String _search = '';
+  ChildStatus? _filter;
+
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
+    await childrenStore.load();
   }
 
   @override
-  Widget build(BuildContext context) {
-    const Color primaryTeal = AppColors.primaryBtn;
-
-    return Scaffold(
-      backgroundColor: AppColors.pageLilac,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: !widget.showBack
-            ? null
-            : IconButton(
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.textHeading,
-                ),
-                tooltip: 'Return to Dashboard',
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-        title: const Text(
-          'Child Profiles',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textHeading,
-          ),
-        ),
-        actions: [
-          ListenableBuilder(
-            listenable: childrenStore,
-            builder: (context, _) => IconButton(
-              tooltip: 'Reload profiles',
-              icon: const Icon(
-                Icons.refresh_rounded,
-                color: AppColors.textMuted,
-              ),
-              onPressed: childrenStore.state == LoadState.loading
-                  ? null
-                  : childrenStore.load,
+  Widget build(BuildContext context) => SafeArea(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListenableBuilder(
+          listenable: childrenStore,
+          builder: (context, _) => RefreshIndicator(
+            onRefresh: childrenStore.load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: _content(),
             ),
           ),
-          const SizedBox(width: 8),
+        ),
+      ),
+    ),
+  );
+
+  List<Widget> _content() {
+    final all = childrenStore.children;
+    final search = _search.trim().toLowerCase();
+    final shown =
+        all
+            .where(
+              (c) =>
+                  (_filter == null || ChildStatus.of(c) == _filter) &&
+                  '${c.name} ${c.participantCode} ${c.grade}'
+                      .toLowerCase()
+                      .contains(search),
+            )
+            .toList()
+          ..sort((a, b) {
+            int rank(ChildRecord c) =>
+                ChildStatus.of(c)?.index ?? ChildStatus.values.length;
+            final byStatus = rank(a).compareTo(rank(b));
+            return byStatus != 0
+                ? byStatus
+                : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+          });
+    return [
+      if (!widget.forProgress) const OfflineBanner(),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              widget.forProgress ? 'Progress & Report' : 'Children',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (!widget.forProgress)
+            TextButton.icon(
+              onPressed: () => addChild(context, isAssessor: true),
+              icon: const Icon(Icons.link_rounded, size: 18),
+              label: const Text('Use invitation'),
+            ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: primaryTeal,
-        foregroundColor: AppColors.surfaceWhite,
-        onPressed: () => addChild(context, isAssessor: widget.isAssessor),
-        icon: Icon(
-          widget.isAssessor
-              ? Icons.link_rounded
-              : Icons.person_add_alt_1_rounded,
+      const SizedBox(height: 10),
+      if (childrenStore.state == LoadState.error) ...[
+        LoadErrorCard(
+          title: 'Could not load the children',
+          message: childrenStore.error ?? 'Unknown error',
+          onRetry: childrenStore.load,
         ),
-        label: Text(widget.isAssessor ? 'Use invitation' : 'Add Child'),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListenableBuilder(
-              listenable: childrenStore,
-              builder: (context, _) {
-                final children = childrenStore.children;
-                final state = childrenStore.state;
+        const SizedBox(height: 14),
+      ],
+      if (all.isEmpty) ...[
+        if (childrenStore.state == LoadState.ready)
+          _message(
+            widget.forProgress
+                ? 'Progress appears here once a child is added.'
+                : 'No children yet. Ask a parent for an invitation link, then '
+                      'tap "Use invitation".',
+          )
+        else if (childrenStore.state != LoadState.error)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+      ] else ...[
+        TextField(
+          onChanged: (value) => setState(() => _search = value),
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(
+            hintText: 'Search name, code or grade',
+            prefixIcon: Icon(Icons.search_rounded),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final (i, status) in [
+              null,
+              ...ChildStatus.values,
+            ].indexed) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(child: _filterTile(status, all)),
+            ],
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (shown.isEmpty) _message('No child matches.'),
+        for (final child in shown) _row(child),
+      ],
+    ];
+  }
 
-                return ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 20,
+  /// How many children have this status; tap to show only those.
+  Widget _filterTile(ChildStatus? status, List<ChildRecord> all) {
+    final selected = _filter == status;
+    final count = status == null
+        ? all.length
+        : all.where((c) => ChildStatus.of(c) == status).length;
+    final color = selected ? AppColors.surfaceWhite : AppColors.navy;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected
+            ? AppColors.navy
+            : status?.color ?? AppColors.surfaceSky,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: AppShapes.ink,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => setState(() => _filter = status),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+            child: Column(
+              children: [
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 18,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: color,
                   ),
-                  children: [
-                    const OfflineBanner(),
-                    Text(
-                      state == LoadState.ready
-                          ? '${children.length} ${children.length == 1 ? 'child' : 'children'}'
-                          : 'Loading profiles…',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // List of Child Profile Cards
-                    if (state == LoadState.loading || state == LoadState.idle)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (state == LoadState.error)
-                      LoadErrorCard(
-                        title: 'Could not load child profiles',
-                        message: childrenStore.error ?? 'Unknown error',
-                        onRetry: childrenStore.load,
-                      )
-                    else if (children.isEmpty)
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: Column(
-                            children: [
-                              const Mascot(size: 130, mood: MascotMood.curious),
-                              const SizedBox(height: 16),
-                              Text(
-                                widget.isAssessor
-                                    ? 'No children yet. Ask a parent for an invitation link, then tap "Use invitation".'
-                                    : 'No children yet. Tap "Add Child" to create one.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else
-                      for (final (i, child) in children.indexed)
-                        PastelTile(
-                          index: i,
-                          icon: Icons.child_care_rounded,
-                          title: child.name,
-                          lines: [
-                            if (child.hasName) child.participantCode,
-                            '${child.grade} • ${child.ageLabel}',
-                          ],
-                          tag:
-                              childrenStore.progressFor(child)?.statusSummary ??
-                              'Status unavailable',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ChildProfileScreen(child: child),
-                            ),
-                          ),
-                        ),
-
-                    // Room for the button that floats over the list.
-                    const SizedBox(height: 80),
-                  ],
-                );
-              },
+                ),
+                // Shrinks instead of overflowing on narrow phones.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    status?.label ?? 'All',
+                    style: TextStyle(fontSize: 12.5, color: color),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _message(String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 24),
+    child: Column(
+      children: [
+        const Mascot(size: 110, mood: MascotMood.curious),
+        const SizedBox(height: 12),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+      ],
+    ),
+  );
+
+  Widget _row(ChildRecord child) {
+    final status = ChildStatus.of(child);
+    return InkCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+      onTap: () => _open(
+        widget.forProgress
+            ? ProgressScreen(child: child)
+            : ChildProfileScreen(child: child),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      child.name,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    InkChip(
+                      status?.label ?? 'Status unavailable',
+                      color: status?.color ?? AppColors.surfaceWhite,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    if (child.hasName) child.participantCode,
+                    child.grade,
+                    child.ageLabel,
+                  ].join(' • '),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          if (widget.forProgress)
+            const Icon(Icons.chevron_right_rounded, semanticLabel: 'Open')
+          else
+            ElevatedButton(
+              onPressed: () => _open(AssessmentWorkflowScreen(child: child)),
+              child: Text(
+                status == ChildStatus.inProgress ? 'Continue' : 'Start',
+              ),
+            ),
+        ],
       ),
     );
   }

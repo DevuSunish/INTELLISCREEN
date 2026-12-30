@@ -3,17 +3,14 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
-import 'progress_screen.dart';
 import 'sharing_card.dart';
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
 import '../services/api_client.dart';
-import 'assessment_workflow_screen.dart';
-import 'children_screen.dart' show LoadErrorCard;
 import 'privacy_policy_screen.dart';
 
-/// Screen displaying an individual child's details, screening history, and entry points.
-/// History comes from the backend; no diagnostic claims are fabricated.
+/// One child's details, sharing and consent. Screenings start on the first tab
+/// and past ones are in Progress.
 class ChildProfileScreen extends StatefulWidget {
   final ChildRecord child;
 
@@ -26,28 +23,6 @@ class ChildProfileScreen extends StatefulWidget {
 class _ChildProfileScreenState extends State<ChildProfileScreen> {
   late ChildRecord child = widget.child;
   bool _savingConsent = false;
-
-  ChildProgress? _progress;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _progress = childrenStore.progressFor(child);
-    _loadProgress();
-  }
-
-  Future<void> _loadProgress() async {
-    setState(() {
-      _error = null;
-    });
-    try {
-      final progress = await childrenStore.refreshProgress(child);
-      if (mounted) setState(() => _progress = progress);
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    }
-  }
 
   /// For a name that is missing (for example on a new phone) or wrong.
   Future<void> _editName() async {
@@ -204,16 +179,6 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     );
   }
 
-  /// Opens the assessment workflow, then reloads saved progress.
-  Future<void> _navigateToAssessmentWorkflow(BuildContext context) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => AssessmentWorkflowScreen(child: child),
-      ),
-    );
-    if (mounted) await _loadProgress();
-  }
-
   /// Once all consents are given, the card becomes this: what was agreed, the policy
   /// and a way to withdraw.
   Future<void> _showConsent() async {
@@ -327,12 +292,6 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          _DetailPill(
-            label: 'Status',
-            value: _progress?.statusSummary ?? 'Status unavailable',
-            icon: Icons.verified_outlined,
-          ),
           if (child.notes != null && child.notes!.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
@@ -401,36 +360,6 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _header(dobText, registeredText),
-                  const SizedBox(height: 20),
-                  ElevatedButton.icon(
-                    onPressed: () => _navigateToAssessmentWorkflow(context),
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                    label: Text(
-                      (_progress?.inProgressAssessments ?? 0) > 0
-                          ? 'Continue Assessment'
-                          : 'New Assessment',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Past screenings, their answers and the PDF report.
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ProgressScreen(child: child),
-                      ),
-                    ),
-                    icon: const Icon(Icons.bar_chart_rounded, size: 20),
-                    label: const Text('Progress & Report'),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 14),
-                    LoadErrorCard(
-                      title: 'Could not load saved assessments',
-                      message: _error!,
-                      onRetry: _loadProgress,
-                    ),
-                  ],
                   if (!child.isDemoRecord && child.isOwner) ...[
                     const SizedBox(height: 24),
                     SharingCard(child: child),

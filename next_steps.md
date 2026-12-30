@@ -24,7 +24,7 @@ Claude reminds you at the end of each round. The cycle: **my fork → Devu's rep
 
 Remotes: `origin` = binetasaju/INTELLISCREEN (your fork), `upstream` = DevuSunish/INTELLISCREEN.
 GitHub CLI is at `C:\Users\user\Desktop\GitHubCLI\bin\gh.exe` (portable; add its `bin` folder to PATH to type `gh`).
-Current working branch: `feature/memory-typed-answers`.
+Current working branch: `feature/parent-label`.
 
 ---
 
@@ -66,7 +66,9 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Bottom bar is Home, Progress, Profile; black with white text.
 - [x] Home holds the children and their screenings: one button per child starts or continues a screening. The Children and Tests tabs are gone.
 - [x] Progress tab: past screenings, their answers and the PDF report, per child.
-- [x] Child page is shorter: its history moved to Progress & Report.
+- [x] Parent and assessor have different first tabs. Parent: Home with a large card per child. Assessor: Children, a list with search, status filters and open screenings first.
+- [x] No repeated buttons: assessments start only on the first tab, history and report are only in Progress, the child page has details, sharing and consent.
+- [x] The parent role is shown as "Parent".
 - [x] Fixed: an answer changed while offline could upload the old answer.
 - [ ] Build adaptive progress tracking (its place is marked in the Progress tab).
 - [ ] Try the new tabs and the Memory module on the phone.
