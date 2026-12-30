@@ -305,6 +305,7 @@ void main() {
           'child_id': 42,
           'assessment_type': 'screening',
           'age_group': '8-10',
+          'session': 'S01',
         });
 
         final saved = await api.setActivityStatus(

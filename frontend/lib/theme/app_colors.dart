@@ -39,6 +39,8 @@ abstract final class AppColors {
 
 abstract final class AppFonts {
   static const main = 'Lexend';
+  static const poster = 'Anton'; // headlines of the opening and login pages
+  static const wordmark = 'TitanOne'; // the app's name
   static const fallback = ['OpenDyslexic'];
 }
 

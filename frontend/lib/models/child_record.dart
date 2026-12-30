@@ -257,6 +257,16 @@ class ChildrenStore extends ChangeNotifier {
   /// Deletes a child's profile, assessments and recordings on the server.
   Future<void> deleteChild(ChildRecord child) async {
     await api.deleteChild(child.backendId);
+    await _forget(child);
+  }
+
+  /// Takes an invited child off the assessor's list; the parent keeps all data.
+  Future<void> leaveChild(ChildRecord child) async {
+    await api.leaveChild(child.backendId);
+    await _forget(child);
+  }
+
+  Future<void> _forget(ChildRecord child) async {
     await ChildNames.shared.remove(child.backendId);
     _children = [
       for (final c in _children)

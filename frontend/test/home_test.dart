@@ -18,6 +18,7 @@ import 'package:http/testing.dart';
 
 void main() {
   late int count;
+  final deleted = <String>[];
   var owner = true;
 
   setUp(() {
@@ -33,7 +34,9 @@ void main() {
       httpClient: MockClient((request) async {
         final path = request.url.path;
         Object reply = <Object>[];
-        if (path.endsWith('/children/')) {
+        if (request.method == 'DELETE') {
+          deleted.add(path);
+        } else if (path.endsWith('/children/')) {
           reply = [
             for (var id = 1; id <= count; id++)
               {
@@ -189,12 +192,34 @@ void main() {
     }
   });
 
+  testWidgets('an assessor deletes a child from their own list', (
+    tester,
+  ) async {
+    count = 3;
+    owner = false;
+    await open(tester, UserRole.assessor);
+    await tester.tap(find.text('P-2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete child'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The parent keeps'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(deleted, isEmpty);
+    await tester.tap(find.text('Delete child'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(deleted, ['/api/v1/children/2/assessors/me']);
+  });
+
   testWidgets('an assessor finds one of many children', (tester) async {
     count = 12;
     owner = false;
     await open(tester, UserRole.assessor);
-    expect(find.text('12'), findsOneWidget);
-    expect(find.text('11'), findsOneWidget);
+    expect(find.text('All  12'), findsOneWidget);
+    expect(find.text('Not started  11'), findsOneWidget);
     // An open screening comes first.
     expect(find.text('Continue'), findsOneWidget);
     expect(
@@ -202,11 +227,11 @@ void main() {
       lessThan(tester.getTopLeft(find.text('P-10')).dy),
     );
 
-    await tester.tap(find.text('In progress').first);
+    await tester.tap(find.text('In progress  1'));
     await tester.pumpAndSettle();
     expect(find.text('P-1'), findsOneWidget);
     expect(find.text('Start'), findsNothing);
-    await tester.tap(find.text('All'));
+    await tester.tap(find.text('All  12'));
     await tester.enterText(find.byType(TextField), 'p-7');
     await tester.pumpAndSettle();
     expect(find.text('P-7'), findsOneWidget);

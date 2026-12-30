@@ -108,6 +108,10 @@ class ChildApiService {
   Future<void> removeAssessor(int childId, int assessorId) =>
       client.delete('/children/$childId/assessors/$assessorId');
 
+  /// An assessor takes the child off their own list.
+  Future<void> leaveChild(int childId) =>
+      client.delete('/children/$childId/assessors/me');
+
   /// Records or withdraws the guardian's consent to audio recording, to
   /// handwriting photos and to speech to text. One left out stays as it is.
   Future<BackendChild> setConsent(
@@ -127,16 +131,18 @@ class ChildApiService {
   /// Withdrawal: deletes the child, their assessments and recordings.
   Future<void> deleteChild(int childId) => client.delete('/children/$childId');
 
-  /// Starts a Session 1 assessment for the chosen age group; the backend
+  /// Starts an assessment for the chosen age group and session; the backend
   /// returns the open one if it already exists.
   Future<AssessmentSummary> startAssessment(
     int childId,
-    String ageGroup,
-  ) async {
+    String ageGroup, {
+    String session = 'S01',
+  }) async {
     final data = await client.post('/assessments/', {
       'child_id': childId,
       'assessment_type': 'screening',
       'age_group': ageGroup,
+      'session': session,
     });
     return client.parse(
       () => AssessmentSummary.fromAssessmentJson(asJsonMap(data)),

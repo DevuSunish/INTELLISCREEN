@@ -62,7 +62,7 @@ void registerAssessmentRoutes(
       childId: data.childId,
       assessmentType: data.assessmentType,
       ageGroup: data.ageGroup,
-      session: session1,
+      session: data.session,
     );
     final assessment = outcome.assessment;
     if (!outcome.created && assessment.ageGroup != data.ageGroup) {
@@ -234,13 +234,15 @@ void registerAssessmentRoutes(
     );
   });
 
-  /// Questions, passages and stimuli of the assessment's age group (Session 1).
+  /// Questions, passages and stimuli of the assessment's age group and session.
   router.get('$prefix/assessments/<assessmentId>/content', (
     Request request,
     String assessmentId,
   ) async {
     final assessment = await visibleAssessment(request, assessmentId);
-    return jsonResponse(session1Content(_requireAgeGroup(assessment)));
+    return jsonResponse(
+      sessionContent(_requireAgeGroup(assessment), _session(assessment)),
+    );
   });
 
   router.get('$prefix/assessments/<assessmentId>/responses', (
@@ -266,8 +268,9 @@ void registerAssessmentRoutes(
     _requireInProgress(assessment);
     final ageGroup = _requireAgeGroup(assessment);
 
-    final items = phonologicalItems(ageGroup);
-    final timed = timedItemIds(ageGroup);
+    final session = _session(assessment);
+    final items = phonologicalItems(ageGroup, session);
+    final timed = timedItemIds(ageGroup, session);
     String activityKey;
     String? responseValue;
     String? mark;
@@ -307,7 +310,7 @@ void registerAssessmentRoutes(
         }
         mark = update.mark;
       }
-    } else if (memoryTrials(ageGroup)[itemId] case final expected?) {
+    } else if (memoryTrials(ageGroup, session)[itemId] case final expected?) {
       // The digits the child said, as typed; marked like multiple choice.
       activityKey = 'memory';
       final typed = update.response?.replaceAll(RegExp(r'[\s,-]'), '');
@@ -505,7 +508,9 @@ void registerAssessmentRoutes(
   ) async {
     final assessment = await ownedAssessment(request, assessmentId);
     _requireInProgress(assessment);
-    if (timedItemIds(_requireAgeGroup(assessment))[itemId] != 'handwriting') {
+    final tasks =
+        timedItemIds(_requireAgeGroup(assessment), _session(assessment));
+    if (tasks[itemId] != 'handwriting') {
       throw notFoundException('Unknown handwriting task');
     }
     _requireNotSkipped(assessment, 'handwriting');
@@ -560,6 +565,9 @@ void _requireInProgress(AssessmentRecord assessment) {
   }
 }
 
+/// Assessments from before sessions existed used the Session 1 questions.
+String _session(AssessmentRecord assessment) => assessment.session ?? session1;
+
 String _requireAgeGroup(AssessmentRecord assessment) {
   final ageGroup = assessment.ageGroup;
   if (ageGroup == null) {
@@ -589,6 +597,7 @@ Future<List<String>> _missingForCompletion(
   String activityKey,
 ) async {
   final ageGroup = _requireAgeGroup(assessment);
+  final session = _session(assessment);
   final responses = {
     for (final r in await db.listResponses(assessment.id)) r.itemId: r,
   };
@@ -598,7 +607,7 @@ Future<List<String>> _missingForCompletion(
   final missing = <String>[];
 
   if (activityKey == 'phonological') {
-    final unmarked = phonologicalItems(ageGroup)
+    final unmarked = phonologicalItems(ageGroup, session)
         .keys
         .where((itemId) => responses[itemId]?.mark == null)
         .length;
@@ -606,14 +615,14 @@ Future<List<String>> _missingForCompletion(
   }
 
   if (activityKey == 'memory') {
-    final empty = memoryTrials(ageGroup)
+    final empty = memoryTrials(ageGroup, session)
         .keys
         .where((itemId) => responses[itemId]?.mark == null)
         .length;
     if (empty > 0) missing.add('$empty number sequence(s) not entered');
   }
 
-  timedItemIds(ageGroup).forEach((itemId, key) {
+  timedItemIds(ageGroup, session).forEach((itemId, key) {
     if (key == activityKey && responses[itemId]?.durationMs == null) {
       missing.add('timer for $itemId');
     }
@@ -626,7 +635,7 @@ Future<List<String>> _missingForCompletion(
       final photographed = {
         for (final p in await db.listPhotos(assessment.id)) p.itemId,
       };
-      timedItemIds(ageGroup).forEach((itemId, key) {
+      timedItemIds(ageGroup, session).forEach((itemId, key) {
         if (key == activityKey && !photographed.contains(itemId)) {
           missing.add('photo for $itemId');
         }

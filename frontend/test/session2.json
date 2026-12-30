@@ -1,0 +1,1507 @@
+{
+ "5-7": {
+  "age_group": "5-7",
+  "session": "S02",
+  "handwriting": {
+   "intro_script": "You will now complete some writing tasks. Please work as you normally do.",
+   "copy": {
+    "id": "HW_5-7_S02_COPY",
+    "script": "Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.",
+    "text": "The sun is bright today."
+   },
+   "dictation": {
+    "id": "HW_5-7_S02_DICT",
+    "script": "A sentence will be read aloud to you. Please listen carefully and write it down.",
+    "note": "The sentence may be repeated as many times as needed.",
+    "text": "The boy found a small red ball."
+   }
+  },
+  "reading": {
+   "id": "R_5-7_S02",
+   "script": "Please read this passage aloud. Try to read it naturally.",
+   "title": "At the Park",
+   "passage": "Ravi went to the park with his mother. He played on the swing and ran on the grass."
+  },
+  "phonological": {
+   "sections": [
+    {
+     "title": "Grapheme–Phoneme Knowledge",
+     "items": [
+      {
+       "number": 1,
+       "type": "open",
+       "question": "Show the letter to the child. What sound does it make?",
+       "stimulus": "M",
+       "expected": "/m/",
+       "id": "GP_5-7_S02_Q1"
+      },
+      {
+       "number": 2,
+       "type": "open",
+       "question": "Show the letter to the child. What sound does it make?",
+       "stimulus": "S",
+       "expected": "/s/",
+       "id": "GP_5-7_S02_Q2"
+      },
+      {
+       "number": 3,
+       "type": "open",
+       "question": "Show the letter to the child. What sound does it make?",
+       "stimulus": "T",
+       "expected": "/t/",
+       "id": "GP_5-7_S02_Q3"
+      },
+      {
+       "number": 4,
+       "type": "open",
+       "question": "Show the letter to the child. What sound does it make?",
+       "stimulus": "P",
+       "expected": "/p/",
+       "id": "GP_5-7_S02_Q4"
+      },
+      {
+       "number": 5,
+       "type": "open",
+       "question": "Show the letter to the child. What sound does it make?",
+       "stimulus": "B",
+       "expected": "/b/",
+       "id": "GP_5-7_S02_Q5"
+      }
+     ]
+    },
+    {
+     "title": "Rhyming",
+     "items": [
+      {
+       "number": 6,
+       "type": "multiple_choice",
+       "question": "Does cat rhyme with hat?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "Yes",
+       "id": "PA_5-7_S02_Q1"
+      },
+      {
+       "number": 7,
+       "type": "multiple_choice",
+       "question": "Does sun rhyme with run?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "Yes",
+       "id": "PA_5-7_S02_Q2"
+      },
+      {
+       "number": 8,
+       "type": "multiple_choice",
+       "question": "Does cake rhyme with make?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "Yes",
+       "id": "PA_5-7_S02_Q3"
+      },
+      {
+       "number": 9,
+       "type": "multiple_choice",
+       "question": "Does dog rhyme with fish?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "No",
+       "id": "PA_5-7_S02_Q4"
+      },
+      {
+       "number": 10,
+       "type": "multiple_choice",
+       "question": "Does ball rhyme with tree?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "No",
+       "id": "PA_5-7_S02_Q5"
+      }
+     ]
+    },
+    {
+     "title": "Initial Sound",
+     "items": [
+      {
+       "number": 11,
+       "type": "open",
+       "question": "What is the first sound in sun?",
+       "expected": "/s/",
+       "id": "PA_5-7_S02_Q6"
+      },
+      {
+       "number": 12,
+       "type": "open",
+       "question": "What is the first sound in ball?",
+       "expected": "/b/",
+       "id": "PA_5-7_S02_Q7"
+      },
+      {
+       "number": 13,
+       "type": "open",
+       "question": "What is the first sound in fish?",
+       "expected": "/f/",
+       "id": "PA_5-7_S02_Q8"
+      },
+      {
+       "number": 14,
+       "type": "open",
+       "question": "What is the first sound in moon?",
+       "expected": "/m/",
+       "id": "PA_5-7_S02_Q9"
+      },
+      {
+       "number": 15,
+       "type": "open",
+       "question": "What is the first sound in dog?",
+       "expected": "/d/",
+       "id": "PA_5-7_S02_Q10"
+      }
+     ]
+    },
+    {
+     "title": "Final Sound",
+     "items": [
+      {
+       "number": 16,
+       "type": "open",
+       "question": "What is the last sound in cat?",
+       "expected": "/t/",
+       "id": "PA_5-7_S02_Q11"
+      },
+      {
+       "number": 17,
+       "type": "open",
+       "question": "What is the last sound in sun?",
+       "expected": "/n/",
+       "id": "PA_5-7_S02_Q12"
+      },
+      {
+       "number": 18,
+       "type": "open",
+       "question": "What is the last sound in dog?",
+       "expected": "/g/",
+       "id": "PA_5-7_S02_Q13"
+      },
+      {
+       "number": 19,
+       "type": "open",
+       "question": "What is the last sound in map?",
+       "expected": "/p/",
+       "id": "PA_5-7_S02_Q14"
+      },
+      {
+       "number": 20,
+       "type": "open",
+       "question": "What is the last sound in fish?",
+       "expected": "/ʃ/",
+       "id": "PA_5-7_S02_Q15"
+      }
+     ]
+    }
+   ]
+  },
+  "ran": {
+   "id": "RAN_5-7_S02_OBJECTS_5x5_V2",
+   "script": "Look at the items and name them from left to right as quickly and accurately as you can.",
+   "go_script": "Ready? Go.",
+   "rows": [
+    [
+     {
+      "label": "ball",
+      "symbol": "⚽"
+     },
+     {
+      "label": "apple",
+      "symbol": "🍎"
+     },
+     {
+      "label": "sun",
+      "symbol": "☀️"
+     },
+     {
+      "label": "dog",
+      "symbol": "🐶"
+     },
+     {
+      "label": "cat",
+      "symbol": "🐱"
+     }
+    ],
+    [
+     {
+      "label": "sun",
+      "symbol": "☀️"
+     },
+     {
+      "label": "cat",
+      "symbol": "🐱"
+     },
+     {
+      "label": "ball",
+      "symbol": "⚽"
+     },
+     {
+      "label": "apple",
+      "symbol": "🍎"
+     },
+     {
+      "label": "dog",
+      "symbol": "🐶"
+     }
+    ],
+    [
+     {
+      "label": "cat",
+      "symbol": "🐱"
+     },
+     {
+      "label": "sun",
+      "symbol": "☀️"
+     },
+     {
+      "label": "dog",
+      "symbol": "🐶"
+     },
+     {
+      "label": "ball",
+      "symbol": "⚽"
+     },
+     {
+      "label": "apple",
+      "symbol": "🍎"
+     }
+    ],
+    [
+     {
+      "label": "dog",
+      "symbol": "🐶"
+     },
+     {
+      "label": "ball",
+      "symbol": "⚽"
+     },
+     {
+      "label": "apple",
+      "symbol": "🍎"
+     },
+     {
+      "label": "cat",
+      "symbol": "🐱"
+     },
+     {
+      "label": "sun",
+      "symbol": "☀️"
+     }
+    ],
+    [
+     {
+      "label": "apple",
+      "symbol": "🍎"
+     },
+     {
+      "label": "dog",
+      "symbol": "🐶"
+     },
+     {
+      "label": "cat",
+      "symbol": "🐱"
+     },
+     {
+      "label": "sun",
+      "symbol": "☀️"
+     },
+     {
+      "label": "ball",
+      "symbol": "⚽"
+     }
+    ]
+   ]
+  },
+  "memory": {
+   "condition": "BACKWARD",
+   "script": "I will say some numbers. Say them back to me in reverse order.",
+   "levels": [
+    {
+     "label": "Level 1 (2 digits)",
+     "trials": [
+      [
+       4,
+       7
+      ],
+      [
+       2,
+       8
+      ],
+      [
+       5,
+       1
+      ]
+     ]
+    },
+    {
+     "label": "Level 2 (3 digits)",
+     "trials": [
+      [
+       3,
+       6,
+       2
+      ],
+      [
+       7,
+       4,
+       9
+      ],
+      [
+       5,
+       2,
+       8
+      ]
+     ]
+    },
+    {
+     "label": "Level 3 (4 digits)",
+     "trials": [
+      [
+       4,
+       1,
+       7,
+       3
+      ],
+      [
+       8,
+       2,
+       5,
+       9
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "8-10": {
+  "age_group": "8-10",
+  "session": "S02",
+  "handwriting": {
+   "intro_script": "You will now complete some writing tasks. Please work as you normally do.",
+   "copy": {
+    "id": "HW_8-10_S02_COPY",
+    "script": "Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.",
+    "text": "After school, Arjun went to the playground with his friends. They played football for a while and then sat under a shady tree to drink some water."
+   },
+   "dictation": {
+    "id": "HW_8-10_S02_DICT",
+    "script": "A sentence will be read aloud to you. Please listen carefully and write it down.",
+    "note": "The sentence may be repeated as many times as needed.",
+    "text": "The students carefully organized their books before the class began."
+   }
+  },
+  "reading": {
+   "id": "R_8-10_S02",
+   "script": "Please read this passage aloud. Try to read it naturally.",
+   "title": "A Rainy Morning",
+   "passage": "It started raining while Sara was getting ready for school. She packed her books in her bag. The roads were wet, but she reached school safely with her brother."
+  },
+  "phonological": {
+   "sections": [
+    {
+     "title": "Rhyming",
+     "items": [
+      {
+       "number": 1,
+       "type": "multiple_choice",
+       "question": "Does light rhyme with night?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "Yes",
+       "id": "PA_8-10_S02_Q1"
+      },
+      {
+       "number": 2,
+       "type": "multiple_choice",
+       "question": "Does tree rhyme with free?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "Yes",
+       "id": "PA_8-10_S02_Q2"
+      },
+      {
+       "number": 3,
+       "type": "multiple_choice",
+       "question": "Does chair rhyme with bear?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "Yes",
+       "id": "PA_8-10_S02_Q3"
+      },
+      {
+       "number": 4,
+       "type": "multiple_choice",
+       "question": "Does house rhyme with mouse?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "Yes",
+       "id": "PA_8-10_S02_Q4"
+      },
+      {
+       "number": 5,
+       "type": "multiple_choice",
+       "question": "Does book rhyme with sun?",
+       "options": [
+        {
+         "key": "A",
+         "text": "Yes"
+        },
+        {
+         "key": "B",
+         "text": "No"
+        }
+       ],
+       "expected": "No",
+       "id": "PA_8-10_S02_Q5"
+      }
+     ]
+    },
+    {
+     "title": "Initial Phoneme",
+     "items": [
+      {
+       "number": 6,
+       "type": "open",
+       "question": "What is the first sound in plant?",
+       "expected": "/p/",
+       "id": "PA_8-10_S02_Q6"
+      },
+      {
+       "number": 7,
+       "type": "open",
+       "question": "What is the first sound in school?",
+       "expected": "/s/",
+       "id": "PA_8-10_S02_Q7"
+      },
+      {
+       "number": 8,
+       "type": "open",
+       "question": "What is the first sound in green?",
+       "expected": "/g/",
+       "id": "PA_8-10_S02_Q8"
+      },
+      {
+       "number": 9,
+       "type": "open",
+       "question": "What is the first sound in train?",
+       "expected": "/t/",
+       "id": "PA_8-10_S02_Q9"
+      },
+      {
+       "number": 10,
+       "type": "open",
+       "question": "What is the first sound in clock?",
+       "expected": "/k/",
+       "id": "PA_8-10_S02_Q10"
+      }
+     ]
+    },
+    {
+     "title": "Final Phoneme",
+     "items": [
+      {
+       "number": 11,
+       "type": "open",
+       "question": "What is the last sound in milk?",
+       "expected": "/k/",
+       "id": "PA_8-10_S02_Q11"
+      },
+      {
+       "number": 12,
+       "type": "open",
+       "question": "What is the last sound in hand?",
+       "expected": "/d/",
+       "id": "PA_8-10_S02_Q12"
+      },
+      {
+       "number": 13,
+       "type": "open",
+       "question": "What is the last sound in fish?",
+       "expected": "/ʃ/",
+       "id": "PA_8-10_S02_Q13"
+      },
+      {
+       "number": 14,
+       "type": "open",
+       "question": "What is the last sound in lamp?",
+       "expected": "/p/",
+       "id": "PA_8-10_S02_Q14"
+      },
+      {
+       "number": 15,
+       "type": "open",
+       "question": "What is the last sound in boat?",
+       "expected": "/t/",
+       "id": "PA_8-10_S02_Q15"
+      }
+     ]
+    },
+    {
+     "title": "Blending",
+     "items": [
+      {
+       "number": 16,
+       "type": "open",
+       "question": "Say the word: /s/ + /t/ + /o/ + /p/",
+       "expected": "stop",
+       "id": "PA_8-10_S02_Q16"
+      },
+      {
+       "number": 17,
+       "type": "open",
+       "question": "Say the word: /f/ + /l/ + /a/ + /g/",
+       "expected": "flag",
+       "id": "PA_8-10_S02_Q17"
+      },
+      {
+       "number": 18,
+       "type": "open",
+       "question": "Say the word: /c/ + /r/ + /a/ + /b/",
+       "expected": "crab",
+       "id": "PA_8-10_S02_Q18"
+      },
+      {
+       "number": 19,
+       "type": "open",
+       "question": "Say the word: /s/ + /p/ + /i/ + /n/",
+       "expected": "spin",
+       "id": "PA_8-10_S02_Q19"
+      },
+      {
+       "number": 20,
+       "type": "open",
+       "question": "Say the word: /b/ + /r/ + /i/ + /ck/",
+       "expected": "brick",
+       "id": "PA_8-10_S02_Q20"
+      }
+     ]
+    },
+    {
+     "title": "Deletion",
+     "items": [
+      {
+       "number": 21,
+       "type": "open",
+       "question": "Say cat without /k/.",
+       "expected": "at",
+       "id": "PA_8-10_S02_Q21"
+      },
+      {
+       "number": 22,
+       "type": "open",
+       "question": "Say plane without /p/.",
+       "expected": "lane",
+       "id": "PA_8-10_S02_Q22"
+      },
+      {
+       "number": 23,
+       "type": "open",
+       "question": "Say stop without /s/.",
+       "expected": "top",
+       "id": "PA_8-10_S02_Q23"
+      },
+      {
+       "number": 24,
+       "type": "open",
+       "question": "Say smile without /s/.",
+       "expected": "mile",
+       "id": "PA_8-10_S02_Q24"
+      },
+      {
+       "number": 25,
+       "type": "open",
+       "question": "Say train without /t/.",
+       "expected": "rain",
+       "id": "PA_8-10_S02_Q25"
+      }
+     ]
+    },
+    {
+     "title": "Substitution",
+     "items": [
+      {
+       "number": 26,
+       "type": "open",
+       "question": "Change /m/ in map to /t/.",
+       "expected": "tap",
+       "id": "PA_8-10_S02_Q26"
+      },
+      {
+       "number": 27,
+       "type": "open",
+       "question": "Change /c/ in cat to /h/.",
+       "expected": "hat",
+       "id": "PA_8-10_S02_Q27"
+      },
+      {
+       "number": 28,
+       "type": "open",
+       "question": "Change /p/ in pan to /m/.",
+       "expected": "man",
+       "id": "PA_8-10_S02_Q28"
+      },
+      {
+       "number": 29,
+       "type": "open",
+       "question": "Change /b/ in bat to /h/.",
+       "expected": "hat",
+       "id": "PA_8-10_S02_Q29"
+      },
+      {
+       "number": 30,
+       "type": "open",
+       "question": "Change /s/ in sun to /r/.",
+       "expected": "run",
+       "id": "PA_8-10_S02_Q30"
+      }
+     ]
+    }
+   ]
+  },
+  "ran": {
+   "id": "RAN_8-10_S02_LETTERS_5x5_V2",
+   "script": "Look at the items and name them from left to right as quickly and accurately as you can.",
+   "go_script": "Ready? Go.",
+   "rows": [
+    [
+     {
+      "label": "E"
+     },
+     {
+      "label": "C"
+     },
+     {
+      "label": "D"
+     },
+     {
+      "label": "B"
+     },
+     {
+      "label": "A"
+     }
+    ],
+    [
+     {
+      "label": "B"
+     },
+     {
+      "label": "A"
+     },
+     {
+      "label": "C"
+     },
+     {
+      "label": "D"
+     },
+     {
+      "label": "E"
+     }
+    ],
+    [
+     {
+      "label": "C"
+     },
+     {
+      "label": "D"
+     },
+     {
+      "label": "E"
+     },
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     }
+    ],
+    [
+     {
+      "label": "D"
+     },
+     {
+      "label": "B"
+     },
+     {
+      "label": "A"
+     },
+     {
+      "label": "E"
+     },
+     {
+      "label": "C"
+     }
+    ],
+    [
+     {
+      "label": "A"
+     },
+     {
+      "label": "E"
+     },
+     {
+      "label": "B"
+     },
+     {
+      "label": "C"
+     },
+     {
+      "label": "D"
+     }
+    ]
+   ]
+  },
+  "memory": {
+   "condition": "BACKWARD",
+   "script": "I will say some numbers. Say them back to me in reverse order.",
+   "levels": [
+    {
+     "label": "3 digits",
+     "trials": [
+      [
+       4,
+       8,
+       2
+      ],
+      [
+       7,
+       1,
+       5
+      ],
+      [
+       3,
+       9,
+       6
+      ]
+     ]
+    },
+    {
+     "label": "4 digits",
+     "trials": [
+      [
+       5,
+       2,
+       8,
+       4
+      ],
+      [
+       7,
+       3,
+       1,
+       9
+      ],
+      [
+       6,
+       4,
+       9,
+       2
+      ]
+     ]
+    },
+    {
+     "label": "5 digits",
+     "trials": [
+      [
+       3,
+       8,
+       1,
+       6,
+       4
+      ],
+      [
+       9,
+       2,
+       5,
+       7,
+       3
+      ]
+     ]
+    },
+    {
+     "label": "6 digits",
+     "trials": [
+      [
+       4,
+       7,
+       2,
+       9,
+       1,
+       5
+      ],
+      [
+       8,
+       3,
+       6,
+       1,
+       4,
+       7
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "11-13": {
+  "age_group": "11-13",
+  "session": "S02",
+  "handwriting": {
+   "intro_script": "You will now complete some writing tasks. Please work as you normally do.",
+   "copy": {
+    "id": "HW_11-13_S02_COPY",
+    "script": "Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.",
+    "text": "Many students use computers and mobile devices for learning. While technology makes information easier to access, students should also develop good study habits and learn how to use digital resources responsibly."
+   },
+   "dictation": {
+    "id": "HW_11-13_S02_DICT",
+    "script": "A sentence will be read aloud to you. Please listen carefully and write it down.",
+    "note": "The sentence may be repeated as many times as needed.",
+    "text": "The students carefully completed their science project before the school exhibition."
+   }
+  },
+  "reading": {
+   "id": "R_11-13_S02",
+   "script": "Please read this passage aloud. Try to read it naturally.",
+   "title": "Exercise",
+   "passage": "Regular exercise keeps our body healthy and gives us more energy. Activities such as walking, cycling, and playing sports can improve fitness. Exercise can also help students feel relaxed and concentrate better while studying."
+  },
+  "phonological": {
+   "sections": [
+    {
+     "title": "Complex Segmentation",
+     "items": [
+      {
+       "number": 1,
+       "type": "open",
+       "question": "Identify the individual sounds in plant.",
+       "id": "PA_11-13_S02_Q1"
+      },
+      {
+       "number": 2,
+       "type": "open",
+       "question": "Identify the individual sounds in bright.",
+       "id": "PA_11-13_S02_Q2"
+      },
+      {
+       "number": 3,
+       "type": "open",
+       "question": "Identify the individual sounds in school.",
+       "id": "PA_11-13_S02_Q3"
+      },
+      {
+       "number": 4,
+       "type": "open",
+       "question": "Identify the individual sounds in spring.",
+       "id": "PA_11-13_S02_Q4"
+      },
+      {
+       "number": 5,
+       "type": "open",
+       "question": "Identify the individual sounds in street.",
+       "id": "PA_11-13_S02_Q5"
+      }
+     ]
+    },
+    {
+     "title": "Deletion",
+     "items": [
+      {
+       "number": 6,
+       "type": "open",
+       "question": "Say street without /s/.",
+       "id": "PA_11-13_S02_Q6"
+      },
+      {
+       "number": 7,
+       "type": "open",
+       "question": "Say splash without /s/.",
+       "id": "PA_11-13_S02_Q7"
+      },
+      {
+       "number": 8,
+       "type": "open",
+       "question": "Say plane without /p/.",
+       "id": "PA_11-13_S02_Q8"
+      },
+      {
+       "number": 9,
+       "type": "open",
+       "question": "Say bright without /b/.",
+       "id": "PA_11-13_S02_Q9"
+      },
+      {
+       "number": 10,
+       "type": "open",
+       "question": "Say train without /t/.",
+       "id": "PA_11-13_S02_Q10"
+      }
+     ]
+    },
+    {
+     "title": "Substitution",
+     "items": [
+      {
+       "number": 11,
+       "type": "open",
+       "question": "Change the first sound of bright to /f/.",
+       "id": "PA_11-13_S02_Q11"
+      },
+      {
+       "number": 12,
+       "type": "open",
+       "question": "Change the first sound of clap to /s/.",
+       "id": "PA_11-13_S02_Q12"
+      },
+      {
+       "number": 13,
+       "type": "open",
+       "question": "Change the first sound of train to /b/.",
+       "id": "PA_11-13_S02_Q13"
+      },
+      {
+       "number": 14,
+       "type": "open",
+       "question": "Change the first sound of light to /m/.",
+       "id": "PA_11-13_S02_Q14"
+      },
+      {
+       "number": 15,
+       "type": "open",
+       "question": "Change the final sound of cat to /p/.",
+       "id": "PA_11-13_S02_Q15"
+      }
+     ]
+    }
+   ]
+  },
+  "ran": {
+   "id": "RAN_11-13_S02_MIXED_5x5_V2",
+   "script": "Look at the items and name them from left to right as quickly and accurately as you can.",
+   "go_script": "Ready? Go.",
+   "rows": [
+    [
+     {
+      "label": "car",
+      "symbol": "🚗"
+     },
+     {
+      "label": "5"
+     },
+     {
+      "label": "M"
+     },
+     {
+      "label": "fish",
+      "symbol": "🐟"
+     },
+     {
+      "label": "tree",
+      "symbol": "🌳"
+     }
+    ],
+    [
+     {
+      "label": "M"
+     },
+     {
+      "label": "tree",
+      "symbol": "🌳"
+     },
+     {
+      "label": "fish",
+      "symbol": "🐟"
+     },
+     {
+      "label": "5"
+     },
+     {
+      "label": "car",
+      "symbol": "🚗"
+     }
+    ],
+    [
+     {
+      "label": "5"
+     },
+     {
+      "label": "fish",
+      "symbol": "🐟"
+     },
+     {
+      "label": "car",
+      "symbol": "🚗"
+     },
+     {
+      "label": "tree",
+      "symbol": "🌳"
+     },
+     {
+      "label": "M"
+     }
+    ],
+    [
+     {
+      "label": "fish",
+      "symbol": "🐟"
+     },
+     {
+      "label": "M"
+     },
+     {
+      "label": "tree",
+      "symbol": "🌳"
+     },
+     {
+      "label": "car",
+      "symbol": "🚗"
+     },
+     {
+      "label": "5"
+     }
+    ],
+    [
+     {
+      "label": "tree",
+      "symbol": "🌳"
+     },
+     {
+      "label": "car",
+      "symbol": "🚗"
+     },
+     {
+      "label": "5"
+     },
+     {
+      "label": "M"
+     },
+     {
+      "label": "fish",
+      "symbol": "🐟"
+     }
+    ]
+   ]
+  },
+  "memory": {
+   "condition": "BACKWARD",
+   "script": "I will say some numbers. Say them back to me in reverse order.",
+   "levels": [
+    {
+     "label": "3 digits",
+     "trials": [
+      [
+       7,
+       2,
+       9
+      ],
+      [
+       4,
+       8,
+       3
+      ]
+     ]
+    },
+    {
+     "label": "4 digits",
+     "trials": [
+      [
+       6,
+       1,
+       9,
+       4
+      ],
+      [
+       3,
+       7,
+       2,
+       8
+      ]
+     ]
+    },
+    {
+     "label": "5 digits",
+     "trials": [
+      [
+       8,
+       4,
+       1,
+       6,
+       3
+      ],
+      [
+       2,
+       9,
+       5,
+       7,
+       4
+      ]
+     ]
+    },
+    {
+     "label": "6 digits",
+     "trials": [
+      [
+       7,
+       3,
+       9,
+       1,
+       5,
+       2
+      ],
+      [
+       4,
+       8,
+       2,
+       6,
+       9,
+       3
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "14-15": {
+  "age_group": "14-15",
+  "session": "S02",
+  "handwriting": {
+   "intro_script": "You will now complete some writing tasks. Please work as you normally do.",
+   "copy": {
+    "id": "HW_14-15_S02_COPY",
+    "script": "Please copy the text exactly as it is written. Take the time you need and use your usual handwriting.",
+    "text": "The rapid development of technology has transformed many aspects of everyday life. While digital tools provide convenient ways to learn and communicate, students must also develop responsible habits when using technology and accessing information online."
+   },
+   "dictation": {
+    "id": "HW_14-15_S02_DICT",
+    "script": "A sentence will be read aloud to you. Please listen carefully and write it down.",
+    "note": "The sentence may be repeated as many times as needed.",
+    "text": "Clear writing allows people to express their ideas and explain their thoughts accurately."
+   }
+  },
+  "reading": {
+   "id": "R_14-15_S02",
+   "script": "Please read this passage aloud. Try to read it naturally.",
+   "title": "Learning From Mistakes",
+   "passage": "Mistakes are a natural part of learning. When students understand why an answer is wrong, they can change their approach and try again. Careful practice and useful feedback can gradually improve their skills and confidence."
+  },
+  "phonological": {
+   "sections": [
+    {
+     "title": "Complex Manipulation",
+     "items": [
+      {
+       "number": 1,
+       "type": "open",
+       "question": "Remove first sound from spring.",
+       "id": "PA_14-15_S02_Q1"
+      },
+      {
+       "number": 2,
+       "type": "open",
+       "question": "Remove first sound from street.",
+       "id": "PA_14-15_S02_Q2"
+      },
+      {
+       "number": 3,
+       "type": "open",
+       "question": "Change first sound of glowing to /k/.",
+       "id": "PA_14-15_S02_Q3"
+      },
+      {
+       "number": 4,
+       "type": "open",
+       "question": "Change first sound of bright to /f/.",
+       "id": "PA_14-15_S02_Q4"
+      },
+      {
+       "number": 5,
+       "type": "open",
+       "question": "Change final sound of plant to /k/.",
+       "id": "PA_14-15_S02_Q5"
+      }
+     ]
+    },
+    {
+     "title": "Advanced Segmentation",
+     "items": [
+      {
+       "number": 6,
+       "type": "open",
+       "question": "Identify the individual sounds in strength.",
+       "id": "PA_14-15_S02_Q6"
+      },
+      {
+       "number": 7,
+       "type": "open",
+       "question": "Identify the individual sounds in spring.",
+       "id": "PA_14-15_S02_Q7"
+      },
+      {
+       "number": 8,
+       "type": "open",
+       "question": "Identify the individual sounds in splash.",
+       "id": "PA_14-15_S02_Q8"
+      },
+      {
+       "number": 9,
+       "type": "open",
+       "question": "Identify the individual sounds in bright.",
+       "id": "PA_14-15_S02_Q9"
+      },
+      {
+       "number": 10,
+       "type": "open",
+       "question": "Identify the individual sounds in transport.",
+       "id": "PA_14-15_S02_Q10"
+      }
+     ]
+    }
+   ]
+  },
+  "ran": {
+   "id": "RAN_14-15_S02_MIXED_5x5_V2",
+   "script": "Look at the items and name them from left to right as quickly and accurately as you can.",
+   "go_script": "Ready? Go.",
+   "rows": [
+    [
+     {
+      "label": "9"
+     },
+     {
+      "label": "5"
+     },
+     {
+      "label": "M"
+     },
+     {
+      "label": "cup"
+     },
+     {
+      "label": "hat"
+     }
+    ],
+    [
+     {
+      "label": "5"
+     },
+     {
+      "label": "9"
+     },
+     {
+      "label": "cup"
+     },
+     {
+      "label": "hat"
+     },
+     {
+      "label": "M"
+     }
+    ],
+    [
+     {
+      "label": "hat"
+     },
+     {
+      "label": "M"
+     },
+     {
+      "label": "9"
+     },
+     {
+      "label": "5"
+     },
+     {
+      "label": "cup"
+     }
+    ],
+    [
+     {
+      "label": "M"
+     },
+     {
+      "label": "cup"
+     },
+     {
+      "label": "hat"
+     },
+     {
+      "label": "9"
+     },
+     {
+      "label": "5"
+     }
+    ],
+    [
+     {
+      "label": "cup"
+     },
+     {
+      "label": "hat"
+     },
+     {
+      "label": "5"
+     },
+     {
+      "label": "M"
+     },
+     {
+      "label": "9"
+     }
+    ]
+   ]
+  },
+  "memory": {
+   "condition": "BACKWARD",
+   "script": "I will say some numbers. Say them back to me in reverse order.",
+   "levels": [
+    {
+     "label": "3 digits",
+     "trials": [
+      [
+       7,
+       2,
+       9
+      ],
+      [
+       4,
+       8,
+       3
+      ]
+     ]
+    },
+    {
+     "label": "4 digits",
+     "trials": [
+      [
+       6,
+       1,
+       9,
+       4
+      ],
+      [
+       3,
+       7,
+       2,
+       8
+      ]
+     ]
+    },
+    {
+     "label": "5 digits",
+     "trials": [
+      [
+       8,
+       4,
+       1,
+       6,
+       3
+      ],
+      [
+       2,
+       9,
+       5,
+       7,
+       4
+      ]
+     ]
+    },
+    {
+     "label": "6 digits",
+     "trials": [
+      [
+       7,
+       3,
+       9,
+       1,
+       5,
+       2
+      ],
+      [
+       4,
+       8,
+       2,
+       6,
+       9,
+       3
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

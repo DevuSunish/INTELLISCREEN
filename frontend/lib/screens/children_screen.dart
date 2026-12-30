@@ -200,72 +200,54 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
             prefixIcon: Icon(Icons.search_rounded),
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            for (final (i, status) in [
-              null,
-              ...ChildStatus.values,
-            ].indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(child: _filterTile(status, all)),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final status in [null, ...ChildStatus.values])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _filterChip(status, all),
+                ),
             ],
-          ],
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
         if (shown.isEmpty) _message('No child matches.'),
-        for (final child in shown) _row(child),
+        if (shown.isNotEmpty)
+          InkCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (i, child) in shown.indexed) ...[
+                  if (i > 0)
+                    const Divider(height: 1, indent: 70, endIndent: 16),
+                  _row(child),
+                ],
+              ],
+            ),
+          ),
       ],
     ];
   }
 
   /// How many children have this status; tap to show only those.
-  Widget _filterTile(ChildStatus? status, List<ChildRecord> all) {
+  Widget _filterChip(ChildStatus? status, List<ChildRecord> all) {
     final selected = _filter == status;
     final count = status == null
         ? all.length
         : all.where((c) => ChildStatus.of(c) == status).length;
-    final color = selected ? AppColors.surfaceWhite : AppColors.navy;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected
-            ? AppColors.navy
-            : status?.color ?? AppColors.surfaceSky,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: AppShapes.ink,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => setState(() => _filter = status),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
-            child: Column(
-              children: [
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 18,
-                    height: 1.2,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                ),
-                // Shrinks instead of overflowing on narrow phones.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    status?.label ?? 'All',
-                    style: TextStyle(fontSize: 12.5, color: color),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    return ChoiceChip(
+      label: Text('${status?.label ?? 'All'}  $count'),
+      labelStyle: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: selected ? AppColors.surfaceWhite : AppColors.navy,
       ),
+      showCheckmark: false,
+      selected: selected,
+      selectedColor: AppColors.navy,
+      onSelected: (_) => setState(() => _filter = status),
     );
   }
 
@@ -286,64 +268,72 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
 
   Widget _row(ChildRecord child) {
     final status = ChildStatus.of(child);
-    return InkCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+    return InkWell(
       onTap: () => _open(
         widget.forProgress
             ? ProgressScreen(child: child)
             : ChildProfileScreen(child: child),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      child.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    InkChip(
-                      status?.label ?? 'Status unavailable',
-                      color: status?.color ?? AppColors.surfaceWhite,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    if (child.hasName) child.participantCode,
-                    child.grade,
-                    child.ageLabel,
-                  ].join(' • '),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: status?.color ?? AppColors.surfaceSoft,
+                child: Text(
+                  child.name.characters.first.toUpperCase(),
                   style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textMuted,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          if (widget.forProgress)
-            const Icon(Icons.chevron_right_rounded, semanticLabel: 'Open')
-          else
-            ElevatedButton(
-              onPressed: () => _open(AssessmentWorkflowScreen(child: child)),
-              child: Text(
-                status == ChildStatus.inProgress ? 'Continue' : 'Start',
               ),
             ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    child.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${child.grade} • ${child.ageLabel}\n'
+                    '${status?.label ?? 'Status unavailable'}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            if (widget.forProgress)
+              const Icon(Icons.chevron_right_rounded, semanticLabel: 'Open')
+            else if (status == ChildStatus.inProgress)
+              ElevatedButton(
+                onPressed: () => _open(AssessmentWorkflowScreen(child: child)),
+                child: const Text('Continue'),
+              )
+            else
+              TextButton(
+                onPressed: () => _open(AssessmentWorkflowScreen(child: child)),
+                child: const Text('Start'),
+              ),
+          ],
+        ),
       ),
     );
   }

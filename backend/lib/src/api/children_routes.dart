@@ -145,6 +145,20 @@ void registerChildrenRoutes(
     ]);
   });
 
+  /// An assessor takes a child off their own list. The parent keeps the child
+  /// and everything recorded; a new invitation gives access again.
+  router.delete('$prefix/children/<childId>/assessors/me',
+      (Request request, String childId) async {
+    final user = await requireCurrentUser(request, db, security);
+    final id = parsePositiveIntId(childId, name: 'child_id');
+    final child = await getAccessibleChild(db, user, id);
+    if (child.isDemo || child.ownerId == user.id) {
+      throw conflictException('This child was not shared with you');
+    }
+    await db.removeAssessor(child.id, user.id);
+    return Response(204);
+  });
+
   router.delete('$prefix/children/<childId>/assessors/<assessorId>',
       (Request request, String childId, String assessorId) async {
     final child = await ownChild(request, childId);

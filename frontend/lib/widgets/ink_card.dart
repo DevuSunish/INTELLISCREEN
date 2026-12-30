@@ -145,6 +145,20 @@ class PaginationDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Too many dots for one line, as in a module with 30 questions.
+    if (count > 12) {
+      return Semantics(
+        label: 'Page ${page + 1} of $count',
+        excludeSemantics: true,
+        child: LinearProgressIndicator(
+          value: (page + 1) / count,
+          minHeight: 8,
+          borderRadius: BorderRadius.circular(8),
+          color: AppColors.navy,
+          backgroundColor: AppColors.navy.withValues(alpha: 0.2),
+        ),
+      );
+    }
     return Semantics(
       label: 'Page ${page + 1} of $count',
       child: Row(

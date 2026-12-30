@@ -285,6 +285,18 @@ class ChildProgress {
         .toList(),
   );
 
+  /// The session to do next: Session 2 after a finished Session 1 of the same
+  /// age group, otherwise Session 1.
+  String nextSession(String? ageGroup) {
+    final last = history
+        .where(
+          (a) =>
+              a.status == AssessmentStatus.completed && a.ageGroup == ageGroup,
+        )
+        .firstOrNull;
+    return last != null && last.session != 'S02' ? 'S02' : 'S01';
+  }
+
   /// Short status for profile cards, derived only from saved records.
   String get statusSummary {
     if (inProgressAssessments > 0) return 'Assessment in progress';
