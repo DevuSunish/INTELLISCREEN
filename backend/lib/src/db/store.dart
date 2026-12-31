@@ -206,7 +206,7 @@ abstract interface class DatabaseStore {
 
   Future<List<ScreeningResultRecord>> listOwnedResults(int userId);
 
-  /// Finished adaptive tests, oldest first. The same rule as for assessments:
+  /// Finished adaptive tests and trainings, oldest first. The same rule as for assessments:
   /// a parent sees all of their children's, an assessor the ones they ran.
   Future<List<AdaptiveTestRecord>> listAdaptiveTests(int userId, {int? childId});
 
@@ -217,6 +217,7 @@ abstract interface class DatabaseStore {
     required int startLevel,
     required int endLevel,
     required List<AdaptiveAnswer> answers,
+    bool training = false,
   });
   Future<ScreeningResultRecord?> findOwnedResult(int userId, int resultId);
 }

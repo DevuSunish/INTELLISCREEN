@@ -5,6 +5,11 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'json_utils.dart';
 
+/// Off until the project's own questions and training methods are in. The
+/// Adaptive tab then says that it is coming, and nothing of it is loaded or
+/// shown in Progress and the report. A variable, so that tests can turn it on.
+bool adaptiveReady = false;
+
 /// The kinds of adaptive test. They are practice and not part of the screening.
 enum AdaptiveSkill {
   memory('Number memory', 'Repeat numbers', Icons.pin_outlined),
@@ -66,6 +71,7 @@ class AdaptiveChild {
     required this.screened,
     required this.open,
     required this.done,
+    this.trained = const [],
   });
 
   final int childId;
@@ -77,12 +83,23 @@ class AdaptiveChild {
   /// Oldest first.
   final List<AdaptiveResult> done;
 
+  /// Finished trainings, oldest first. They do not change a level.
+  final List<AdaptiveResult> trained;
+
+  /// Where the next test of [skill] begins; null before the first test.
+  int? levelOf(AdaptiveSkill skill) =>
+      done.where((d) => d.skill == skill).lastOrNull?.endLevel;
+
   factory AdaptiveChild.fromJson(Map<String, dynamic> json) => AdaptiveChild(
     childId: readInt(json, 'child_id'),
     screened: json['screened'] == true,
     open: [for (final s in asJsonList(json['open'])) AdaptiveSkill.parse('$s')],
     done: [
       for (final d in asJsonList(json['done']))
+        AdaptiveResult.fromJson(asJsonMap(d)),
+    ],
+    trained: [
+      for (final d in asJsonList(json['trained'] ?? const <Object>[]))
         AdaptiveResult.fromJson(asJsonMap(d)),
     ],
   );
@@ -143,6 +160,9 @@ class AdaptiveRun {
   final answers = <({int level, String ask, bool correct})>[];
   final _used = <String>{};
 
+  /// Questions behind the child, for "3 of 8".
+  int get passed => answers.length;
+
   bool get finished => answers.length == test.questions;
 
   void answer({required bool correct}) {
@@ -174,5 +194,39 @@ class AdaptiveRun {
     final chosen = left[_random.nextInt(left.length)];
     _used.add(chosen.ask);
     return chosen;
+  }
+}
+
+/// Practice with help, at the child's level. A question that was not right
+/// comes back at the end, at most [tries] times in all, so it stays kind.
+class TrainingRun extends AdaptiveRun {
+  TrainingRun(super.test, {super.random}) {
+    _queue.add((question, 1));
+    while (_queue.length < test.questions) {
+      final next = _pick();
+      // Number memory makes its own questions, which can come out the same.
+      if (_queue.every((q) => q.$1.ask != next.ask)) _queue.add((next, 1));
+    }
+  }
+
+  static const tries = 3;
+
+  final _queue = <(AdaptiveQuestion, int)>[];
+
+  @override
+  int get passed => test.questions - _queue.length;
+
+  @override
+  bool get finished => _queue.isEmpty;
+
+  /// [answers] keeps the first try of each question only.
+  @override
+  void answer({required bool correct}) {
+    final (asked, tried) = _queue.removeAt(0);
+    if (tried == 1) {
+      answers.add((level: level, ask: asked.ask, correct: correct));
+    }
+    if (!correct && tried < tries) _queue.add((asked, tried + 1));
+    if (!finished) question = _queue.first.$1;
   }
 }

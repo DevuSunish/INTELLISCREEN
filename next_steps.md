@@ -62,6 +62,11 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 ## ✅ Done
 
+**2026-12-31: Progress shows reports; adaptive tests wait for their questions**
+- [x] Progress: View full report opens it in the app; each screening under "Previous reports" has its own report. Levels and training will show here too.
+- [x] The Adaptive tab is for new tests and training. Both are built but switched off: the tab says "Coming soon".
+- [ ] **Waiting for the user:** the questions and the training methods. Then replace the sample questions in `backend/lib/src/core/adaptive_content.dart`, adapt the training pages, and set `adaptiveReady` to true in `frontend/lib/models/adaptive.dart`.
+
 **2026-12-31: all modules share one page style**
 - [x] Reading, Phonological, RAN and Memory now use the same full-screen steps as Handwriting: instructions on lilac, tasks on mint, Back and Next at the bottom. The separate module title and guide screen is gone.
 - [x] Reading has a last page to check the words of the recording.
@@ -72,7 +77,6 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 
 **2026-12-30: adaptive tests, Profile and finished modules**
 - [x] Adaptive tab (now four tabs: Home, Adaptive, Progress, Profile): short tests in memory, sounds, reading and spelling that follow the child's level. They open after a finished screening.
-- [ ] Ask the guide to check the adaptive questions: they were written for the app and are not from ASSESSOR_QUESTION_GUIDE.md.
 - [x] New Profile page: edit name and phone, change password, help, privacy, sign out.
 - [x] A finished module shows a "Well done!" page with Next module, and cannot be done again in the same assessment.
 - [x] Task text opens full screen with the timer, Stop and Minimize. The mascot has hands and does different things.
@@ -201,6 +205,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 ## 📌 Decisions
 
 - 2026-12-30: Children's reading recordings may be sent to Deepgram, only with the parent's consent.
+- 2026-12-31: Adaptive = new tests and training; Progress = the child's progress and previous reports. No adaptive tests are given until the user supplies the questions and training methods.
 - 2026-12-30 (later): Four tabs: adaptive tests got their own tab. This replaces the next line.
 - 2026-12-30: Three tabs only. Progress tracking and the report are one page; adaptive progress tracking will be added there.
 - 2026-12-30: Memory is not recorded; the adult types exactly what the child said.

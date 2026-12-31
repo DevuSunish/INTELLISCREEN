@@ -30,6 +30,15 @@ AdaptiveTest _test(AdaptiveSkill skill, {int level = 1}) => AdaptiveTest(
   ],
 );
 
+/// The list of the open tab.
+Finder _page(WidgetTester tester) => find
+    .descendant(
+      of: find.byType(RefreshIndicator),
+      matching: find.byType(Scrollable),
+    )
+    .hitTestable()
+    .first;
+
 void main() {
   test('two right make it harder, one wrong makes it easier', () {
     final run = AdaptiveRun(_test(AdaptiveSkill.reading), random: Random(1));
@@ -44,6 +53,29 @@ void main() {
     expect({for (final a in run.answers) a.ask}, hasLength(8));
   });
 
+  test('training repeats what was not right, three tries at most', () {
+    for (final skill in AdaptiveSkill.values) {
+      final run = TrainingRun(_test(skill, level: 2), random: Random(1));
+      final first = run.question.ask;
+      final asked = <String>[];
+      while (!run.finished) {
+        asked.add(run.question.ask);
+        // The first one is never right; the third is right the second time.
+        run.answer(
+          correct:
+              run.question.ask != first &&
+              !(asked.length == 3 || asked.length > 30),
+        );
+      }
+      expect(asked.where((a) => a == first), hasLength(3));
+      expect(asked, hasLength(8 + 2 + 1));
+      expect(run.passed, 8);
+      expect(run.answers, hasLength(8));
+      expect(run.answers.where((a) => a.correct), hasLength(6));
+      expect({for (final a in run.answers) a.level}, {2});
+    }
+  });
+
   test('numbers get one digit longer with each level', () {
     for (var level = 1; level <= 5; level++) {
       final run = AdaptiveRun(_test(AdaptiveSkill.memory, level: level));
@@ -55,11 +87,15 @@ void main() {
   late int count;
   late bool saveFails;
   Map<String, dynamic>? saved;
+  Map<String, dynamic>? trained;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     childrenStore.clear();
+    adaptiveReady = true;
+    addTearDown(() => adaptiveReady = false);
     saved = null;
+    trained = null;
     saveFails = false;
     AuthSession.instance.signIn(
       't',
@@ -121,8 +157,14 @@ void main() {
                     if (saved != null) result('sounds', 1, 5, 8),
                   ],
                 ],
+                'trained': [
+                  if (id == 1 && trained != null) result('spelling', 4, 4, 7),
+                ],
               },
           ];
+        } else if (path.endsWith('/training')) {
+          trained = jsonDecode(request.body) as Map<String, dynamic>;
+          reply = result('spelling', 4, 4, 7);
         } else if (request.method == 'POST') {
           if (saveFails) return http.Response('{"detail":"Try later"}', 503);
           saved = jsonDecode(request.body) as Map<String, dynamic>;
@@ -130,7 +172,7 @@ void main() {
         } else if (path.contains('/adaptive/1/')) {
           reply = {
             'skill': request.url.pathSegments.last,
-            'level': 1,
+            'level': request.url.query == 'training=1' ? 4 : 1,
             'levels': 5,
             'questions': 8,
             'first_digits': 2,
@@ -231,13 +273,76 @@ void main() {
     await tester.ensureVisible(find.text('Done'));
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    await tester.drag(
-      find.byType(ListView).hitTestable(),
-      const Offset(0, -500),
-    );
+    expect(find.text('Level 5 of 5', skipOffstage: false), findsWidgets);
+    // The levels are in Progress.
+    await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Word sounds'),
+      200,
+      scrollable: _page(tester),
+    );
+    expect(find.text('Tests and training'), findsOneWidget);
     expect(find.text('Level 5 of 5'), findsOneWidget);
     await shot('a5');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('training helps, repeats, and shows in Progress', (tester) async {
+    count = 1;
+    await open(tester, UserRole.parent);
+    await tester.scrollUntilVisible(
+      find.text('Train: Spelling'),
+      200,
+      scrollable: _page(tester),
+    );
+    await tester.pumpAndSettle();
+    await shot('b1');
+    await tester.tap(find.text('Train: Spelling'));
+    await tester.pumpAndSettle();
+    await shot('b2');
+    await tester.ensureVisible(find.text('Start'));
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    await shot('b3');
+    await tester.tap(find.text('Not yet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Practise together'), findsOneWidget);
+    await shot('b4');
+    await tester.ensureVisible(find.text('Go on'));
+    await tester.tap(find.text('Go on'));
+    await tester.pumpAndSettle();
+    // The other seven, then the first again.
+    for (var i = 1; i <= 8; i++) {
+      expect(find.text('Question $i of 8'), findsOneWidget);
+      await tester.tap(find.text('Right'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('7 of 8 right at the first try'), findsOneWidget);
+    await shot('b5');
+    expect(trained!.containsKey('start_level'), isFalse);
+    final answers = (trained!['answers'] as List).cast<Map>();
+    expect({for (final a in answers) a['level']}, {4});
+    expect(
+      [for (final a in answers) a['correct']],
+      [false, ...List.filled(7, true)],
+    );
+    await tester.ensureVisible(find.text('Done'));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    await shot('b6');
+    await tester.scrollUntilVisible(
+      find.textContaining('Trained 1 time,'),
+      200,
+      scrollable: _page(tester),
+    );
+    await tester.pumpAndSettle();
+    await shot('b7');
     expect(tester.takeException(), isNull);
   });
 
@@ -270,11 +375,27 @@ void main() {
     count = 12;
     await open(tester, UserRole.assessor);
     expect(find.text('3 new'), findsOneWidget);
-    expect(find.text('Finish a screening first'), findsOneWidget);
+    expect(find.text('Training only, no screening yet'), findsOneWidget);
     await shot('a7');
     await tester.tap(find.text('3 new'));
     await tester.pumpAndSettle();
     expect(find.text('New tests'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('while it is off, no tests are shown anywhere', (tester) async {
+    adaptiveReady = false;
+    count = 1;
+    await open(tester, UserRole.parent);
+    expect(find.textContaining('Coming soon'), findsOneWidget);
+    expect(find.text('New tests'), findsNothing);
+    expect(find.textContaining('Train:'), findsNothing);
+    expect(find.text('3'), findsNothing); // no number on the tab
+    await shot('c1');
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tests and training'), findsNothing);
+    expect(find.text('Previous reports'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -284,5 +405,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'P-2'));
     await tester.pumpAndSettle();
     expect(find.textContaining('finished a screening'), findsOneWidget);
+    // Training needs no screening.
+    expect(find.text('Train: Number memory'), findsOneWidget);
   });
 }

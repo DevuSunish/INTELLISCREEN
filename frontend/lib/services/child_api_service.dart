@@ -298,15 +298,24 @@ class ChildApiService {
     );
   }
 
-  Future<AdaptiveTest> getAdaptiveTest(int childId, AdaptiveSkill skill) async {
-    final data = await client.get('/adaptive/$childId/${skill.name}');
+  /// The questions of a new test, or those to train with.
+  Future<AdaptiveTest> getAdaptiveTest(
+    int childId,
+    AdaptiveSkill skill, {
+    bool training = false,
+  }) async {
+    final data = await client.get(
+      '/adaptive/$childId/${skill.name}${training ? '?training=1' : ''}',
+    );
     return client.parse(() => AdaptiveTest.fromJson(asJsonMap(data)));
   }
 
   Future<AdaptiveResult> saveAdaptiveTest(int childId, AdaptiveRun run) async {
-    final data = await client.post('/adaptive/$childId', {
+    final training = run is TrainingRun;
+    final path = '/adaptive/$childId${training ? '/training' : ''}';
+    final data = await client.post(path, {
       'skill': run.test.skill.name,
-      'start_level': run.test.level,
+      if (!training) 'start_level': run.test.level,
       'answers': [
         for (final a in run.answers)
           {'level': a.level, 'ask': a.ask, 'correct': a.correct},

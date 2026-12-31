@@ -383,6 +383,10 @@ class AdaptiveTestRecord {
   final int startLevel;
   final int endLevel;
   final List<AdaptiveAnswer> answers;
+
+  /// Practice with help: it does not change the level or close a test. The
+  /// answers are the first try of each question.
+  final bool training;
   final DateTime createdAt;
 
   const AdaptiveTestRecord({
@@ -393,6 +397,7 @@ class AdaptiveTestRecord {
     required this.startLevel,
     required this.endLevel,
     required this.answers,
+    this.training = false,
     required this.createdAt,
   });
 

@@ -3,21 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../models/adaptive.dart';
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
 import '../models/screening_changes.dart';
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
-import '../services/report_pdf.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
+import '../widgets/skill_levels.dart';
 import 'assessment_record_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
 import 'pastel_tile.dart';
+import 'report_screen.dart';
 
-/// One child's progress in one place: the PDF report, what changed between
-/// screenings, and the saved screenings.
+/// One child's progress in one place: the full report, what changed between
+/// screenings, the adaptive levels, and the previous reports.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key, this.child});
 
@@ -35,26 +37,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   Future<void> _shareReport(ChildRecord child) async {
     final messenger = ScaffoldMessenger.of(context);
-    final api = ChildApiService();
     setState(() => _sharing = true);
     try {
-      final progress = await api.getProgress(child.backendId);
-      final responses = {
-        for (final record in progress.history)
-          record.id: await api.getResponses(record.id),
-      };
-      final series = screeningSeries([
-        for (final a in comparableScreenings(progress))
-          ScreeningData(a, responses[a.id]!, await api.getRecordings(a.id)),
-      ]);
-      final bytes = await buildScreeningReport(
-        child,
-        progress,
-        responses: responses,
-        series: series,
-      );
       await Printing.sharePdf(
-        bytes: bytes,
+        bytes: await loadReport(child),
         filename: 'intelliscreen-${child.participantCode}.pdf',
       );
     } on ApiException catch (error) {
@@ -167,7 +153,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ),
           const SizedBox(height: 24),
         ],
-        const _Heading('Screenings'),
+        ..._levels(child),
+        const _Heading('Previous reports'),
         ..._screenings(child),
       ],
     ];
@@ -195,13 +182,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ),
           const SizedBox(height: 14),
           // The report belongs to the parent; demo profiles have none.
-          if (child.isOwner && !child.isDemoRecord)
+          if (canSeeReport(child)) ...[
             ElevatedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ReportScreen(child: child),
+                ),
+              ),
+              icon: const Icon(Icons.description_outlined, size: 20),
+              label: const Text('View full report'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
               onPressed: _sharing ? null : () => _shareReport(child),
-              icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+              icon: const Icon(Icons.share_outlined, size: 20),
               label: Text(_sharing ? 'Preparing…' : 'Share PDF report'),
-            )
-          else
+            ),
+          ] else
             Text(
               child.isDemoRecord
                   ? 'Reports are not made for sample children.'
@@ -211,6 +208,31 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ],
       ),
     );
+  }
+
+  /// The levels from the adaptive tests, and how much was trained.
+  List<Widget> _levels(ChildRecord child) {
+    final adaptive = childrenStore.adaptiveFor(child);
+    if (adaptive == null || adaptive.done.isEmpty && adaptive.trained.isEmpty) {
+      return const [];
+    }
+    return [
+      const _Heading('Tests and training'),
+      for (final skill in AdaptiveSkill.values)
+        if ((
+              [...adaptive.done.where((d) => d.skill == skill)],
+              [...adaptive.trained.where((d) => d.skill == skill)],
+            )
+            case (final done, final trained)
+            when done.isNotEmpty || trained.isNotEmpty)
+          SkillLevels(skill: skill, done: done, trained: trained),
+      const Text(
+        'A level is a step of difficulty in the Adaptive tab. It is not a '
+        'diagnosis and does not change the screening.',
+        style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+      ),
+      const SizedBox(height: 24),
+    ];
   }
 
   List<Widget> _screenings(ChildRecord child) {
@@ -234,12 +256,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ],
           tag: record.status == AssessmentStatus.inProgress
               ? 'Tap to see answers so far'
+              : canSeeReport(child)
+              ? 'Tap to see answers and report'
               : 'Tap to see answers',
           onTap: record.ageGroup == null
               ? null
               : () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => AssessmentRecordScreen(assessment: record),
+                    builder: (_) => AssessmentRecordScreen(
+                      assessment: record,
+                      child: canSeeReport(child) ? child : null,
+                    ),
                   ),
                 ),
         ),

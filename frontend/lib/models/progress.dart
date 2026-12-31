@@ -285,6 +285,20 @@ class ChildProgress {
         .toList(),
   );
 
+  /// The same with one screening only, for its own report.
+  ChildProgress only(int assessmentId) => ChildProgress(
+    childId: childId,
+    participantCode: participantCode,
+    totalAssessments: totalAssessments,
+    completedAssessments: completedAssessments,
+    inProgressAssessments: inProgressAssessments,
+    resultsAvailable: resultsAvailable,
+    history: [
+      for (final a in history)
+        if (a.id == assessmentId) a,
+    ],
+  );
+
   /// The session to do next: Session 2 after a finished Session 1 of the same
   /// age group, otherwise Session 1.
   String nextSession(String? ageGroup) {

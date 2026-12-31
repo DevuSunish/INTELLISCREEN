@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:intelliscreen_backend/src/core/adaptive_content.dart';
 import 'package:intelliscreen_backend/src/core/content.dart';
 import 'package:test/test.dart';
@@ -48,8 +50,9 @@ void main() {
             '${item['question']}'.toLowerCase(),
     ];
     for (final skill in adaptiveSkills.skip(1)) {
-      final bank = adaptiveBank(skill);
-      expect(bank, hasLength(adaptiveLevels));
+      expect(adaptiveBank(skill, 2), adaptiveBank(skill));
+      final bank = [...adaptiveBank(skill), ...adaptiveBank(skill, 1)];
+      expect(bank, hasLength(adaptiveLevels * 2));
       final all = [
         for (final level in bank) ...[for (final q in level) q['ask']],
       ];
@@ -145,6 +148,75 @@ void main() {
       await completeAssessment(app, parent, childId);
       expect((await mine())['open'], contains('reading'));
       expect(await startOf('reading'), 5);
+    });
+
+    test('training is always open and changes no test', () async {
+      Future<Map> questions(String skill, {bool training = false}) async =>
+          readJsonBody(await app.send(
+            'GET',
+            '$apiPrefix/adaptive/$childId/$skill${training ? '?training=1' : ''}',
+            headers: parent,
+          ));
+      Future<int> train(int level, {int count = 8, int? other}) async =>
+          (await app.send(
+            'POST',
+            '$apiPrefix/adaptive/$childId/training',
+            headers: parent,
+            jsonBody: {
+              'skill': 'spelling',
+              'answers': [
+                for (var i = 0; i < count; i++)
+                  {
+                    'level': i == 3 ? other ?? level : level,
+                    'ask': 'x',
+                    'correct': i.isEven,
+                  },
+              ],
+            },
+          ))
+              .statusCode;
+
+      // Before any screening, by age.
+      expect((await questions('spelling', training: true))['level'], 1);
+      expect(await train(1), 201);
+      expect((await mine())['open'], isEmpty);
+
+      await completeAssessment(app, parent, childId);
+      expect(await train(1), 201);
+      expect(await train(1, count: 3), 422);
+      expect(await train(6), 422);
+      expect(await train(1, other: 2), 422);
+      final before = await mine();
+      expect(before['open'], contains('spelling'));
+      expect(before['done'], isEmpty);
+      expect(before['trained'], hasLength(2));
+      expect((before['trained'] as List).first['correct'], 4);
+
+      // A test never asks what was just trained.
+      Future<void> apart() async => expect(
+            jsonEncode((await questions('spelling'))['bank']),
+            isNot(jsonEncode(
+                (await questions('spelling', training: true))['bank'])),
+          );
+      await apart();
+      final first = jsonEncode((await questions('spelling'))['bank']);
+      expect(await save('spelling', 1, List.filled(8, true)), 201);
+      expect(
+        jsonEncode((await questions('spelling', training: true))['bank']),
+        first,
+      );
+      expect((await questions('spelling', training: true))['level'], 5);
+      await completeAssessment(app, parent, childId);
+      await apart();
+      expect(await startOf('spelling'), 5);
+      final other = await authHeadersFor(app, email: 'other@example.com');
+      expect(
+        (await app.send(
+                'GET', '$apiPrefix/adaptive/$childId/spelling?training=1',
+                headers: other))
+            .statusCode,
+        404,
+      );
     });
 
     test('refuses answers that do not fit', () async {
