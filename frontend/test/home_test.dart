@@ -8,6 +8,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/models/child_record.dart';
+import 'package:frontend/models/json_utils.dart';
+import 'package:frontend/screens/report_screen.dart';
 import 'package:frontend/models/user_role.dart';
 import 'package:frontend/screens/assessment_workflow_screen.dart';
 import 'package:frontend/screens/child_profile_screen.dart';
@@ -15,6 +17,7 @@ import 'package:frontend/services/api_client.dart';
 import 'package:frontend/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:printing/printing.dart';
 
 void main() {
   late int count;
@@ -126,6 +129,52 @@ void main() {
     expect(find.byType(AssessmentWorkflowScreen), findsOneWidget);
   });
 
+  testWidgets('the full report and each previous one can be opened', (
+    tester,
+  ) async {
+    count = 1;
+    await open(tester, UserRole.parent);
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    final navigator = Navigator.of(tester.element(find.text('Progress')));
+
+    Future<void> showsReport(String title) async {
+      for (var i = 0; i < 40; i++) {
+        if (find.byType(PdfPreview).evaluate().isNotEmpty) break;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text(title), findsOneWidget);
+      expect(find.byType(PdfPreview), findsOneWidget);
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.tap(find.text('View full report'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await showsReport('Full report');
+
+    final saved = childrenStore
+        .progressFor(childrenStore.children.first)!
+        .history
+        .last;
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReportScreen(
+          child: childrenStore.children.first,
+          assessment: saved,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await showsReport('Report of ${formatDate(saved.createdAt)}');
+  });
+
   testWidgets('a parent of several children chooses one in Progress', (
     tester,
   ) async {
@@ -137,9 +186,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ChoiceChip), findsNWidgets(6));
     expect(find.text('Share PDF report'), findsOneWidget);
+    expect(find.text('View full report'), findsOneWidget);
     expect(find.text('1 completed'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Tap to see answers'),
+      find.text('Tap to see answers and report'),
       200,
       scrollable: find
           .descendant(
@@ -246,6 +296,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 completed'), findsOneWidget);
     expect(find.text('Share PDF report'), findsNothing);
+    expect(find.text('View full report'), findsNothing);
     expect(find.textContaining('Only the parent'), findsOneWidget);
   });
 }

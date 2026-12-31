@@ -122,7 +122,7 @@ Future<void> checkProgress(WidgetTester tester) async {
   await waitFor(tester, find.text('2 completed'));
   await waitFor(tester, find.textContaining('Session 2 • Ages'));
   await waitFor(tester, find.textContaining('Session 1 • Ages'));
-  final answers = find.text('Tap to see answers');
+  final answers = find.text('Tap to see answers and report');
   for (var i = 0; i < 20 && answers.evaluate().isEmpty; i++) {
     await tester.drag(
       find.byType(RefreshIndicator).hitTestable(),
@@ -130,7 +130,7 @@ Future<void> checkProgress(WidgetTester tester) async {
     );
     await settle(tester);
   }
-  await tapText(tester, 'Tap to see answers');
+  await tapText(tester, 'Tap to see answers and report');
   await waitFor(tester, find.textContaining('Audio: saved'));
   expect(find.textContaining('not marked'), findsNothing);
   await tap(tester, find.byType(BackButton));

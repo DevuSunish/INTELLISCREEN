@@ -13,15 +13,20 @@ import 'children_screen.dart';
 
 /// One adaptive test: what the adult does, the questions one by one, and the
 /// level reached. The adult marks each answer; the child gets no marks.
+///
+/// With [training] it is practice instead: after an answer that was not right
+/// the adult is shown how to help, and the question comes back later.
 class AdaptiveTestScreen extends StatefulWidget {
   const AdaptiveTestScreen({
     super.key,
     required this.child,
     required this.skill,
+    this.training = false,
   });
 
   final ChildRecord child;
   final AdaptiveSkill skill;
+  final bool training;
 
   @override
   State<AdaptiveTestScreen> createState() => _AdaptiveTestScreenState();
@@ -34,6 +39,9 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
   AdaptiveResult? _result;
   String? _error;
   bool _saving = false;
+
+  /// Training only: the question to help with before going on.
+  AdaptiveQuestion? _help;
 
   AdaptiveSkill get skill => widget.skill;
 
@@ -55,6 +63,7 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
       final test = await childrenStore.api.getAdaptiveTest(
         widget.child.backendId,
         skill,
+        training: widget.training,
       );
       if (mounted) setState(() => _test = test);
     } on ApiException catch (error) {
@@ -63,8 +72,17 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
   }
 
   void _answer(bool correct) {
-    setState(() => _run!.answer(correct: correct));
+    final asked = _run!.question;
+    setState(() {
+      _run!.answer(correct: correct);
+      if (widget.training && !correct) _help = asked;
+    });
     _typed.clear();
+    if (_run!.finished && _help == null) _save();
+  }
+
+  void _helped() {
+    setState(() => _help = null);
     if (_run!.finished) _save();
   }
 
@@ -92,12 +110,16 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Stop this test?'),
+        title: Text(
+          widget.training ? 'Stop this training?' : 'Stop this test?',
+        ),
         content: const Text('The answers so far will not be saved.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Continue the test'),
+            child: Text(
+              widget.training ? 'Continue the training' : 'Continue the test',
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -117,7 +139,9 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
     },
     child: Scaffold(
       backgroundColor: AppColors.cream,
-      appBar: AppBar(title: Text(skill.title)),
+      appBar: AppBar(
+        title: Text(widget.training ? 'Train: ${skill.title}' : skill.title),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -135,12 +159,15 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
   Widget _page() {
     final run = _run;
     if (_result case final result?) return _done(result);
+    if (_help case final question?) return _helpPage(question);
     if (run != null && !run.finished) return _question(run);
     if (_error case final error?) {
       return Center(
         child: LoadErrorCard(
           title: run == null
-              ? 'Could not open the test'
+              ? 'Could not open the questions'
+              : widget.training
+              ? 'Could not save the training'
               : 'Could not save the test',
           message: error,
           onRetry: run == null ? _load : _save,
@@ -184,14 +211,21 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
         }, style: const TextStyle(fontSize: 18, height: 1.5)),
       ),
       const SizedBox(height: 14),
-      const Text(
-        'The questions become harder or easier with the answers. Do not tell '
-        'the child whether an answer is right.',
-        style: TextStyle(fontSize: 14, height: 1.45),
+      Text(
+        widget.training
+            ? 'This is practice, not a test. Help and praise the child. A '
+                  'question that is not right yet comes back at the end.'
+            : 'The questions become harder or easier with the answers. Do not '
+                  'tell the child whether an answer is right.',
+        style: const TextStyle(fontSize: 14, height: 1.45),
       ),
       const SizedBox(height: 18),
       ElevatedButton(
-        onPressed: () => setState(() => _run = AdaptiveRun(_test!)),
+        onPressed: () => setState(
+          () => _run = widget.training
+              ? TrainingRun(_test!)
+              : AdaptiveRun(_test!),
+        ),
         child: const Text('Start'),
       ),
     ]);
@@ -206,8 +240,62 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
     ),
   );
 
+  /// How to help with a question that was not right yet.
+  Widget _helpPage(AdaptiveQuestion question) => _scroll([
+    const Center(child: Mascot(size: 120, acts: [MascotAct.speak])),
+    const SizedBox(height: 10),
+    InkCard(
+      child: Column(
+        children: [
+          InkChip('Practise together', color: skill.color),
+          const SizedBox(height: 14),
+          if (skill == AdaptiveSkill.sounds) ...[
+            Text(
+              question.ask,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, height: 1.4),
+            ),
+            const SizedBox(height: 10),
+          ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              skill == AdaptiveSkill.memory ? question.ask : question.answer,
+              style: const TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            switch (skill) {
+              AdaptiveSkill.memory =>
+                'Say the numbers again slowly, two at a time. Then let the '
+                    'child say all of them.',
+              AdaptiveSkill.sounds =>
+                'Tell the child the answer. Say the words slowly together and '
+                    'listen for the sounds.',
+              AdaptiveSkill.reading =>
+                'Point to the letters and sound out the word together. Then '
+                    'let the child read it alone.',
+              AdaptiveSkill.spelling =>
+                'Show the child the word and say its sounds together. Then '
+                    'cover it and let the child write it again.',
+            },
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, height: 1.45),
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: 18),
+    ElevatedButton(onPressed: _helped, child: const Text('Go on')),
+  ]);
+
   Widget _question(AdaptiveRun run) {
-    final number = run.answers.length + 1;
+    final number = run.passed + 1;
     final question = run.question;
     final (label, large, small) = switch (skill) {
       AdaptiveSkill.memory => ('Read aloud', question.ask, null),
@@ -305,7 +393,7 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => _answer(false),
                   icon: const Icon(Icons.close_rounded),
-                  label: const Text('Not right'),
+                  label: Text(widget.training ? 'Not yet' : 'Not right'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -335,21 +423,29 @@ class _AdaptiveTestScreenState extends State<AdaptiveTestScreen> {
       color: AppColors.spark,
       child: Column(
         children: [
-          const Text(
-            'Test finished',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          Text(
+            widget.training ? 'Well practised!' : 'Test finished',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Text(
-            result.endLevel == result.startLevel
+            widget.training
+                ? '${result.correct} of ${result.questions} right at the '
+                      'first try'
+                : result.endLevel == result.startLevel
                 ? 'Stays at level ${result.endLevel}'
                 : 'From level ${result.startLevel} to level ${result.endLevel}',
+            textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 18),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'The next test begins there.',
-            style: TextStyle(fontSize: 14),
+          Text(
+            widget.training
+                ? 'Train again whenever you like. The level changes with the '
+                      'next test.'
+                : 'The next test begins there. See the levels in Progress.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14),
           ),
         ],
       ),

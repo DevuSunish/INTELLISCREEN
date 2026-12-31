@@ -256,6 +256,7 @@ class ChildrenStore extends ChangeNotifier {
 
   Future<List<AdaptiveChild>> _loadAdaptive() async {
     _adaptiveError = null;
+    if (!adaptiveReady) return const [];
     try {
       return await api.getAdaptive();
     } on ApiException catch (error) {

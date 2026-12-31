@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../models/adaptive.dart';
 import '../models/child_record.dart';
 import '../models/json_utils.dart';
 import '../models/screening_changes.dart';
@@ -15,6 +16,7 @@ Future<Uint8List> buildScreeningReport(
   ChildProgress progress, {
   required Map<int, List<SavedResponse>> responses,
   List<ScreeningSeries> series = const [],
+  AdaptiveChild? adaptive,
 }) async {
   final font = pw.Font.ttf(
     await rootBundle.load('assets/fonts/OpenDyslexic-Regular.ttf'),
@@ -119,6 +121,43 @@ Future<Uint8List> buildScreeningReport(
               fontSize: 9,
               fontWeight: pw.FontWeight.bold,
             ),
+          ),
+        ],
+        if (adaptive != null &&
+            (adaptive.done.isNotEmpty || adaptive.trained.isNotEmpty)) ...[
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Adaptive tests and training',
+            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: [
+              'Skill',
+              'First level',
+              'Level now',
+              'Tests',
+              'Trainings',
+            ],
+            data: [
+              for (final skill in AdaptiveSkill.values)
+                [
+                  skill.title,
+                  '${adaptive.done.where((d) => d.skill == skill).firstOrNull?.startLevel ?? '-'}',
+                  '${adaptive.levelOf(skill) ?? '-'}',
+                  '${adaptive.done.where((d) => d.skill == skill).length}',
+                  '${adaptive.trained.where((d) => d.skill == skill).length}',
+                ],
+            ],
+            cellStyle: const pw.TextStyle(fontSize: 9),
+            headerStyle: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+          line(
+            'Levels go from 1 to 5. They are practice and not part of the '
+            'screening.',
           ),
         ],
         for (final record in progress.history) ...assessment(record),

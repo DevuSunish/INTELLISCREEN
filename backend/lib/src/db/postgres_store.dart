@@ -351,6 +351,10 @@ class PostgresDatabaseStore implements DatabaseStore {
       await tx.execute(
         'CREATE INDEX IF NOT EXISTS ix_adaptive_tests_child_id ON adaptive_tests (child_id)',
       );
+      await tx.execute(
+        'ALTER TABLE adaptive_tests '
+        'ADD COLUMN IF NOT EXISTS training BOOLEAN NOT NULL DEFAULT FALSE',
+      );
 
       // Legacy normalization matching the original schema upgrades.
       await tx.execute(
@@ -1006,12 +1010,13 @@ class PostgresDatabaseStore implements DatabaseStore {
               correct: a['correct'] as bool,
             ),
         ],
+        training: row['training'] as bool,
         createdAt: _asDateTime(row['created_at']),
       );
 
   static const String _adaptiveColumns =
       'id, child_id, user_id, skill, start_level, end_level, answers, '
-      'created_at';
+      'training, created_at';
 
   @override
   Future<List<AdaptiveTestRecord>> listAdaptiveTests(
@@ -1039,12 +1044,14 @@ class PostgresDatabaseStore implements DatabaseStore {
     required int startLevel,
     required int endLevel,
     required List<AdaptiveAnswer> answers,
+    bool training = false,
   }) async {
     final rows = await _pool.execute(
       Sql.named(
         'INSERT INTO adaptive_tests '
-        '(child_id, user_id, skill, start_level, end_level, answers) '
-        'VALUES (@childId, @userId, @skill, @start, @end, @answers) '
+        '(child_id, user_id, skill, start_level, end_level, answers, training) '
+        'VALUES (@childId, @userId, @skill, @start, @end, @answers, '
+        '@training) '
         'RETURNING $_adaptiveColumns',
       ),
       parameters: {
@@ -1053,6 +1060,7 @@ class PostgresDatabaseStore implements DatabaseStore {
         'skill': skill,
         'start': startLevel,
         'end': endLevel,
+        'training': training,
         'answers': jsonEncode([
           for (final a in answers)
             {'level': a.level, 'ask': a.ask, 'correct': a.correct},

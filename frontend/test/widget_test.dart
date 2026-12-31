@@ -170,7 +170,7 @@ void main() {
     expect(find.byType(NavigationDestination), findsNWidgets(4));
 
     for (final (tab, content) in [
-      ('Adaptive', 'Add a child first. Their tests then appear here.'),
+      ('Adaptive', 'training'),
       ('Progress', 'Progress &'),
       ('Profile', 'a@b.co'),
       ('Home', 'Add your child'),

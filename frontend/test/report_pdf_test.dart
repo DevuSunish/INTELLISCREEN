@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/models/adaptive.dart';
 import 'package:frontend/models/child_record.dart';
 import 'package:frontend/services/report_pdf.dart';
 
@@ -61,7 +62,36 @@ void main() {
         ],
       },
     );
-    for (final bytes in [empty, full]) {
+    final result = AdaptiveResult(
+      skill: AdaptiveSkill.sounds,
+      startLevel: 1,
+      endLevel: 3,
+      correct: 6,
+      questions: 8,
+      date: DateTime(2026, 12, 30),
+    );
+    final practice = await buildScreeningReport(
+      child,
+      const ChildProgress(
+        childId: 1,
+        participantCode: 'P-01',
+        totalAssessments: 0,
+        completedAssessments: 0,
+        inProgressAssessments: 0,
+        resultsAvailable: 0,
+        history: [],
+      ),
+      responses: const {},
+      adaptive: AdaptiveChild(
+        childId: 1,
+        screened: true,
+        open: const [],
+        done: [result],
+        trained: [result],
+      ),
+    );
+    expect(practice.length, greaterThan(empty.length));
+    for (final bytes in [empty, full, practice]) {
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     }
     File('build/sample_report.pdf')

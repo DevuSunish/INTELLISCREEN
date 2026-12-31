@@ -403,6 +403,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
     required int startLevel,
     required int endLevel,
     required List<AdaptiveAnswer> answers,
+    bool training = false,
   }) async {
     final test = AdaptiveTestRecord(
       id: _adaptive.length + 1,
@@ -412,6 +413,7 @@ class InMemoryDatabaseStore implements DatabaseStore {
       startLevel: startLevel,
       endLevel: endLevel,
       answers: answers,
+      training: training,
       createdAt: DateTime.now().toUtc(),
     );
     _adaptive.add(test);

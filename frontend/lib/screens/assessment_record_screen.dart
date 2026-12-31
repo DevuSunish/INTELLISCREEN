@@ -8,6 +8,7 @@ import '../services/child_api_service.dart';
 import '../widgets/handwriting_photo.dart';
 import '../widgets/reading_words.dart';
 import 'children_screen.dart' show LoadErrorCard;
+import 'report_screen.dart';
 
 /// Read-only view of what was saved for one assessment: marks, chosen options,
 /// remarks, timings and recordings. No totals or scores are computed.
@@ -15,7 +16,15 @@ class AssessmentRecordScreen extends StatefulWidget {
   final AssessmentSummary assessment;
   final ChildApiService? api;
 
-  const AssessmentRecordScreen({super.key, required this.assessment, this.api});
+  /// Set when the report of this screening may be opened.
+  final ChildRecord? child;
+
+  const AssessmentRecordScreen({
+    super.key,
+    required this.assessment,
+    this.api,
+    this.child,
+  });
 
   @override
   State<AssessmentRecordScreen> createState() => _AssessmentRecordScreenState();
@@ -256,6 +265,24 @@ class _AssessmentRecordScreenState extends State<AssessmentRecordScreen> {
                         '${sessionLabel(content!.session)} • ${ageGroupLabel(content.ageGroup)} • ${widget.assessment.status.label}',
                       ),
                       const SizedBox(height: 8),
+                      if (widget.child case final child?) ...[
+                        ElevatedButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ReportScreen(
+                                child: child,
+                                assessment: widget.assessment,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.description_outlined,
+                            size: 20,
+                          ),
+                          label: const Text('View this report'),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       _results(),
                       _section('handwriting', 'Handwriting', [
                         _line(

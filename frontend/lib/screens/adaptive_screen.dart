@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../models/adaptive.dart';
 import '../models/child_record.dart';
-import '../models/json_utils.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
 import 'adaptive_test_screen.dart';
 import 'children_screen.dart';
 
-/// The Adaptive tab: new short tests for each child, and how their levels
-/// change. With many children it is a list first, and each opens a page.
+/// The Adaptive tab: new short tests for each child, and training for every
+/// skill at any time. How the levels change is in Progress. With many children it is a list first, and each opens a page.
 class AdaptiveScreen extends StatefulWidget {
   const AdaptiveScreen({super.key, this.child});
 
@@ -61,7 +60,7 @@ class _AdaptiveScreenState extends State<AdaptiveScreen> {
             Expanded(
               child: Padding(
                 padding: EdgeInsets.only(bottom: 18),
-                child: HighlightHeadline('Adaptive', highlight: 'tests'),
+                child: HighlightHeadline('Tests &', highlight: 'training'),
               ),
             ),
             Padding(
@@ -73,7 +72,13 @@ class _AdaptiveScreenState extends State<AdaptiveScreen> {
             ),
           ],
         ),
-      if (childrenStore.state == LoadState.error ||
+      if (!adaptiveReady)
+        const _Note(
+          'Coming soon: short tests that follow the child\'s level, and '
+          'training. For now, screenings are on Home and results are in '
+          'Progress.',
+        )
+      else if (childrenStore.state == LoadState.error ||
           childrenStore.adaptiveError != null)
         LoadErrorCard(
           title: 'Could not load the adaptive tests',
@@ -142,7 +147,7 @@ class _AdaptiveScreenState extends State<AdaptiveScreen> {
                     ? '${c.grade} • ${c.ageLabel}'
                     : childrenStore.adaptiveFor(c)?.screened ?? false
                     ? 'Done for today'
-                    : 'Finish a screening first',
+                    : 'Training only, no screening yet',
               ),
               trailing: fresh(c) > 0
                   ? InkChip('${fresh(c)} new', color: AppColors.spark)
@@ -162,70 +167,60 @@ class _AdaptiveScreenState extends State<AdaptiveScreen> {
   List<Widget> _tests(ChildRecord child) {
     final adaptive = childrenStore.adaptiveFor(child);
     if (adaptive == null) return const [LinearProgressIndicator()];
-    if (!adaptive.screened) {
-      return [
-        _Note(
-          'New tests appear here when ${child.name} has finished a screening.',
-        ),
-      ];
-    }
     return [
-      if (adaptive.open.isEmpty)
-        const _Note('All done for today! New tests come tomorrow.')
-      else ...[
-        _heading('New tests'),
+      _heading('New tests'),
+      if (!adaptive.screened)
+        _Note(
+          'New tests appear here when ${child.name} has finished a screening. '
+          'Training is open now.',
+        )
+      else if (adaptive.open.isEmpty)
+        const _Note(
+          'All done for today! New tests come tomorrow. Training is always '
+          'open.',
+        )
+      else
         for (final skill in adaptive.open)
-          InkCard(
-            color: skill.color,
-            margin: const EdgeInsets.only(bottom: 14),
+          _SkillCard(
+            skill: skill,
+            text: '${skill.about} • 8 questions',
+            icon: Icons.play_circle_fill_rounded,
             onTap: () => _start(child, skill),
-            child: Row(
-              children: [
-                Icon(skill.icon, size: 30, color: AppColors.navy),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        skill.title,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        '${skill.about} • 8 questions',
-                        style: const TextStyle(fontSize: 13.5),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.play_circle_fill_rounded, size: 34),
-              ],
-            ),
           ),
-      ],
-      if (adaptive.done.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        _heading('Levels over time'),
-        for (final skill in AdaptiveSkill.values)
-          if (adaptive.done.where((d) => d.skill == skill).toList()
-              case final done when done.isNotEmpty)
-            _Levels(skill: skill, done: done),
-        const Text(
-          'A level is a step of difficulty in this practice. It is not a '
-          'diagnosis and does not change the screening.',
-          style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+      const SizedBox(height: 12),
+      _heading('Training'),
+      const Padding(
+        padding: EdgeInsets.only(bottom: 12),
+        child: Text(
+          'Practise with help, as often as you like. The next test uses other '
+          'questions.',
+          style: TextStyle(fontSize: 14, height: 1.4),
         ),
-      ],
+      ),
+      for (final skill in AdaptiveSkill.values)
+        _SkillCard(
+          key: ValueKey('train ${skill.name}'),
+          skill: skill,
+          title: 'Train: ${skill.title}',
+          text: switch (adaptive.levelOf(skill)) {
+            final level? => 'Level $level of 5',
+            null => skill.about,
+          },
+          icon: Icons.fitness_center_rounded,
+          onTap: () => _start(child, skill, training: true),
+        ),
     ];
   }
 
-  Future<void> _start(ChildRecord child, AdaptiveSkill skill) async {
+  Future<void> _start(
+    ChildRecord child,
+    AdaptiveSkill skill, {
+    bool training = false,
+  }) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AdaptiveTestScreen(child: child, skill: skill),
+        builder: (_) =>
+            AdaptiveTestScreen(child: child, skill: skill, training: training),
       ),
     );
     await childrenStore.load();
@@ -240,77 +235,50 @@ class _AdaptiveScreenState extends State<AdaptiveScreen> {
   );
 }
 
-/// Where a child is in one skill, and the tests that led there.
-class _Levels extends StatelessWidget {
-  const _Levels({required this.skill, required this.done});
+class _SkillCard extends StatelessWidget {
+  const _SkillCard({
+    super.key,
+    required this.skill,
+    required this.text,
+    required this.icon,
+    required this.onTap,
+    this.title,
+  });
 
   final AdaptiveSkill skill;
-  final List<AdaptiveResult> done;
-
-  static const _count = 5;
+  final String? title;
+  final String text;
+  final IconData icon;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final last = done.last;
-    final path = [done.first.startLevel, for (final d in done) d.endLevel];
-    final shown = path.length > 6 ? path.sublist(path.length - 6) : path;
-    return InkCard(
-      margin: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+  Widget build(BuildContext context) => InkCard(
+    color: skill.color,
+    margin: const EdgeInsets.only(bottom: 14),
+    onTap: onTap,
+    child: Row(
+      children: [
+        Icon(skill.icon, size: 30, color: AppColors.navy),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  skill.title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+              Text(
+                title ?? skill.title,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(
-                'Level ${last.endLevel} of $_count',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
+              Text(text, style: const TextStyle(fontSize: 13.5)),
             ],
           ),
-          const SizedBox(height: 10),
-          ExcludeSemantics(
-            child: Row(
-              children: [
-                for (var i = 1; i <= _count; i++)
-                  Expanded(
-                    child: Container(
-                      height: 12,
-                      margin: EdgeInsets.only(right: i == _count ? 0 : 5),
-                      decoration: BoxDecoration(
-                        color: i <= last.endLevel
-                            ? AppColors.primaryBtn
-                            : AppColors.surfaceWhite,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppColors.border, width: 1.5),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Levels so far: ${shown.join(', then ')}',
-            style: const TextStyle(fontSize: 14),
-          ),
-          Text(
-            'Last test ${formatDate(last.date)}: ${last.correct} of '
-            '${last.questions} right',
-            style: const TextStyle(fontSize: 13.5, color: AppColors.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+        Icon(icon, size: 32, color: AppColors.navy),
+      ],
+    ),
+  );
 }
 
 class _Note extends StatelessWidget {

@@ -86,6 +86,7 @@ const overviewViews = <String, String>{
     ORDER BY h.assessment_id DESC, h.item_id''',
   'adaptive_tests': '''
     SELECT t.id AS test_id, c.participant_code AS child, u.email AS done_by,
+      CASE WHEN t.training THEN 'training' ELSE 'test' END AS kind,
       t.skill, t.start_level, t.end_level,
       (SELECT count(*) FROM json_array_elements(t.answers::json) x
         WHERE (x ->> 'correct')::boolean) AS correct,
