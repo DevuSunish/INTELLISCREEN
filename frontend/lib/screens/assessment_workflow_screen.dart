@@ -10,7 +10,6 @@ import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
 import 'activity_detail_screen.dart';
-import 'module_intro_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
 import 'offline_banner.dart';
 
@@ -113,8 +112,6 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     }
   }
 
-  /// A module still to be done opens with its title and rules; a finished or
-  /// unstarted one goes straight to its page.
   bool _opening = false;
 
   /// Returns once nothing is being loaded or saved.
@@ -133,6 +130,15 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
 
   Future<void> _openModule(AssessmentActivity activity) async {
     if (_opening) return;
+    // A finished module is not done twice in one assessment.
+    if (_controller.hasActiveAssessment &&
+        _controller.statusOf(activity.id) == ActivityStatus.completed) {
+      _showMessage(
+        '${activity.title} is finished and cannot be repeated in this '
+        'assessment. A new assessment has it again.',
+      );
+      return;
+    }
     _opening = true;
     try {
       // Stay here until the questions have arrived, so nothing shows between
@@ -159,26 +165,15 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
   }
 
   void _showModule(AssessmentActivity activity) {
-    Widget questions(BuildContext context) =>
-        ActivityDetailScreen(controller: _controller, activity: activity);
-    final content = _controller.content;
-    final status = _controller.statusOf(activity.id);
-    // Handwriting opens straight at its first step.
-    final intro =
-        activity.id != 'handwriting' &&
-        content != null &&
-        _controller.hasActiveAssessment &&
-        (status == ActivityStatus.notStarted ||
-            status == ActivityStatus.inProgress);
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: intro
-            ? (_) => ModuleIntroScreen(
-                activity: activity,
-                content: content,
-                questions: questions,
-              )
-            : questions,
+      MaterialPageRoute<void>(
+        builder: (_) => ActivityDetailScreen(
+          controller: _controller,
+          activity: activity,
+          onNext: (next) {
+            if (mounted) _openModule(next);
+          },
+        ),
       ),
     );
   }
@@ -448,22 +443,11 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           alignment: Alignment.centerRight,
           child: Padding(
             padding: const EdgeInsets.only(right: 18),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const DoodleArrow(size: 38),
-                const SizedBox(width: 8),
-                // The card below covers the mascot's lower edge.
-                Align(
-                  widthFactor: 1,
-                  heightFactor: 0.78,
-                  alignment: Alignment.topCenter,
-                  child: Mascot(
-                    size: 104,
-                    mood: next == null ? MascotMood.excited : MascotMood.happy,
-                  ),
-                ),
+            child: Mascot(
+              size: 104,
+              mood: next == null ? MascotMood.excited : MascotMood.happy,
+              acts: [
+                next == null ? MascotAct.wave : MascotAct.ofModule(next.id),
               ],
             ),
           ),

@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'pbkdf2.dart';
+
 class InvalidTokenError implements Exception {
   final String reason;
   const InvalidTokenError(this.reason);
@@ -85,45 +87,11 @@ class SecurityService {
     return diff == 0;
   }
 
-  static Uint8List _pbkdf2Sha256(
-    List<int> password,
-    List<int> salt,
-    int iterations, {
-    int keyLength = 32,
-  }) {
-    final hmac = Hmac(sha256, password);
-    const hashLen = 32;
-    final blockCount = (keyLength + hashLen - 1) ~/ hashLen;
-    final result = BytesBuilder(copy: false);
-
-    for (var block = 1; block <= blockCount; block++) {
-      final blockInput = Uint8List(salt.length + 4)
-        ..setAll(0, salt)
-        ..[salt.length] = (block >> 24) & 0xff
-        ..[salt.length + 1] = (block >> 16) & 0xff
-        ..[salt.length + 2] = (block >> 8) & 0xff
-        ..[salt.length + 3] = block & 0xff;
-
-      var u = Uint8List.fromList(hmac.convert(blockInput).bytes);
-      final t = Uint8List.fromList(u);
-
-      for (var i = 1; i < iterations; i++) {
-        u = Uint8List.fromList(hmac.convert(u).bytes);
-        for (var j = 0; j < hashLen; j++) {
-          t[j] ^= u[j];
-        }
-      }
-      result.add(t);
-    }
-
-    return Uint8List.fromList(result.toBytes().sublist(0, keyLength));
-  }
-
   String hashPassword(String password) {
     final salt = Uint8List.fromList(
       List<int>.generate(16, (_) => _random.nextInt(256)),
     );
-    final digest = _pbkdf2Sha256(
+    final digest = pbkdf2Sha256(
       utf8.encode(password),
       salt,
       passwordHashIterations,
@@ -142,11 +110,10 @@ class SecurityService {
     try {
       final salt = _b64Decode(parts[2]);
       final expected = _b64Decode(parts[3]);
-      final actual = _pbkdf2Sha256(
+      final actual = pbkdf2Sha256(
         utf8.encode(password),
         salt,
         rounds,
-        keyLength: expected.length,
       );
       return constantTimeEquals(actual, expected);
     } on FormatException {

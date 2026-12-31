@@ -1,4 +1,5 @@
 import '../core/constants.dart';
+import '../core/google_auth.dart' show googleAccountHash;
 import '../core/speech_to_text.dart';
 
 String? toUtcIso(DateTime? value) => value?.toUtc().toIso8601String();
@@ -34,6 +35,8 @@ class UserRecord {
         'role': role,
         'full_name': fullName,
         'phone': phone,
+        // Such an account has no password to change.
+        'uses_google': googleLinked || passwordHash == googleAccountHash,
       };
 }
 
@@ -365,5 +368,41 @@ class AudioRecordingRecord {
         'duration_ms': durationMs,
         'transcript': transcriptToJson(transcript),
         'updated_at': toUtcIso(updatedAt),
+      };
+}
+
+/// One question of an adaptive test and whether it was answered right.
+typedef AdaptiveAnswer = ({int level, String ask, bool correct});
+
+/// A finished adaptive test. Levels are steps of difficulty, not a result.
+class AdaptiveTestRecord {
+  final int id;
+  final int childId;
+  final int userId;
+  final String skill;
+  final int startLevel;
+  final int endLevel;
+  final List<AdaptiveAnswer> answers;
+  final DateTime createdAt;
+
+  const AdaptiveTestRecord({
+    required this.id,
+    required this.childId,
+    required this.userId,
+    required this.skill,
+    required this.startLevel,
+    required this.endLevel,
+    required this.answers,
+    required this.createdAt,
+  });
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'skill': skill,
+        'start_level': startLevel,
+        'end_level': endLevel,
+        'correct': answers.where((a) => a.correct).length,
+        'questions': answers.length,
+        'created_at': toUtcIso(createdAt),
       };
 }

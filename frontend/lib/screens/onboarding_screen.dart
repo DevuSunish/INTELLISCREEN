@@ -14,7 +14,8 @@ import '../widgets/mascot.dart';
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.next});
 
-  final Widget next;
+  /// Null when it is opened again from Profile: it then just closes.
+  final Widget? next;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -55,10 +56,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   );
 
   void _finish() {
+    final next = widget.next;
+    if (next == null) return Navigator.of(context).pop();
     unawaited(IntroStore().markSeen());
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (context) => widget.next),
-    );
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (context) => next));
   }
 
   @override
@@ -268,7 +270,11 @@ class _HeroPage extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.only(bottom: 16),
                       child: Center(
-                        child: Mascot(size: 230, mood: MascotMood.excited),
+                        child: Mascot(
+                          size: 230,
+                          mood: MascotMood.excited,
+                          acts: [MascotAct.wave, MascotAct.play],
+                        ),
                       ),
                     ),
                   ),
@@ -307,14 +313,7 @@ class _ActivityPage extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Mascot(size: 90, mood: MascotMood.curious),
-              SizedBox(width: 12),
-              DoodleArrow(),
-            ],
-          ),
+          child: Center(child: Mascot(size: 90, acts: [MascotAct.think])),
         ),
         InkCard(
           color: AppColors.spark,
@@ -493,7 +492,7 @@ class _AgesPageState extends State<_AgesPage> {
                     ),
                     if (i == _selected) ...[
                       const SizedBox(width: 10),
-                      const Mascot(size: 70, mood: MascotMood.calm),
+                      const Mascot(size: 70, acts: [MascotAct.drink]),
                     ],
                   ],
                 ),
@@ -515,7 +514,12 @@ class _StepsPage extends StatelessWidget {
       highlight: 'to begin.',
       text: 'Pause any time. Your progress is saved.',
       children: [
-        const Center(child: Mascot(size: 140)),
+        const Center(
+          child: Mascot(
+            size: 140,
+            acts: [MascotAct.read, MascotAct.write, MascotAct.draw],
+          ),
+        ),
         InkCard(
           child: Column(
             children: [

@@ -15,7 +15,13 @@ void main() {
     File('test/session2.json').readAsStringSync(),
   ) as Map<String, dynamic>;
 
-  Future<void> show(WidgetTester tester, String ageGroup, String key) async {
+  /// Goes through every page of the module and runs [onPage] on each.
+  Future<void> show(
+    WidgetTester tester,
+    String ageGroup,
+    String key, {
+    void Function()? onPage,
+  }) async {
     tester.view.physicalSize = const Size(720, 1280);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -47,22 +53,26 @@ void main() {
           maxScaleFactor: 1.3,
           child: child!,
         ),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ModuleContent(
-              controller: controller,
-              activityKey: key,
-              content: AssessmentContent.fromJson(
-                all[ageGroup] as Map<String, dynamic>,
-              ),
-            ),
+        home: ModulePages(
+          key: UniqueKey(),
+          controller: controller,
+          activity: ScreeningActivities.all.firstWhere((a) => a.id == key),
+          content: AssessmentContent.fromJson(
+            all[ageGroup] as Map<String, dynamic>,
           ),
         ),
       ),
     );
-    await tester.pump();
-    expect(tester.takeException(), isNull, reason: '$ageGroup $key');
+    while (true) {
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: '$ageGroup $key');
+      onPage?.call();
+      if (find.text('Mark Module Completed').evaluate().isNotEmpty) break;
+      final questions = find.text('Show Questions');
+      await tester.tap(
+        questions.evaluate().isNotEmpty ? questions : find.text('Next'),
+      );
+    }
   }
 
   for (final ageGroup in all.keys) {
@@ -78,10 +88,28 @@ void main() {
   testWidgets('letters are shown large and open items have no answer', (
     tester,
   ) async {
-    await show(tester, '5-7', 'phonological');
-    expect(tester.widget<Text>(find.text('M')).style!.fontSize, 88);
-    await show(tester, '11-13', 'phonological');
-    expect(find.textContaining('No fixed answer'), findsWidgets);
-    expect(find.textContaining('Expected:'), findsNothing);
+    final sizes = <double?>[];
+    await show(
+      tester,
+      '5-7',
+      'phonological',
+      onPage: () {
+        for (final letter in tester.widgetList<Text>(find.text('M'))) {
+          sizes.add(letter.style!.fontSize);
+        }
+      },
+    );
+    expect(sizes, [88]);
+    var open = 0;
+    await show(
+      tester,
+      '11-13',
+      'phonological',
+      onPage: () {
+        open += find.textContaining('No fixed answer').evaluate().length;
+        expect(find.textContaining('Expected:'), findsNothing);
+      },
+    );
+    expect(open, greaterThan(0));
   });
 }

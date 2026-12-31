@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../models/adaptive.dart';
 import '../models/assessment_activity.dart';
 import '../models/assessment_content.dart';
 import '../models/json_utils.dart';
@@ -284,5 +285,33 @@ class ChildApiService {
   Future<ChildProgress> getProgress(int childId) async {
     final data = await client.get('/progress/$childId');
     return client.parse(() => ChildProgress.fromJson(asJsonMap(data)));
+  }
+
+  /// The new and finished adaptive tests of all children.
+  Future<List<AdaptiveChild>> getAdaptive() async {
+    final data = await client.get('/adaptive');
+    return client.parse(
+      () => [
+        for (final item in asJsonList(data))
+          AdaptiveChild.fromJson(asJsonMap(item)),
+      ],
+    );
+  }
+
+  Future<AdaptiveTest> getAdaptiveTest(int childId, AdaptiveSkill skill) async {
+    final data = await client.get('/adaptive/$childId/${skill.name}');
+    return client.parse(() => AdaptiveTest.fromJson(asJsonMap(data)));
+  }
+
+  Future<AdaptiveResult> saveAdaptiveTest(int childId, AdaptiveRun run) async {
+    final data = await client.post('/adaptive/$childId', {
+      'skill': run.test.skill.name,
+      'start_level': run.test.level,
+      'answers': [
+        for (final a in run.answers)
+          {'level': a.level, 'ask': a.ask, 'correct': a.correct},
+      ],
+    });
+    return client.parse(() => AdaptiveResult.fromJson(asJsonMap(data)));
   }
 }

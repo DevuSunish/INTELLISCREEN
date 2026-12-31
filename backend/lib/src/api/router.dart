@@ -7,6 +7,7 @@ import '../core/security.dart';
 import '../core/speech_to_text.dart';
 import '../db/store.dart';
 import '../storage/recording_storage.dart';
+import 'adaptive_routes.dart';
 import 'assessments_routes.dart';
 import 'auth_routes.dart';
 import 'children_routes.dart';
@@ -54,6 +55,7 @@ Handler buildApiHandler({
   );
   registerResultRoutes(router, prefix, db, security);
   registerProgressRoutes(router, prefix, db, security);
+  registerAdaptiveRoutes(router, prefix, db, security);
 
   return const Pipeline()
       .addMiddleware(corsMiddleware())

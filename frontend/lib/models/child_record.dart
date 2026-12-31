@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../services/api_client.dart';
 import '../services/child_api_service.dart';
 import '../services/child_names.dart';
 import 'assessment_content.dart';
+import 'adaptive.dart';
 import 'progress.dart';
 
 export 'assessment_activity.dart';
@@ -157,6 +160,8 @@ class ChildrenStore extends ChangeNotifier {
 
   List<ChildRecord> _children = const [];
   Map<int, ChildProgress> _progress = const {};
+  Map<int, AdaptiveChild> _adaptive = const {};
+  String? _adaptiveError;
   LoadState _state = LoadState.idle;
   String? _error;
 
@@ -166,6 +171,15 @@ class ChildrenStore extends ChangeNotifier {
   String? get error => _error;
 
   ChildProgress? progressFor(ChildRecord child) => _progress[child.backendId];
+
+  AdaptiveChild? adaptiveFor(ChildRecord child) => _adaptive[child.backendId];
+
+  /// Set when only the adaptive tests failed to load; the rest is usable.
+  String? get adaptiveError => _adaptiveError;
+
+  /// New adaptive tests of all children, for the number on the tab.
+  int get newAdaptiveTests =>
+      _adaptive.values.fold(0, (sum, child) => sum + child.open.length);
 
   int get completedAssessmentCount => _progress.values.fold(
     0,
@@ -219,17 +233,35 @@ class ChildrenStore extends ChangeNotifier {
     try {
       final profiles = await api.getChildren();
       final children = [for (final profile in profiles) await _record(profile)];
-      final progress = await Future.wait(
-        children.map((child) => api.getProgress(child.backendId)),
-      );
+      final (progress, adaptive) = await (
+        Future.wait(children.map((child) => api.getProgress(child.backendId))),
+        _loadAdaptive(),
+      ).wait;
       _children = children;
       _progress = {for (final item in progress) item.childId: item};
+      _adaptive = {for (final item in adaptive) item.childId: item};
       _state = LoadState.ready;
+    } on ParallelWaitError<dynamic, dynamic> catch (error) {
+      final (AsyncError? first, AsyncError? second) = error.errors;
+      final cause = (first ?? second)?.error;
+      if (cause is! ApiException) rethrow;
+      _state = LoadState.error;
+      _error = cause.message;
     } on ApiException catch (error) {
       _state = LoadState.error;
       _error = error.message;
     }
     notifyListeners();
+  }
+
+  Future<List<AdaptiveChild>> _loadAdaptive() async {
+    _adaptiveError = null;
+    try {
+      return await api.getAdaptive();
+    } on ApiException catch (error) {
+      _adaptiveError = error.message;
+      return const [];
+    }
   }
 
   /// Records or withdraws the guardian's consent to audio recording or to
@@ -273,6 +305,7 @@ class ChildrenStore extends ChangeNotifier {
         if (c.backendId != child.backendId) c,
     ];
     _progress = {..._progress}..remove(child.backendId);
+    _adaptive = {..._adaptive}..remove(child.backendId);
     notifyListeners();
   }
 
@@ -288,6 +321,8 @@ class ChildrenStore extends ChangeNotifier {
   void clear() {
     _children = const [];
     _progress = const {};
+    _adaptive = const {};
+    _adaptiveError = null;
     _state = LoadState.idle;
     _error = null;
     notifyListeners();

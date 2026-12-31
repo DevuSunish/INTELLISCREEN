@@ -80,7 +80,7 @@ void main() {
     'handwriting': 'Step 1 of 6',
     'reading': 'Our school has a small garden',
     'phonological': 'Question 1 of 8',
-    'ran': 'Start (Timer + Recording)',
+    'ran': 'Start Recording',
     'memory': 'Level 1 of',
   };
 
@@ -97,7 +97,7 @@ void main() {
   });
 
   for (final activity in ScreeningActivities.all) {
-    testWidgets('${activity.id}: title, guide, then questions', (tester) async {
+    testWidgets('${activity.id}: guide, then questions', (tester) async {
       tester.view.physicalSize = const Size(1080, 2376);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -123,10 +123,6 @@ void main() {
       await tester.ensureVisible(title);
       await tester.tap(title);
       await settle(tester);
-      if (activity.id != 'handwriting') {
-        await tester.pump(const Duration(seconds: 2));
-        await settle(tester);
-      }
       while (activity.id != 'handwriting' &&
           find.text('Next').evaluate().isNotEmpty) {
         await tester.tap(find.text('Next'));

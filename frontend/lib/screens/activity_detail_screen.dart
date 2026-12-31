@@ -20,7 +20,11 @@ class ActivityDetailScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.activity,
+    this.onNext,
   });
+
+  /// Opens the module after this one.
+  final void Function(AssessmentActivity next)? onNext;
 
   /// Saves the new status of this module, then confirms it.
   Future<void> _setStatus(
@@ -28,7 +32,7 @@ class ActivityDetailScreen extends StatelessWidget {
     ActivityStatus newStatus,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final overlay = Overlay.of(context, rootOverlay: true);
+    final navigator = Navigator.of(context);
     try {
       await controller.setActivityStatus(activity.id, newStatus);
     } on ApiException catch (error) {
@@ -42,8 +46,26 @@ class ActivityDetailScreen extends StatelessWidget {
       return;
     }
 
-    if (newStatus == ActivityStatus.completed && overlay.mounted) {
-      showSmallCelebration(overlay);
+    if (newStatus == ActivityStatus.completed) {
+      if (!navigator.mounted) return;
+      final next = controller.activities
+          .where(
+            (a) => switch (controller.statusOf(a.id)) {
+              ActivityStatus.completed || ActivityStatus.skipped => false,
+              _ => true,
+            },
+          )
+          .firstOrNull;
+      await navigator.pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ModuleDoneScreen(
+            title: activity.title,
+            next: next?.title,
+            onNext: next == null ? null : () => onNext?.call(next),
+          ),
+        ),
+      );
+      return;
     }
     messenger.showSnackBar(
       SnackBar(
@@ -102,7 +124,6 @@ class ActivityDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (activity.id != 'handwriting') return _page(context);
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -113,25 +134,17 @@ class ActivityDetailScreen extends StatelessWidget {
           return _page(context);
         }
         final canEdit = controller.hasActiveAssessment && !controller.busy;
-        return HandwritingPages(
+        return ModulePages(
           controller: controller,
+          activity: activity,
           content: content,
           onSkip: canEdit ? () => _confirmSkip(context) : null,
           onComplete: canEdit && status != ActivityStatus.completed
-              ? () => _completeAndLeave(context)
+              ? () => _setStatus(context, ActivityStatus.completed)
               : null,
         );
       },
     );
-  }
-
-  Future<void> _completeAndLeave(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    await _setStatus(context, ActivityStatus.completed);
-    if (context.mounted &&
-        controller.statusOf(activity.id) == ActivityStatus.completed) {
-      navigator.pop();
-    }
   }
 
   /// The headline of each page: plain words, then the highlighted ones.
@@ -167,14 +180,7 @@ class ActivityDetailScreen extends StatelessWidget {
             ),
             titleSpacing: 0,
             title: Text(activity.shortTitle),
-            actions: [
-              if (controls && !skipped)
-                TextButton(
-                  onPressed: canEdit ? () => _confirmSkip(context) : null,
-                  child: const Text('Skip Module'),
-                ),
-              const SizedBox(width: 8),
-            ],
+            actions: [const SizedBox(width: 8)],
           ),
           body: SafeArea(
             child: Column(
@@ -192,7 +198,7 @@ class ActivityDetailScreen extends StatelessWidget {
                             const OfflineBanner(),
                             HighlightHeadline(title, highlight: highlight),
                             const SizedBox(height: 18),
-                            if (content == null)
+                            if (!skipped)
                               InkCard(
                                 child: Text(
                                   '${activity.shortDescription}\n\n'
@@ -204,19 +210,13 @@ class ActivityDetailScreen extends StatelessWidget {
                                   ),
                                 ),
                               )
-                            else if (skipped)
+                            else
                               const InkCard(
                                 color: AppColors.peach,
                                 child: Text(
                                   'This module was skipped. Resume it below to record data.',
                                   style: TextStyle(color: AppColors.streakSub),
                                 ),
-                              )
-                            else
-                              ModuleContent(
-                                controller: controller,
-                                activityKey: activity.id,
-                                content: content,
                               ),
                           ],
                         ),
@@ -224,30 +224,15 @@ class ActivityDetailScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (controls)
+                if (skipped && controls)
                   BottomDock(
-                    child: skipped
-                        ? ElevatedButton.icon(
-                            onPressed: canEdit
-                                ? () => _setStatus(
-                                    context,
-                                    ActivityStatus.inProgress,
-                                  )
-                                : null,
-                            icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Resume Module'),
-                          )
-                        : ElevatedButton.icon(
-                            onPressed:
-                                canEdit && status != ActivityStatus.completed
-                                ? () => _setStatus(
-                                    context,
-                                    ActivityStatus.completed,
-                                  )
-                                : null,
-                            icon: const Icon(Icons.check_rounded),
-                            label: const Text('Mark Module Completed'),
-                          ),
+                    child: ElevatedButton.icon(
+                      onPressed: canEdit
+                          ? () => _setStatus(context, ActivityStatus.inProgress)
+                          : null,
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Resume Module'),
+                    ),
                   ),
               ],
             ),

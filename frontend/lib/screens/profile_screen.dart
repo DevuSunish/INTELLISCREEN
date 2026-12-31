@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/child_record.dart';
 import '../models/user_role.dart';
@@ -6,10 +7,15 @@ import '../services/api_client.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ink_card.dart';
 import '../widgets/mascot.dart';
+import 'edit_account_screens.dart';
+import 'onboarding_screen.dart';
 import 'privacy_policy_screen.dart';
 
-/// The signed-in account: who it is, the privacy policy, deleting
-/// a child's profile and Sign Out.
+/// The same as `version` in pubspec.yaml; a test compares them.
+const appVersion = '1.0.0';
+
+/// The signed-in account: who it is, its settings, help, privacy and
+/// Sign Out.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
@@ -17,12 +23,16 @@ class ProfileScreen extends StatelessWidget {
     required this.email,
     required this.role,
     required this.onSignOut,
+    this.onEdited,
   });
 
   final String name;
   final String email;
   final UserRole role;
   final VoidCallback onSignOut;
+
+  /// The account may have changed.
+  final VoidCallback? onEdited;
 
   /// Choose one of the parent's children, confirm, then delete everything.
   Future<void> _deleteChildProfile(BuildContext context) async {
@@ -87,22 +97,45 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _open(BuildContext context, Widget page) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    onEdited?.call();
+  }
+
+  Future<void> _signOut(BuildContext context) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('You can sign in again at any time.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Yes, sign out'),
+          ),
+        ],
+      ),
+    );
+    if (sure == true) onSignOut();
+  }
+
+  Future<void> _copyContact(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(const ClipboardData(text: privacyContactEmail));
+    messenger.showSnackBar(
+      const SnackBar(content: Text('The email address was copied.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    Widget card(List<Widget> rows, {Color color = AppColors.surfaceWhite}) =>
-        InkCard(
-          color: color,
-          padding: EdgeInsets.zero,
-          margin: const EdgeInsets.only(bottom: 16),
-          child: Column(children: rows),
-        );
-    Widget detail(IconData icon, String label, String value) => ListTile(
-      visualDensity: VisualDensity.compact,
-      leading: Icon(icon, color: AppColors.navy),
-      title: Text(label),
-      subtitle: Text(value),
-    );
-
+    final user = AuthSession.instance.user;
+    final isParent = role != UserRole.assessor;
     return Scaffold(
       backgroundColor: AppColors.surfaceSoft,
       body: SafeArea(
@@ -110,66 +143,71 @@ class ProfileScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                const Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: HighlightHeadline('Your', highlight: 'profile'),
-                      ),
+                _header(),
+                _section('Account', [
+                  _row(
+                    Icons.edit_outlined,
+                    'Edit profile',
+                    detail: user?.phone ?? 'Name and phone number',
+                    onTap: () => _open(context, const EditProfileScreen()),
+                  ),
+                  if (user?.usesGoogle ?? false)
+                    _row(
+                      Icons.verified_user_outlined,
+                      'Signed in with Google',
+                      detail: 'Your password is kept by Google',
+                    )
+                  else
+                    _row(
+                      Icons.lock_outline_rounded,
+                      'Change password',
+                      onTap: () => _open(context, const ChangePasswordScreen()),
                     ),
-                    // Peeks over the card below.
-                    ClipRect(
-                      child: Align(
-                        heightFactor: 0.75,
-                        widthFactor: 1,
-                        alignment: Alignment.topCenter,
-                        child: Mascot(size: 104),
-                      ),
-                    ),
-                    SizedBox(width: 16),
-                  ],
-                ),
-                card(color: AppColors.surfaceSky, [
-                  detail(Icons.badge_outlined, 'Name', name),
-                  detail(Icons.mail_outline_rounded, 'Email', email),
-                  detail(role.icon, 'Role', role.label),
                 ]),
-                card([
-                  ListTile(
-                    leading: const Icon(
-                      Icons.privacy_tip_outlined,
-                      color: AppColors.primaryBtn,
-                    ),
-                    title: const Text('Privacy policy'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PrivacyPolicyScreen(),
-                      ),
-                    ),
+                _section('Help', [
+                  _row(
+                    Icons.play_circle_outline_rounded,
+                    'Show the introduction',
+                    onTap: () =>
+                        _open(context, const OnboardingScreen(next: null)),
+                  ),
+                  _row(
+                    Icons.mail_outline_rounded,
+                    'Contact us',
+                    detail: privacyContactEmail,
+                    trailing: Icons.copy_rounded,
+                    onTap: () => _copyContact(context),
                   ),
                 ]),
-                // Assessors are only invited to a child, so they cannot delete one.
-                if (role != UserRole.assessor)
-                  card([
-                    ListTile(
-                      leading: const Icon(
-                        Icons.delete_outline_rounded,
-                        color: AppColors.danger,
-                      ),
-                      title: const Text('Delete child profile'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                _section('Privacy and data', [
+                  _row(
+                    Icons.privacy_tip_outlined,
+                    'Privacy policy',
+                    onTap: () => _open(context, const PrivacyPolicyScreen()),
+                  ),
+                  // Assessors are only invited to a child, so they cannot
+                  // delete one.
+                  if (isParent)
+                    _row(
+                      Icons.delete_outline_rounded,
+                      'Delete child profile',
+                      color: AppColors.danger,
                       onTap: () => _deleteChildProfile(context),
                     ),
-                  ]),
+                ]),
+                const SizedBox(height: 6),
                 OutlinedButton.icon(
-                  onPressed: onSignOut,
+                  onPressed: () => _signOut(context),
                   icon: const Icon(Icons.logout_rounded),
                   label: const Text('Sign Out'),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'INTELLISCREEN $appVersion',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -178,4 +216,123 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+
+  /// Who is signed in.
+  Widget _header() => InkCard(
+    color: AppColors.primary,
+    margin: const EdgeInsets.only(bottom: 22),
+    padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AppColors.spark,
+                      shape: BoxShape.circle,
+                      border: AppShapes.inkBorder,
+                    ),
+                    child: Text(
+                      _initials(name),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.surfaceWhite,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                // One line: an address broken in two is hard to read.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    email,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.surfaceWhite,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                InkChip(role.label, icon: role.icon, color: AppColors.spark),
+              ],
+            ),
+          ),
+        ),
+        // Sits on the lower edge of the card.
+        const Mascot(size: 124, acts: [MascotAct.drink, MascotAct.read]),
+        const SizedBox(width: 8),
+      ],
+    ),
+  );
+
+  static String _initials(String name) {
+    final words = name.trim().split(RegExp(r'\s+'));
+    return [words.first, if (words.length > 1) words.last]
+        .where((w) => w.isNotEmpty)
+        .map((w) => w.characters.first.toUpperCase())
+        .join();
+  }
+
+  Widget _section(String title, List<Widget> rows) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text(
+          title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+      ),
+      InkCard(
+        padding: EdgeInsets.zero,
+        margin: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          children: [
+            for (final (i, row) in rows.indexed) ...[
+              if (i > 0) const Divider(height: 1, indent: 56, endIndent: 16),
+              row,
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _row(
+    IconData icon,
+    String title, {
+    String? detail,
+    Color color = AppColors.navy,
+    IconData trailing = Icons.chevron_right_rounded,
+    VoidCallback? onTap,
+  }) => ListTile(
+    leading: Icon(icon, color: color),
+    title: Text(
+      title,
+      style: TextStyle(fontWeight: FontWeight.w600, color: color),
+    ),
+    subtitle: detail == null ? null : Text(detail),
+    trailing: onTap == null ? null : Icon(trailing, size: 22),
+    onTap: onTap,
+  );
 }

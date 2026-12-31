@@ -84,6 +84,17 @@ const overviewViews = <String, String>{
       JOIN public.assessments a ON a.id = h.assessment_id
       JOIN public.child_profiles c ON c.id = a.child_id
     ORDER BY h.assessment_id DESC, h.item_id''',
+  'adaptive_tests': '''
+    SELECT t.id AS test_id, c.participant_code AS child, u.email AS done_by,
+      t.skill, t.start_level, t.end_level,
+      (SELECT count(*) FROM json_array_elements(t.answers::json) x
+        WHERE (x ->> 'correct')::boolean) AS correct,
+      json_array_length(t.answers::json) AS questions,
+      t.created_at::timestamptz(0) AS done
+    FROM public.adaptive_tests t
+      JOIN public.child_profiles c ON c.id = t.child_id
+      JOIN public.users u ON u.id = t.user_id
+    ORDER BY t.id DESC''',
 };
 
 /// The statements that (re)build the views, in order.

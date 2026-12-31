@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frontend/models/assessment_activity.dart';
 import 'package:frontend/models/assessment_content.dart';
-import 'package:frontend/screens/module_intro_screen.dart';
+import 'package:frontend/models/child_record.dart';
+import 'package:frontend/screens/assessment_modules.dart';
+import 'package:frontend/state/assessment_controller.dart';
+import 'package:frontend/theme/app_theme.dart';
 
 const content = AssessmentContent(
   ageGroup: '8-10',
@@ -11,13 +13,37 @@ const content = AssessmentContent(
   copy: TimedTask(id: 'c', script: 'Copy this.', text: 't'),
   dictation: TimedTask(id: 'd', script: 'Write this.', text: 't'),
   reading: ReadingContent(id: 'r', script: 'Read.', title: 't', passage: 'p'),
-  phonological: [],
+  phonological: [
+    PhonologicalSection(
+      title: 'Sounds',
+      items: [
+        PhonologicalItem(
+          id: 'p1',
+          number: 1,
+          isMultipleChoice: false,
+          question: 'Q',
+          options: [],
+        ),
+      ],
+    ),
+  ],
   ran: RanContent(id: 'n', script: 's', goScript: 'Go.', rows: []),
-  memory: MemoryContent(condition: 'FORWARD', script: 's', levels: []),
+  memory: MemoryContent(
+    condition: 'FORWARD',
+    script: 's',
+    levels: [
+      MemoryLevel(
+        label: 'Level 1',
+        trials: [
+          [1, 2],
+        ],
+      ),
+    ],
+  ),
 );
 
 void main() {
-  testWidgets('title, then one rule at a time, then the questions', (
+  testWidgets('one rule at a time, then the questions, and back', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2376);
@@ -29,25 +55,36 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           key: ValueKey(activity.id),
-          home: ModuleIntroScreen(
+          theme: buildAppTheme(),
+          home: ModulePages(
+            controller: AssessmentController(
+              child: const ChildRecord(
+                backendId: 1,
+                participantCode: 'P-1',
+                name: 'P-1',
+                grade: 'g',
+                gender: 'x',
+              ),
+            ),
             activity: activity,
             content: content,
-            questions: (_) => const Scaffold(body: Text('QUESTIONS')),
           ),
         ),
       );
-      expect(find.text(activity.title), findsOneWidget);
-      expect(find.textContaining('Guide 1 of'), findsNothing);
-      await tester.pump(ModuleIntroScreen.titleTime);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Guide 1 of'), findsOneWidget);
+      expect(find.textContaining('Step 1 of'), findsOneWidget);
+      expect(find.textContaining('This activity records'), findsOneWidget);
+      expect(find.text('Back'), findsNothing);
       while (find.text('Next').evaluate().isNotEmpty) {
         await tester.tap(find.text('Next'));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        expect(find.textContaining('This activity records'), findsNothing);
       }
       await tester.tap(find.text('Show Questions'));
-      await tester.pumpAndSettle();
-      expect(find.text('QUESTIONS'), findsOneWidget);
+      await tester.pump();
+      expect(find.text('Show Questions'), findsNothing);
+      await tester.tap(find.text('Back'));
+      await tester.pump();
+      expect(find.text('Show Questions'), findsOneWidget);
     }
   });
 }

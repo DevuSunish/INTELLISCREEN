@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart' show GoogleSignInException;
 import 'package:flutter/services.dart';
 
+import 'screens/adaptive_screen.dart';
 import 'screens/home_tab.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
@@ -472,13 +473,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   /// Selected tab of the bottom bar: Home (Children for an assessor),
-  /// Progress, Profile.
+  /// Adaptive, Progress, Profile.
   int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
     final isAssessor = role == UserRole.assessor;
-    final String greetingName = widget.fullName ?? role.label;
+    // The session has the newest name, after it was edited on Profile.
+    final String greetingName =
+        AuthSession.instance.user?.fullName ?? widget.fullName ?? role.label;
 
     // The system back button returns to Home, then leaves the app without
     // signing out, so the session stays; Sign Out signs out.
@@ -494,10 +497,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       },
       child: Scaffold(
         // Matches the open tab, which shows behind the bottom bar's corners.
-        backgroundColor: _tab == 1
-            ? AppColors.pageLilac
-            : AppColors.surfaceSoft,
-        appBar: _tab != 0
+        backgroundColor: switch (_tab) {
+          1 => AppColors.cream,
+          2 => AppColors.pageLilac,
+          _ => AppColors.surfaceSoft,
+        },
+        // A parent's Home brings its own top.
+        appBar: _tab != 0 || !isAssessor
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
@@ -513,14 +519,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'INTELLISCREEN',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.1,
-                                color: AppColors.textHeading,
-                              ),
+                            Wordmark(
+                              fontSize: 20,
+                              color: AppColors.navy,
+                              rays: AppColors.mascot,
                             ),
                             Text(
                               'Screening Dashboard',
@@ -574,6 +576,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   selectedIcon: Icon(Icons.home_rounded),
                   label: 'Home',
                 ),
+              NavigationDestination(
+                icon: ListenableBuilder(
+                  listenable: childrenStore,
+                  builder: (context, icon) => Badge.count(
+                    count: childrenStore.newAdaptiveTests,
+                    isLabelVisible: childrenStore.newAdaptiveTests > 0,
+                    child: icon,
+                  ),
+                  child: const Icon(Icons.extension_rounded),
+                ),
+                label: 'Adaptive',
+              ),
               const NavigationDestination(
                 icon: Icon(Icons.bar_chart_rounded),
                 label: 'Progress',
@@ -589,20 +603,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
         body: IndexedStack(
           index: _tab,
           children: [
-            if (isAssessor)
-              const ChildrenScreen()
-            else
-              HomeTab(name: greetingName),
-            if (isAssessor)
-              const ChildrenScreen(forProgress: true)
-            else
-              const ProgressScreen(),
-            ProfileScreen(
-              name: widget.fullName ?? role.label,
-              email: email,
-              role: role,
-              onSignOut: () => Navigator.of(context).pop(),
-            ),
+            // Only the open tab moves, so its mascot waves when it is opened.
+            for (final (i, tab) in [
+              if (isAssessor)
+                const ChildrenScreen()
+              else
+                HomeTab(name: greetingName),
+              const AdaptiveScreen(),
+              if (isAssessor)
+                const ChildrenScreen(forProgress: true)
+              else
+                const ProgressScreen(),
+              ProfileScreen(
+                name: greetingName,
+                email: email,
+                role: role,
+                onEdited: () => setState(() {}),
+                onSignOut: () => Navigator.of(context).pop(),
+              ),
+            ].indexed)
+              TickerMode(enabled: i == _tab, child: tab),
           ],
         ),
       ),

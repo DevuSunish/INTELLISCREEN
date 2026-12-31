@@ -288,15 +288,20 @@ void main() {
     await takePhoto();
     await tap(tester, find.text('Mark Module Completed'));
     expect(statuses['handwriting'], 'completed');
-    expect(find.text('1 of 5 modules'), findsOneWidget);
     expect(find.text('Well done!'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pump();
-    expect(find.text('Well done!'), findsNothing);
-    await settle(tester);
+    expect(find.textContaining('Next: Reading'), findsOneWidget);
 
-    // Reading: skip, resume, then skip again.
-    await openModule(tester, 'Reading');
+    // Reading opens from there: skip, resume, then skip again.
+    await tap(tester, find.text('Next module'));
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+    expect(find.text('Well done!'), findsNothing);
+    for (var i = 0; i < 9; i++) {
+      final guide = find.text('Next').hitTestable();
+      if (guide.evaluate().isEmpty) break;
+      await tap(tester, guide);
+    }
+    await tap(tester, find.text('Show Questions'));
     expect(find.text('Start Recording'), findsOneWidget);
     Future<void> skip() async {
       await tap(tester, find.text('Skip Module'));
@@ -344,9 +349,7 @@ void main() {
     expect(answers.values.where((a) => a['remarks'] == 'quick'), hasLength(1));
     await tap(tester, find.text('Mark Module Completed'));
     expect(statuses['phonological'], 'completed');
-    await tester.pump(const Duration(seconds: 3));
-    await settle(tester);
-    await tap(tester, find.byTooltip('Return to Assessment Activities'));
+    await tap(tester, find.text('All modules'));
 
     for (final title in [
       'Rapid Automatized Naming (RAN)',
@@ -354,7 +357,7 @@ void main() {
     ]) {
       await openModule(tester, title);
       if (title.startsWith('Rapid')) {
-        expect(find.text('Start (Timer + Recording)'), findsOneWidget);
+        expect(find.text('Start Recording'), findsOneWidget);
       } else {
         // Memory: the numbers the child said are typed; nothing is recorded.
         expect(find.text('Start Recording'), findsNothing);
@@ -393,9 +396,12 @@ void main() {
         expect(find.textContaining('10 of 10'), findsOneWidget);
       }
       await tap(tester, find.text('Mark Module Completed'));
-      await tester.pump(const Duration(seconds: 3));
-      await settle(tester);
-      await tap(tester, find.byTooltip('Return to Assessment Activities'));
+      await tap(
+        tester,
+        find.text(
+          title.startsWith('Rapid') ? 'All modules' : 'Finish the assessment',
+        ),
+      );
     }
     expect(find.text('5 of 5 modules'), findsOneWidget);
     await tap(tester, find.text('Complete & Save Screening Session'));
