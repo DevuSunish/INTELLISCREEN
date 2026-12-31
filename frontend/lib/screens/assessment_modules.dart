@@ -18,7 +18,6 @@ import '../state/assessment_controller.dart';
 
 const _ink = AppColors.textHeading;
 const _muted = AppColors.textMuted;
-const _teal = AppColors.primaryBtn;
 const _red = AppColors.navy;
 
 void _showError(BuildContext context, String message) {
@@ -31,209 +30,7 @@ void _showError(BuildContext context, String message) {
   );
 }
 
-/// The protocol content and recording controls of one module.
-class ModuleContent extends StatelessWidget {
-  final AssessmentController controller;
-  final String activityKey;
-  final AssessmentContent content;
-
-  const ModuleContent({
-    super.key,
-    required this.controller,
-    required this.activityKey,
-    required this.content,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    switch (activityKey) {
-      case 'reading':
-        return _ReadingModule(controller: controller, reading: content.reading);
-      case 'phonological':
-        return _PhonologicalModule(
-          controller: controller,
-          sections: content.phonological,
-        );
-      case 'ran':
-        return _RanModule(controller: controller, ran: content.ran);
-      case 'memory':
-        return _MemoryModule(controller: controller, content: content);
-    }
-    return const SizedBox.shrink();
-  }
-}
-
 // --- Shared building blocks ------------------------------------------------------
-
-class _Panel extends StatelessWidget {
-  final String title;
-  final String? tag;
-  final List<Widget> children;
-
-  const _Panel({required this.title, this.tag, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppShapes.card),
-        border: AppShapes.inkBorder,
-        boxShadow: AppShapes.flatShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: _ink,
-                ),
-              ),
-              if (tag != null) _Tag(tag!),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  final String text;
-  const _Tag(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          color: _muted,
-        ),
-      ),
-    );
-  }
-}
-
-/// What the assessor reads aloud.
-class _Script extends StatelessWidget {
-  final String text;
-  final String? note;
-  const _Script(this.text, {this.note});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.bgPage,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const InkChip(
-            'Read aloud to the child',
-            icon: Icons.campaign_outlined,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '"$text"',
-            style: const TextStyle(
-              fontSize: 16,
-              height: 1.45,
-              fontWeight: FontWeight.w500,
-              color: _ink,
-            ),
-          ),
-          if (note != null) ...[
-            const SizedBox(height: 4),
-            Text(note!, style: const TextStyle(fontSize: 12.5, color: _muted)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Text shown to the child, large and easy to read.
-class _ChildText extends StatelessWidget {
-  final String text;
-  const _ChildText(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 1.5),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 24,
-          height: 1.6,
-          color: _ink,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
-class _AssessorText extends StatelessWidget {
-  final String label;
-  final String text;
-  const _AssessorText(this.label, this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: '$label: ',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            TextSpan(text: text),
-          ],
-        ),
-        style: const TextStyle(
-          fontSize: 14,
-          height: 1.4,
-          color: AppColors.textHeading,
-        ),
-      ),
-    );
-  }
-}
 
 String _elapsedLabel(Duration elapsed) {
   final minutes = elapsed.inMinutes.toString().padLeft(2, '0');
@@ -254,9 +51,6 @@ class _TimedRecorder extends StatefulWidget {
   final String? recordActivity;
   final String startLabel;
 
-  /// Large time and a full-width button, for the full screens.
-  final bool big;
-
   const _TimedRecorder({
     super.key,
     required this.controller,
@@ -264,7 +58,6 @@ class _TimedRecorder extends StatefulWidget {
     this.timedItemId,
     this.recordActivity,
     required this.startLabel,
-    this.big = false,
   });
 
   @override
@@ -405,184 +198,106 @@ class _TimedRecorderState extends State<_TimedRecorder> {
         ? null
         : controller.recordingFor(widget.recordActivity!);
 
-    if (widget.big) {
-      final time = Text(
-        _elapsedLabel(_stopwatch.elapsed),
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 36,
-          fontWeight: FontWeight.w700,
-          fontFeatures: [FontFeature.tabularFigures()],
-          color: AppColors.navy,
-        ),
-      );
-      final button = ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: running ? AppColors.navy : AppColors.primaryBtn,
-          minimumSize: const Size.fromHeight(54),
-        ),
-        onPressed: _saving
-            ? null
-            : running
-            ? _stop
-            : canStart
-            ? _start
-            : null,
-        icon: Icon(
-          running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-          size: 28,
-        ),
-        label: Text(
-          _saving
-              ? 'Saving…'
-              : running
-              ? 'Stop & Save'
-              : widget.startLabel,
-        ),
-      );
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Upright, side by side: that leaves more room for the text.
-          if (MediaQuery.orientationOf(context) == Orientation.portrait)
-            Row(
-              children: [
-                Expanded(
-                  child: FittedBox(fit: BoxFit.scaleDown, child: time),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: button),
-              ],
-            )
-          else ...[
-            time,
-            const SizedBox(height: 4),
-            button,
-          ],
-          if (savedDuration != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Saved time: ${formatDuration(savedDuration)}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: AppColors.navy,
-              ),
-            ),
-          ],
-        ],
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border, width: 1.5),
+    final time = Text(
+      _elapsedLabel(_stopwatch.elapsed),
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        fontSize: 36,
+        fontWeight: FontWeight.w700,
+        fontFeatures: [FontFeature.tabularFigures()],
+        color: AppColors.navy,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
+    );
+    final button = ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: running ? AppColors.navy : AppColors.primaryBtn,
+        minimumSize: const Size.fromHeight(54),
+      ),
+      onPressed: _saving
+          ? null
+          : running
+          ? _stop
+          : canStart
+          ? _start
+          : null,
+      icon: Icon(
+        running
+            ? Icons.stop_rounded
+            : widget.recordActivity != null
+            ? Icons.mic_rounded
+            : Icons.play_arrow_rounded,
+        size: 26,
+      ),
+      label: Text(
+        _saving
+            ? 'Saving…'
+            : running
+            ? 'Stop & Save'
+            : widget.startLabel,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Upright, side by side: that leaves more room for the text.
+        if (MediaQuery.orientationOf(context) == Orientation.portrait)
+          Row(
             children: [
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(
-                    running
-                        ? Icons.fiber_manual_record_rounded
-                        : Icons.timer_outlined,
-                    color: running ? _red : _muted,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _elapsedLabel(_stopwatch.elapsed),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                      color: _ink,
-                    ),
-                  ),
-                  if (running && widget.recordActivity != null) ...[
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Recording…',
-                      style: TextStyle(fontSize: 14, color: _red),
-                    ),
-                  ],
-                ],
+              Expanded(
+                flex: 2,
+                child: FittedBox(fit: BoxFit.scaleDown, child: time),
               ),
-              if (_saving)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else if (running)
-                ElevatedButton.icon(
-                  // The app theme makes buttons full width, which a Row cannot lay out.
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _red,
-                    foregroundColor: AppColors.surfaceWhite,
-                    minimumSize: const Size(0, 42),
-                  ),
-                  onPressed: _stop,
-                  icon: const Icon(Icons.stop_rounded, size: 18),
-                  label: const Text('Stop & Save'),
-                )
-              else
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _teal,
-                    foregroundColor: AppColors.surfaceWhite,
-                    minimumSize: const Size(0, 42),
-                  ),
-                  onPressed: canStart ? _start : null,
-                  icon: Icon(
-                    widget.recordActivity != null
-                        ? Icons.mic_rounded
-                        : Icons.play_arrow_rounded,
-                    size: 18,
-                  ),
-                  label: Text(widget.startLabel),
-                ),
+              const SizedBox(width: 12),
+              Expanded(flex: 3, child: button),
+            ],
+          )
+        else ...[
+          time,
+          const SizedBox(height: 4),
+          button,
+        ],
+        if (running && widget.recordActivity != null) ...[
+          const SizedBox(height: 8),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.fiber_manual_record_rounded,
+                size: 16,
+                color: AppColors.danger,
+              ),
+              SizedBox(width: 6),
+              Text('Recording…', style: TextStyle(fontWeight: FontWeight.w600)),
             ],
           ),
-          if (_pendingFile != null && !running && !_saving) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _save(_pendingDurationMs!, _pendingFile),
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Retry saving the recording'),
-            ),
-          ],
-          if (savedDuration != null || savedRecording != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              [
-                if (savedDuration != null)
-                  'Saved time: ${formatDuration(savedDuration)}',
-                if (savedRecording != null)
-                  'Saved recording: '
-                      '${savedRecording.durationMs == null ? '' : formatDuration(savedRecording.durationMs!)} '
-                      '(${(savedRecording.sizeBytes / 1024).toStringAsFixed(0)} KB)',
-              ].join('   •   '),
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.primaryBtn,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
         ],
-      ),
+        if (_pendingFile != null && !running && !_saving) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => _save(_pendingDurationMs!, _pendingFile),
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Retry saving the recording'),
+          ),
+        ],
+        if (!running && (savedDuration != null || savedRecording != null)) ...[
+          const SizedBox(height: 8),
+          Text(
+            [
+              if (savedDuration != null)
+                'Saved time: ${formatDuration(savedDuration)}',
+              if (savedRecording != null)
+                'Saved recording: '
+                    '${savedRecording.durationMs == null ? '' : formatDuration(savedRecording.durationMs!)} '
+                    '(${(savedRecording.sizeBytes / 1024).toStringAsFixed(0)} KB)',
+            ].join('   •   '),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.navy,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -725,11 +440,15 @@ class _Enlargeable extends StatelessWidget {
   const _Enlargeable({
     required this.recorder,
     required this.full,
+    this.fill = false,
     required this.child,
   });
 
   final GlobalKey<_TimedRecorderState> recorder;
   final Widget full;
+
+  /// The child takes all the height there is.
+  final bool fill;
   final Widget child;
 
   @override
@@ -739,7 +458,7 @@ class _Enlargeable extends StatelessWidget {
       onTap: open,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         children: [
           Align(
             alignment: Alignment.centerRight,
@@ -749,7 +468,7 @@ class _Enlargeable extends StatelessWidget {
               label: const Text('Full screen'),
             ),
           ),
-          child,
+          fill ? Expanded(child: child) : child,
         ],
       ),
     );
@@ -757,64 +476,6 @@ class _Enlargeable extends StatelessWidget {
 }
 
 // --- Modules ---------------------------------------------------------------------
-
-/// Shows one [steps] entry at a time, with Back and Next.
-class _Steps extends StatefulWidget {
-  final String label;
-  final List<Widget> steps;
-
-  const _Steps({required this.label, required this.steps});
-
-  @override
-  State<_Steps> createState() => _StepsState();
-}
-
-class _StepsState extends State<_Steps> {
-  int _step = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = widget.steps.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PaginationDots(count: count, page: _step),
-        const SizedBox(height: 8),
-        Text(
-          '${widget.label} ${_step + 1} of $count',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w600, color: _muted),
-        ),
-        const SizedBox(height: 8),
-        // Every step stays built, so typed remarks and running timers survive.
-        for (var i = 0; i < count; i++)
-          Offstage(offstage: i != _step, child: widget.steps[i]),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _step > 0 ? () => setState(() => _step--) : null,
-                child: const Text('Back'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _step < count - 1
-                    ? () => setState(() => _step++)
-                    : null,
-                iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                label: const Text('Next'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-      ],
-    );
-  }
-}
 
 /// Text on a card. All of it shows without scrolling; long text is drawn
 /// smaller, and "Full screen" shows it large.
@@ -836,60 +497,103 @@ class _WholeCard extends StatelessWidget {
   );
 }
 
-/// Handwriting as full screens, one after the other: each task's instruction,
-/// the task with its timer, then a photo of the sheet.
-class HandwritingPages extends StatefulWidget {
+/// One page of a module.
+class _ModulePage {
+  const _ModulePage(
+    this.child, {
+    this.listen = false,
+    this.forward = 'Next',
+    this.label,
+    this.photoOf,
+  });
+
+  final Widget child;
+
+  /// Instructions, on lilac; tasks are on mint.
+  final bool listen;
+
+  /// The main button; on the last page it completes the module.
+  final String forward;
+
+  /// Shown instead of "Step 2 of 6", such as "Question 1 of 8".
+  final String? label;
+
+  /// The task whose photo is taken here.
+  final String? photoOf;
+}
+
+/// A module as full screens, one after the other: the instructions, then the
+/// tasks, with Back and the way on at the bottom. All modules look the same.
+class ModulePages extends StatefulWidget {
   final AssessmentController controller;
+  final AssessmentActivity activity;
   final AssessmentContent content;
 
   /// Null when the module cannot be completed or skipped right now.
   final VoidCallback? onComplete;
   final VoidCallback? onSkip;
 
-  const HandwritingPages({
+  const ModulePages({
     super.key,
     required this.controller,
+    required this.activity,
     required this.content,
     this.onComplete,
     this.onSkip,
   });
 
   @override
-  State<HandwritingPages> createState() => _HandwritingPagesState();
+  State<ModulePages> createState() => _ModulePagesState();
 }
 
-class _HandwritingPagesState extends State<HandwritingPages> {
+class _ModulePagesState extends State<ModulePages> {
   int _step = 0;
 
   /// Keep a running timer when turning the phone moves it on the page.
   final _timerKeys = <String, GlobalKey<_TimedRecorderState>>{};
 
-  GlobalKey<_TimedRecorderState> _timerKey(TimedTask task) =>
-      _timerKeys.putIfAbsent(task.id, GlobalKey.new);
+  AssessmentController get controller => widget.controller;
+  AssessmentContent get content => widget.content;
+  String get _short => widget.activity.shortTitle;
+
+  GlobalKey<_TimedRecorderState> _timerKey(String id) =>
+      _timerKeys.putIfAbsent(id, GlobalKey.new);
 
   Widget _timer(TimedTask task) => _TimedRecorder(
-    key: _timerKey(task),
-    controller: widget.controller,
+    key: _timerKey(task.id),
+    controller: controller,
     activityKey: 'handwriting',
     timedItemId: task.id,
     startLabel: 'Start',
-    big: true,
   );
 
   /// One screen: the headline, then [top] (the timer), then all of [text] on a
-  /// card, without scrolling. With the phone on its side the card
-  /// goes beside the rest. The mascot shows on instruction pages only, never
-  /// beside the child's task.
+  /// card, without scrolling. With the phone on its side the card goes beside
+  /// the rest. The mascot shows on instruction pages only, never beside the
+  /// child's task.
   Widget _page(
     String title,
     String highlight, {
     Widget? top,
     bool mascot = false,
     required List<Widget> text,
+  }) => _frame(
+    title,
+    highlight,
+    top: top,
+    mascot: mascot,
+    card: _WholeCard(children: text),
+  );
+
+  Widget _frame(
+    String title,
+    String highlight, {
+    Widget? top,
+    bool mascot = false,
+    required Widget card,
   }) {
     final short = _isShort(context);
     final headline = HighlightHeadline(title, highlight: highlight);
-    final card = _WholeCard(children: text);
     return Padding(
       padding: short
           ? const EdgeInsets.fromLTRB(20, 2, 20, 8)
@@ -918,11 +622,14 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                 const SizedBox(height: 8),
                 if (top != null) ...[top, const SizedBox(height: 10)],
                 if (mascot)
-                  const Align(
+                  Align(
                     alignment: Alignment.centerRight,
                     child: Padding(
-                      padding: EdgeInsets.only(right: 18),
-                      child: Mascot(size: 92, acts: [MascotAct.write]),
+                      padding: const EdgeInsets.only(right: 18),
+                      child: Mascot(
+                        size: 92,
+                        acts: [MascotAct.ofModule(widget.activity.id)],
+                      ),
                     ),
                   ),
                 Expanded(child: card),
@@ -931,9 +638,25 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     );
   }
 
+  /// A page with something to type or choose. It scrolls only when the
+  /// keyboard or very large text leaves too little room.
+  Widget _entryPage(String title, String highlight, List<Widget> children) {
+    final short = _isShort(context);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, short ? 2 : 12, 20, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HighlightHeadline(title, highlight: highlight),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    );
+  }
+
   /// The cue to photograph a task's sheet before moving on.
   Widget _photoPage(String title, String cue, TimedTask task) {
-    final controller = widget.controller;
     final allowed = controller.photosAllowed;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
@@ -1026,111 +749,460 @@ class _HandwritingPagesState extends State<HandwritingPages> {
     ),
   );
 
-  @override
-  Widget build(BuildContext context) {
-    final content = widget.content;
+  /// The instructions of a module, one page for each.
+  List<_ModulePage> _guide(
+    List<(String, List<Widget>)> steps, {
+    required String then,
+  }) => [
+    for (final (i, (title, text)) in steps.indexed)
+      _ModulePage(
+        _page('$_short:', title, mascot: true, text: text),
+        listen: true,
+        forward: i == steps.length - 1 ? then : 'Next',
+      ),
+  ];
+
+  /// What the adult reads to the child.
+  (String, List<Widget>) _readAloud(String script, {String? note}) => (
+    'Instructions',
+    [
+      _badge('Read aloud to the child'),
+      _main('"$script"'),
+      if (note != null) _small(note),
+    ],
+  );
+
+  List<_ModulePage> get _pages => switch (widget.activity.id) {
+    'handwriting' => _handwriting(),
+    'reading' => _reading(),
+    'phonological' => _phonological(),
+    'ran' => _ran(),
+    _ => _memory(),
+  };
+
+  List<_ModulePage> _handwriting() {
     final copy = content.copy;
     final dictation = content.dictation;
-    final pages = [
-      _page(
-        'Copying:',
-        'Instructions',
-        mascot: true,
-        text: [
-          _badge('Read aloud to the child'),
-          _main('"${content.handwritingIntro}"'),
-          _main('"${copy.script}"'),
-          _small(
-            'Provide paper and a pencil. Select Start on the next page when '
-            'the child begins to write.',
-          ),
-        ],
-      ),
-      _page(
-        'Copying:',
-        'Task',
-        top: _timer(copy),
-        text: [
-          _Enlargeable(
-            recorder: _timerKey(copy),
-            full: _LargeText(copy.text),
-            child: _main(copy.text),
-          ),
-        ],
-      ),
-      _photoPage(
-        'Copying:',
-        'Please photograph the copied text before proceeding to the next task.',
-        copy,
-      ),
-      _page(
-        'Dictation:',
-        'Instructions',
-        mascot: true,
-        text: [
-          _badge('Read aloud to the child'),
-          _main('"${dictation.script}"'),
-          if (dictation.note != null) _small(dictation.note!),
-          _small(
-            'The sentence appears on the next page and should not be visible '
-            'to the child.',
-          ),
-        ],
-      ),
-      _page(
-        'Dictation:',
-        'Task',
-        top: _timer(dictation),
-        text: [
-          _badge('Read aloud. Do not show to the child'),
-          _Enlargeable(
-            recorder: _timerKey(dictation),
-            // Only the adult reads it, so it is not as large as the child's text.
-            full: _LargeText(
-              dictation.text,
-              note: 'Do not show to the child',
-              largest: 24,
+    return [
+      _ModulePage(
+        _page(
+          'Copying:',
+          'Instructions',
+          mascot: true,
+          text: [
+            _badge('Read aloud to the child'),
+            _main('"${content.handwritingIntro}"'),
+            _main('"${copy.script}"'),
+            _small(
+              'Provide paper and a pencil. Select Start on the next page when '
+              'the child begins to write.',
             ),
-            child: _main(dictation.text, size: 18),
-          ),
-          _small(
-            'Select Stop & Save when the child has finished writing. Retain the '
-            'sheet for the photograph in the next step.',
-          ),
-        ],
+          ],
+        ),
+        listen: true,
+        forward: 'Show Question',
       ),
-      _photoPage(
-        'Dictation:',
-        'Please photograph the dictated sentence to conclude this module.',
-        dictation,
+      _ModulePage(
+        _page(
+          'Copying:',
+          'Task',
+          top: _timer(copy),
+          text: [
+            _Enlargeable(
+              recorder: _timerKey(copy.id),
+              full: _LargeText(copy.text),
+              child: _main(copy.text),
+            ),
+          ],
+        ),
+      ),
+      _ModulePage(
+        _photoPage(
+          'Copying:',
+          'Please photograph the copied text before proceeding to the next task.',
+          copy,
+        ),
+        photoOf: copy.id,
+        forward: 'Next Task',
+      ),
+      _ModulePage(
+        _page(
+          'Dictation:',
+          'Instructions',
+          mascot: true,
+          text: [
+            _badge('Read aloud to the child'),
+            _main('"${dictation.script}"'),
+            if (dictation.note != null) _small(dictation.note!),
+            _small(
+              'The sentence appears on the next page and should not be visible '
+              'to the child.',
+            ),
+          ],
+        ),
+        listen: true,
+        forward: 'Show Question',
+      ),
+      _ModulePage(
+        _page(
+          'Dictation:',
+          'Task',
+          top: _timer(dictation),
+          text: [
+            _badge('Read aloud. Do not show to the child'),
+            _Enlargeable(
+              recorder: _timerKey(dictation.id),
+              // Only the adult reads it, so it is not as large as the child's text.
+              full: _LargeText(
+                dictation.text,
+                note: 'Do not show to the child',
+                largest: 24,
+              ),
+              child: _main(dictation.text, size: 18),
+            ),
+            _small(
+              'Select Stop & Save when the child has finished writing. Retain the '
+              'sheet for the photograph in the next step.',
+            ),
+          ],
+        ),
+      ),
+      _ModulePage(
+        _photoPage(
+          'Dictation:',
+          'Please photograph the dictated sentence to conclude this module.',
+          dictation,
+        ),
+        photoOf: dictation.id,
       ),
     ];
+  }
+
+  List<_ModulePage> _reading() {
+    final reading = content.reading;
+    final key = _timerKey(reading.id);
+    final recording = controller.recordingFor('reading');
+    return [
+      ..._guide([
+        (
+          'Purpose',
+          [
+            _main(
+              'This activity records how the child reads a short passage '
+              'aloud.',
+            ),
+          ],
+        ),
+        (
+          'Procedure',
+          [
+            _main(
+              'Read the instruction to the child. Select Start Recording '
+              'before the child begins, and Stop & Save when the passage is '
+              'finished.',
+            ),
+          ],
+        ),
+        (
+          'Recording',
+          [
+            _main(
+              'An audio recording is required to complete this module. A '
+              'quiet room is recommended.',
+            ),
+          ],
+        ),
+        _readAloud(
+          reading.script,
+          note: 'The passage for the child is on the next page.',
+        ),
+      ], then: 'Show Questions'),
+      _ModulePage(
+        _page(
+          'Reading:',
+          'Task',
+          top: _TimedRecorder(
+            key: key,
+            controller: controller,
+            activityKey: 'reading',
+            recordActivity: 'reading',
+            startLabel: 'Start Recording',
+          ),
+          text: [
+            _Enlargeable(
+              recorder: key,
+              full: _LargeText(reading.passage),
+              child: _main(reading.passage),
+            ),
+            _small('Title (for reference): ${reading.title} (${reading.id})'),
+          ],
+        ),
+      ),
+      _ModulePage(
+        _entryPage('Reading:', 'Check the words', [
+          if (recording == null)
+            const InkCard(
+              child: Text(
+                'There is no recording yet. Go back and record the child '
+                'reading the passage.',
+                style: TextStyle(fontSize: 18, height: 1.45),
+              ),
+            )
+          else
+            InkCard(
+              child: ReadingWords(
+                recording: recording,
+                allowed: controller.child.canTranscribe,
+                convert: controller.transcribeReading,
+                automatic: true,
+              ),
+            ),
+        ]),
+      ),
+    ];
+  }
+
+  List<_ModulePage> _phonological() {
+    final items = [
+      for (final section in content.phonological)
+        for (final item in section.items) (section.title, item),
+    ];
+    final marked = items
+        .where((i) => controller.responseFor(i.$2.id)?.mark != null)
+        .length;
+    return [
+      ..._guide([
+        (
+          'Purpose',
+          [
+            _main(
+              'This activity records how the child identifies and works with '
+              'the sounds in spoken words.',
+            ),
+          ],
+        ),
+        (
+          'Procedure',
+          [
+            _main(
+              'Read each question aloud and allow the child to respond. '
+              'Present the questions one at a time, in the order shown.',
+            ),
+          ],
+        ),
+        (
+          'Scoring',
+          [
+            _main(
+              'If answer options are shown, select the option the child '
+              'gives. Otherwise, mark the response Correct or Incorrect. If '
+              'the child does not respond, select Not attempted. Every item '
+              'must be marked; remarks are optional.',
+            ),
+          ],
+        ),
+      ], then: 'Show Questions'),
+      for (final (i, (section, item)) in items.indexed)
+        _ModulePage(
+          _entryPage('Question ${i + 1}:', section, [
+            _PhonologicalItemCard(
+              key: ValueKey(item.id),
+              controller: controller,
+              item: item,
+            ),
+            const SizedBox(height: 12),
+            _saved(
+              '$marked of ${items.length} items marked. All items must be '
+                  'marked before the module can be completed.',
+              'All answers saved',
+            ),
+          ]),
+          label: 'Question ${i + 1} of ${items.length}',
+        ),
+    ];
+  }
+
+  List<_ModulePage> _ran() {
+    final ran = content.ran;
+    final key = _timerKey(ran.id);
+    return [
+      ..._guide([
+        (
+          'Purpose',
+          [
+            _main(
+              'This activity records how quickly and accurately the child '
+              'names a series of familiar items.',
+            ),
+          ],
+        ),
+        (
+          'Procedure',
+          [
+            _main(
+              'Read the instruction to the child. Say "${ran.goScript}" and '
+              'select Start. The child names the items from left to right. '
+              'Select Stop & Save after the last item.',
+            ),
+          ],
+        ),
+        (
+          'Recording',
+          [
+            _main(
+              'The time and an audio recording are saved together. Both are '
+              'required to complete this module.',
+            ),
+          ],
+        ),
+        _readAloud(
+          ran.script,
+          note:
+              'On the next page, say "${ran.goScript}" and select Start '
+              'immediately.',
+        ),
+      ], then: 'Show Questions'),
+      _ModulePage(
+        _frame(
+          '$_short:',
+          'Task',
+          top: _TimedRecorder(
+            key: key,
+            controller: controller,
+            activityKey: 'ran',
+            timedItemId: ran.id,
+            recordActivity: 'ran',
+            startLabel: 'Start Recording',
+          ),
+          card: InkCard(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+            child: _Enlargeable(
+              recorder: key,
+              full: _RanGrid(ran),
+              fill: true,
+              child: _RanGrid(ran),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  List<_ModulePage> _memory() {
+    final memory = content.memory;
+    final ids = [
+      for (final (l, level) in memory.levels.indexed)
+        for (var t = 0; t < level.trials.length; t++)
+          content.memoryItemId(l, t),
+    ];
+    final entered = ids.where((id) {
+      final saved = controller.responseFor(id);
+      return saved?.response != null || saved?.mark != null;
+    }).length;
+    return [
+      ..._guide([
+        (
+          'Purpose',
+          [
+            _main(
+              'This activity records how accurately the child repeats '
+              'sequences of numbers from memory.',
+            ),
+          ],
+        ),
+        (
+          'Procedure',
+          [
+            _main(
+              'Read each sequence aloud, one number per second, and allow the '
+              'child to repeat it. Present every trial, regardless of errors. '
+              'The numbers should not be visible to the child.',
+            ),
+          ],
+        ),
+        (
+          'Recording',
+          [
+            _main(
+              'Type the numbers exactly as the child said them, including any '
+              'mistakes. Select No answer if the child does not respond. No '
+              'audio is recorded.',
+            ),
+          ],
+        ),
+        _readAloud(memory.script),
+      ], then: 'Show Questions'),
+      for (final (l, level) in memory.levels.indexed)
+        _ModulePage(
+          _entryPage('$_short:', level.label, [
+            _badge('Read aloud. Do not show to the child'),
+            InkCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _small('Digit Recall – ${memory.condition}'),
+                  for (final (t, trial) in level.trials.indexed)
+                    _MemoryTrial(
+                      key: ValueKey(content.memoryItemId(l, t)),
+                      controller: controller,
+                      itemId: content.memoryItemId(l, t),
+                      title: 'Trial ${t + 1}:  ${trial.join(' - ')}',
+                      answer: memory.backward
+                          ? trial.reversed.join(' - ')
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _saved(
+              '$entered of ${ids.length} sequences entered.',
+              'All entries saved',
+            ),
+          ]),
+          label: 'Level ${l + 1} of ${memory.levels.length}',
+        ),
+    ];
+  }
+
+  /// How much is answered, and whether it has reached the server.
+  Widget _saved(String count, String done) => Text(
+    '$count ${controller.savingAnswers ? 'Saving…' : done}',
+    style: const TextStyle(
+      fontSize: 14,
+      height: 1.4,
+      fontWeight: FontWeight.w600,
+      color: AppColors.primaryBtn,
+    ),
+  );
+
+  void _go(int step) {
+    // Closes the keyboard of the page that is left.
+    FocusScope.of(context).unfocus();
+    setState(() => _step = step);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = _pages;
+    final page = pages[_step];
     final last = _step == pages.length - 1;
     // A photo page is left only with its photo, where the parent consented.
-    final photoTask = switch (_step) {
-      2 => copy,
-      5 => dictation,
-      _ => null,
-    };
     final needsPhoto =
-        photoTask != null && widget.controller.needsPhoto(photoTask.id);
-    final forward = needsPhoto
-        ? 'Photo required'
-        : last
-        ? 'Mark Module Completed'
-        : const ['Show Question', 'Next', 'Next Task'][_step % 3];
+        page.photoOf != null && controller.needsPhoto(page.photoOf!);
+    final label = page.label ?? 'Step ${_step + 1} of ${pages.length}';
+    // While typing, the room is needed for the page.
+    final tight =
+        _isShort(context) || MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
-      // Lilac to listen, mint to write and photograph.
-      backgroundColor: _step % 3 == 0
+      // Lilac to listen, mint to do the task.
+      backgroundColor: page.listen
           ? AppColors.pageLilac
           : AppColors.surfaceSoft,
       appBar: AppBar(
-        title: Text(
-          _isShort(context)
-              ? 'Handwriting • Step ${_step + 1} of ${pages.length}'
-              : 'Handwriting',
-        ),
+        leading: BackButton(onPressed: () => Navigator.of(context).pop()),
+        title: Text(tight ? '$_short • $label' : _short),
         actions: [
           if (widget.onSkip != null)
             TextButton(
@@ -1148,17 +1220,29 @@ class _HandwritingPagesState extends State<HandwritingPages> {
             ),
             // Every page stays built, so a running timer survives moving on.
             Expanded(
-              child: IndexedStack(index: _step, children: pages),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: IndexedStack(
+                    index: _step,
+                    sizing: StackFit.expand,
+                    children: [
+                      for (final (i, p) in pages.indexed)
+                        TickerMode(enabled: i == _step, child: p.child),
+                    ],
+                  ),
+                ),
+              ),
             ),
             BottomDock(
-              header: _isShort(context)
+              header: tight
                   ? null
                   : Column(
                       children: [
                         PaginationDots(count: pages.length, page: _step),
                         const SizedBox(height: 4),
                         Text(
-                          'Step ${_step + 1} of ${pages.length}',
+                          label,
                           style: const TextStyle(fontSize: 12.5, color: _muted),
                         ),
                       ],
@@ -1167,7 +1251,7 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                 children: [
                   if (_step > 0) ...[
                     OutlinedButton(
-                      onPressed: () => setState(() => _step--),
+                      onPressed: () => _go(_step - 1),
                       child: const Text('Back'),
                     ),
                     const SizedBox(width: 10),
@@ -1178,7 +1262,7 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                           ? null
                           : last
                           ? widget.onComplete
-                          : () => setState(() => _step++),
+                          : () => _go(_step + 1),
                       iconAlignment: IconAlignment.end,
                       icon: Icon(
                         last
@@ -1186,7 +1270,13 @@ class _HandwritingPagesState extends State<HandwritingPages> {
                             : Icons.arrow_forward_rounded,
                         size: 20,
                       ),
-                      label: Text(forward),
+                      label: Text(
+                        needsPhoto
+                            ? 'Photo required'
+                            : last
+                            ? 'Mark Module Completed'
+                            : page.forward,
+                      ),
                     ),
                   ),
                 ],
@@ -1199,117 +1289,47 @@ class _HandwritingPagesState extends State<HandwritingPages> {
   }
 }
 
-class _ReadingModule extends StatefulWidget {
-  final AssessmentController controller;
-  final ReadingContent reading;
+/// The items to name, as large as fits and all at one size, so none stands
+/// out to the child.
+class _RanGrid extends StatelessWidget {
+  const _RanGrid(this.ran);
 
-  const _ReadingModule({required this.controller, required this.reading});
-
-  @override
-  State<_ReadingModule> createState() => _ReadingModuleState();
-}
-
-class _ReadingModuleState extends State<_ReadingModule> {
-  final _recorder = GlobalKey<_TimedRecorderState>();
-
-  AssessmentController get controller => widget.controller;
-  ReadingContent get reading => widget.reading;
+  final RanContent ran;
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
-      title: 'Reading Passage',
-      tag: reading.id,
-      children: [
-        _Script(reading.script),
-        _AssessorText('Title (for reference)', reading.title),
-        const Text(
-          'Passage for the child to read:',
-          style: TextStyle(fontSize: 12.5, color: _muted),
-        ),
-        const SizedBox(height: 4),
-        _Enlargeable(
-          recorder: _recorder,
-          full: _LargeText(reading.passage),
-          child: _ChildText(reading.passage),
-        ),
-        _TimedRecorder(
-          key: _recorder,
-          controller: controller,
-          activityKey: 'reading',
-          recordActivity: 'reading',
-          startLabel: 'Start Recording',
-        ),
-        if (controller.recordingFor('reading') case final recording?)
-          ReadingWords(
-            recording: recording,
-            allowed: controller.child.canTranscribe,
-            convert: controller.transcribeReading,
-            automatic: true,
-          ),
-      ],
+    final hasWords = ran.rows.any(
+      (row) => row.any((cell) => cell.symbol == null && cell.label.length > 1),
     );
-  }
-}
-
-class _PhonologicalModule extends StatelessWidget {
-  final AssessmentController controller;
-  final List<PhonologicalSection> sections;
-
-  const _PhonologicalModule({required this.controller, required this.sections});
-
-  @override
-  Widget build(BuildContext context) {
-    final items = [for (final section in sections) ...section.items];
-    final marked = items
-        .where((item) => controller.responseFor(item.id)?.mark != null)
-        .length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '$marked of ${items.length} items marked. All items must be marked '
-                  'before the module can be completed. Select Not attempted if '
-                  'the child does not respond.',
-                  style: const TextStyle(fontSize: 14, color: _muted),
-                ),
-              ),
-              Text(
-                controller.savingAnswers ? 'Saving…' : 'All answers saved',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: controller.savingAnswers
-                      ? AppColors.primaryBtn
-                      : AppColors.primaryBtn,
-                ),
-              ),
-            ],
-          ),
-        ),
-        _Steps(
-          label: 'Question',
-          steps: [
-            for (final section in sections)
-              for (final item in section.items)
-                _Panel(
-                  title: section.title,
-                  children: [
-                    _PhonologicalItemCard(
-                      key: ValueKey(item.id),
-                      controller: controller,
-                      item: item,
+    return Center(
+      child: FittedBox(
+        child: Column(
+          children: [
+            for (final row in ran.rows)
+              Row(
+                children: [
+                  for (final cell in row)
+                    SizedBox(
+                      width: hasWords ? 100 : 62,
+                      height: 74,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          cell.display,
+                          semanticsLabel: cell.label,
+                          style: TextStyle(
+                            fontSize: hasWords ? 24 : 40,
+                            fontWeight: FontWeight.w700,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                ],
+              ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -1376,25 +1396,16 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
     final remarksChanged =
         saved != null && _remarks.text.trim() != (saved.remarks ?? '');
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: saved?.mark == null ? AppColors.border : AppColors.primaryBtn,
-          width: saved?.mark == null ? 1.5 : 2.5,
-        ),
-      ),
+    return InkCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Q${item.number}. ${item.question}',
             style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontSize: 22,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
               color: _ink,
             ),
           ),
@@ -1504,200 +1515,6 @@ class _PhonologicalItemCardState extends State<_PhonologicalItemCard> {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _RanModule extends StatefulWidget {
-  final AssessmentController controller;
-  final RanContent ran;
-
-  const _RanModule({required this.controller, required this.ran});
-
-  @override
-  State<_RanModule> createState() => _RanModuleState();
-}
-
-class _RanModuleState extends State<_RanModule> {
-  final _recorder = GlobalKey<_TimedRecorderState>();
-
-  AssessmentController get controller => widget.controller;
-  RanContent get ran => widget.ran;
-
-  /// The grid as large as fits, all items at one size.
-  Widget _largeGrid(bool hasWords) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Center(
-      child: FittedBox(
-        child: Column(
-          children: [
-            for (final row in ran.rows)
-              Row(
-                children: [
-                  for (final cell in row)
-                    SizedBox(
-                      width: hasWords ? 100 : 62,
-                      height: 74,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          cell.display,
-                          semanticsLabel: cell.label,
-                          style: TextStyle(
-                            fontSize: hasWords ? 24 : 40,
-                            fontWeight: FontWeight.w700,
-                            color: _ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    // All items keep one size, so none stands out to the child.
-    final hasWords = ran.rows.any(
-      (row) => row.any((cell) => cell.symbol == null && cell.label.length > 1),
-    );
-    return _Panel(
-      title: 'Rapid Automatized Naming',
-      tag: ran.id,
-      children: [
-        _Script(
-          ran.script,
-          note: 'Say "${ran.goScript}" and select Start immediately.',
-        ),
-        _Enlargeable(
-          recorder: _recorder,
-          full: _largeGrid(hasWords),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSoft,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border, width: 1.5),
-            ),
-            child: Column(
-              children: [
-                for (final row in ran.rows)
-                  Row(
-                    children: [
-                      for (final cell in row)
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            // Shrinks instead of breaking a word in two.
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                cell.display,
-                                textAlign: TextAlign.center,
-                                semanticsLabel: cell.label,
-                                style: TextStyle(
-                                  fontSize: hasWords ? 24 : 40,
-                                  fontWeight: FontWeight.w700,
-                                  color: _ink,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-        _TimedRecorder(
-          key: _recorder,
-          controller: controller,
-          activityKey: 'ran',
-          timedItemId: ran.id,
-          recordActivity: 'ran',
-          startLabel: 'Start (Timer + Recording)',
-        ),
-      ],
-    );
-  }
-}
-
-class _MemoryModule extends StatelessWidget {
-  final AssessmentController controller;
-  final AssessmentContent content;
-
-  const _MemoryModule({required this.controller, required this.content});
-
-  @override
-  Widget build(BuildContext context) {
-    final memory = content.memory;
-    final ids = [
-      for (final (l, level) in memory.levels.indexed)
-        for (var t = 0; t < level.trials.length; t++)
-          content.memoryItemId(l, t),
-    ];
-    final entered = ids.where((id) {
-      final saved = controller.responseFor(id);
-      return saved?.response != null || saved?.mark != null;
-    }).length;
-    return _Panel(
-      title: 'Digit Recall – ${memory.condition}',
-      tag: 'Do not show to the child',
-      children: [
-        _Script(memory.script),
-        const Text(
-          'Read each sequence aloud, then type the numbers exactly as the child '
-          'said them, including any mistakes. Present every trial, regardless '
-          'of errors.',
-          style: TextStyle(fontSize: 14, color: _muted),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '$entered of ${ids.length} sequences entered. '
-          '${controller.savingAnswers ? 'Saving…' : 'All entries saved'}',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primaryBtn,
-          ),
-        ),
-        const SizedBox(height: 10),
-        _Steps(
-          label: 'Level',
-          steps: [
-            for (final (l, level) in memory.levels.indexed)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    level.label,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                  for (final (t, trial) in level.trials.indexed)
-                    _MemoryTrial(
-                      key: ValueKey(content.memoryItemId(l, t)),
-                      controller: controller,
-                      itemId: content.memoryItemId(l, t),
-                      title: 'Trial ${t + 1}:  ${trial.join(' - ')}',
-                      answer: memory.backward
-                          ? trial.reversed.join(' - ')
-                          : null,
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ],
     );
   }
 }

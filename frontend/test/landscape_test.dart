@@ -13,7 +13,6 @@ import 'package:frontend/screens/add_child_screen.dart';
 import 'package:frontend/screens/assessment_workflow_screen.dart';
 import 'package:frontend/screens/child_profile_screen.dart';
 import 'package:frontend/screens/create_account_screen.dart';
-import 'package:frontend/screens/module_intro_screen.dart';
 import 'package:frontend/screens/onboarding_screen.dart';
 import 'package:frontend/screens/splash_screen.dart';
 import 'package:frontend/services/api_client.dart';
@@ -162,13 +161,6 @@ void main() {
     'child': () => const ChildProfileScreen(child: child),
     'add child': () => const AddChildScreen(),
     'workflow': () => const AssessmentWorkflowScreen(child: child),
-    'module guide': () => loaded(
-      (c) => ModuleIntroScreen(
-        activity: ScreeningActivities.all[1],
-        content: c.content!,
-        questions: (_) => const Scaffold(),
-      ),
-    ),
     for (final activity in ScreeningActivities.all)
       activity.id: () => loaded(
         (c) => ActivityDetailScreen(controller: c, activity: activity),
@@ -186,9 +178,18 @@ void main() {
             await settle(tester);
           }
         }
-        if (name == 'module guide') {
-          await tester.pump(const Duration(seconds: 2));
-          await settle(tester);
+        // Every page of a module, both ways up.
+        if (ScreeningActivities.all.any((a) => a.id == name)) {
+          while (find.text('Mark Module Completed').evaluate().isEmpty) {
+            await tester.tap(
+              find
+                  .textContaining(RegExp(r'^(Next|Next Task|Show Questions?)$'))
+                  .hitTestable(),
+            );
+            await settle(tester);
+            await turn(tester, upright);
+            await turn(tester, sideways);
+          }
         }
         await turn(tester, upright);
         await tester.pumpWidget(const SizedBox());

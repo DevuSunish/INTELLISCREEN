@@ -56,7 +56,11 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildAppTheme(),
-          home: HandwritingPages(controller: controller, content: content),
+          home: ModulePages(
+            controller: controller,
+            activity: ScreeningActivities.all.first,
+            content: content,
+          ),
         ),
       );
       await tester.tap(find.text('Show Question'));
@@ -103,20 +107,22 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: buildAppTheme(),
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: ModuleContent(
-                  controller: _Controller(),
-                  activityKey: key,
-                  content: AssessmentContent.fromJson(
-                    all[ageGroup] as Map<String, dynamic>,
-                  ),
-                ),
+            home: ModulePages(
+              controller: _Controller(),
+              activity: ScreeningActivities.all.firstWhere((a) => a.id == key),
+              content: AssessmentContent.fromJson(
+                all[ageGroup] as Map<String, dynamic>,
               ),
             ),
           ),
         );
-        await tester.ensureVisible(find.text('Full screen'));
+        // Past the instructions.
+        while (find.text('Show Questions').evaluate().isEmpty) {
+          await tester.tap(find.text('Next'));
+          await tester.pump();
+        }
+        await tester.tap(find.text('Show Questions'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Full screen'));
         await tester.pumpAndSettle();
         expect(find.text('Start').hitTestable(), findsOneWidget);

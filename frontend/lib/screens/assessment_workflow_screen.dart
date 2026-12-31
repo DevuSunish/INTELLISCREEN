@@ -10,7 +10,6 @@ import '../models/child_record.dart';
 import '../services/api_client.dart';
 import '../state/assessment_controller.dart';
 import 'activity_detail_screen.dart';
-import 'module_intro_screen.dart';
 import 'children_screen.dart' show LoadErrorCard;
 import 'offline_banner.dart';
 
@@ -113,8 +112,6 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     }
   }
 
-  /// A module still to be done opens with its title and rules; a finished or
-  /// unstarted one goes straight to its page.
   bool _opening = false;
 
   /// Returns once nothing is being loaded or saved.
@@ -168,31 +165,15 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
   }
 
   void _showModule(AssessmentActivity activity) {
-    Widget questions(BuildContext context) => ActivityDetailScreen(
-      controller: _controller,
-      activity: activity,
-      onNext: (next) {
-        if (mounted) _openModule(next);
-      },
-    );
-    final content = _controller.content;
-    final status = _controller.statusOf(activity.id);
-    // Handwriting opens straight at its first step.
-    final intro =
-        activity.id != 'handwriting' &&
-        content != null &&
-        _controller.hasActiveAssessment &&
-        (status == ActivityStatus.notStarted ||
-            status == ActivityStatus.inProgress);
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: intro
-            ? (_) => ModuleIntroScreen(
-                activity: activity,
-                content: content,
-                questions: questions,
-              )
-            : questions,
+      MaterialPageRoute<void>(
+        builder: (_) => ActivityDetailScreen(
+          controller: _controller,
+          activity: activity,
+          onNext: (next) {
+            if (mounted) _openModule(next);
+          },
+        ),
       ),
     );
   }

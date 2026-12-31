@@ -150,10 +150,10 @@ Future<void> _runSession(WidgetTester tester) async {
     await tapText(tester, more ? 'All modules' : 'Finish the assessment');
   }
 
-  /// Past the title and the guide of the next module.
+  /// Past the guide of the next module.
   Future<void> openNext() async {
     await tapText(tester, 'Start activity');
-    await waitFor(tester, find.textContaining('Guide 1 of'));
+    await waitFor(tester, find.textContaining('Step 1 of'));
     await settle(tester);
     while (find.text('Show Questions').evaluate().isEmpty) {
       await tapText(tester, 'Next');
@@ -163,8 +163,8 @@ Future<void> _runSession(WidgetTester tester) async {
 
   /// Taps Next of the one-at-a-time steps. False on the last step.
   Future<bool> nextStep() async {
-    final next = find.widgetWithText(ElevatedButton, 'Next');
-    if (tester.widget<ElevatedButton>(next).onPressed == null) return false;
+    final next = find.text('Next').hitTestable();
+    if (next.evaluate().isEmpty) return false;
     await tap(tester, next);
     return true;
   }
@@ -193,6 +193,7 @@ Future<void> _runSession(WidgetTester tester) async {
 
   await openNext();
   await record('Start Recording');
+  await tapText(tester, 'Next'); // to the page with the words
   await leaveModule();
 
   // Sounds: the first option, or Correct where there are none.
@@ -209,11 +210,11 @@ Future<void> _runSession(WidgetTester tester) async {
     }
     await tap(tester, option.evaluate().isNotEmpty ? option : open);
   } while (await nextStep());
-  await waitFor(tester, find.text('All answers saved'));
+  await waitFor(tester, find.textContaining('All answers saved'));
   await leaveModule();
 
   await openNext();
-  await record('Start (Timer + Recording)');
+  await record('Start Recording');
   await leaveModule();
 
   // Memory: every answer is typed.

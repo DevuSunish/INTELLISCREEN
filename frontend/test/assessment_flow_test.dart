@@ -357,7 +357,7 @@ void main() {
     ]) {
       await openModule(tester, title);
       if (title.startsWith('Rapid')) {
-        expect(find.text('Start (Timer + Recording)'), findsOneWidget);
+        expect(find.text('Start Recording'), findsOneWidget);
       } else {
         // Memory: the numbers the child said are typed; nothing is recorded.
         expect(find.text('Start Recording'), findsNothing);

@@ -3,7 +3,7 @@
 The project's to-do list. Keep it up to date: tick items off when they are
 done, add new ones as they come up. Newest decisions go in **Decisions**.
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 ---
 
@@ -61,6 +61,20 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [ ] **Tell Claude when the model is good**, so recordings are deleted automatically.
 
 ## ✅ Done
+
+**2026-12-31: all modules share one page style**
+- [x] Reading, Phonological, RAN and Memory now use the same full-screen steps as Handwriting: instructions on lilac, tasks on mint, Back and Next at the bottom. The separate module title and guide screen is gone.
+- [x] Reading has a last page to check the words of the recording.
+- [x] Tests go through every page of every module, upright and sideways, with large text.
+- [ ] Run integration_test/app_flow_test.dart again: it was changed for the new pages but not run (needs a test server).
+- [ ] Try the new module pages on the phone.
+
+**2026-12-30: adaptive tests, Profile and finished modules**
+- [x] Adaptive tab (now four tabs: Home, Adaptive, Progress, Profile): short tests in memory, sounds, reading and spelling that follow the child's level. They open after a finished screening.
+- [ ] Ask the guide to check the adaptive questions: they were written for the app and are not from ASSESSOR_QUESTION_GUIDE.md.
+- [x] New Profile page: edit name and phone, change password, help, privacy, sign out.
+- [x] A finished module shows a "Well done!" page with Next module, and cannot be done again in the same assessment.
+- [x] Task text opens full screen with the timer, Stop and Minimize. The mascot has hands and does different things.
 
 **2026-12-30: Session 2, progress over time, new opening and login pages**
 - [x] Session 2 for all four age groups, word for word from ASSESSOR_QUESTION_GUIDE.md (a test compares them): letter sounds (ages 5–7), yes/no rhyming, numbers said backwards. The session is chosen before starting; after a finished Session 1 the app suggests Session 2.

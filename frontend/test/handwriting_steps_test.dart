@@ -38,7 +38,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
-        home: HandwritingPages(controller: controller, content: content),
+        home: ModulePages(
+          controller: controller,
+          activity: ScreeningActivities.all.first,
+          content: content,
+        ),
       ),
     );
     Future<void> next(String label) async {
@@ -79,7 +83,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildAppTheme(),
-          home: HandwritingPages(
+          home: ModulePages(
+            activity: ScreeningActivities.all.first,
             controller: AssessmentController(
               child: const ChildRecord(
                 backendId: 1,
