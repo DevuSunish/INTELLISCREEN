@@ -66,6 +66,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 - [x] Reading, Phonological, RAN and Memory now use the same full-screen steps as Handwriting: instructions on lilac, tasks on mint, Back and Next at the bottom. The separate module title and guide screen is gone.
 - [x] Reading has a last page to check the words of the recording.
 - [x] Tests go through every page of every module, upright and sideways, with large text.
+- [x] After Stop, every timed or recorded task shows Try Again, also in full screen. The last attempt is kept until the new one is saved; a failed save can be sent again.
 - [ ] Run integration_test/app_flow_test.dart again: it was changed for the new pages but not run (needs a test server).
 - [ ] Try the new module pages on the phone.
 
@@ -200,6 +201,7 @@ Everything is ready in the code (`render.yaml`, `backend/Dockerfile`, R2 storage
 ## 📌 Decisions
 
 - 2026-12-30: Children's reading recordings may be sent to Deepgram, only with the parent's consent.
+- 2026-12-30 (later): Four tabs: adaptive tests got their own tab. This replaces the next line.
 - 2026-12-30: Three tabs only. Progress tracking and the report are one page; adaptive progress tracking will be added there.
 - 2026-12-30: Memory is not recorded; the adult types exactly what the child said.
 - 2026-12-30: New look follows the "Maker" reference; green-lime is used where the reference has yellow, because of the "remove yellow" note below.

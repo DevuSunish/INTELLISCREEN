@@ -93,7 +93,12 @@ void main() {
       await tester.tap(find.text('Stop'));
       await tester.pumpAndSettle();
       expect(controller.saved.keys, [content.copy.id]);
-      expect(find.byTooltip('Minimize'), findsNothing);
+      // It stays open: go on, or try again.
+      expect(find.text('Try Again').hitTestable(), findsOneWidget);
+      expect(find.textContaining('Saved. Minimize'), findsOneWidget);
+      await tester.tap(find.byTooltip('Minimize'));
+      await tester.pumpAndSettle();
+      expect(find.text('Try Again').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
