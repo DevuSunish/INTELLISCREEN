@@ -11,6 +11,9 @@ import 'package:record/record.dart' as rec;
 /// - Android, iOS, Windows, macOS: the `record` plugin. Android asks for the
 ///   microphone permission the first time a recording starts.
 class AudioRecorder {
+  /// Replaced in tests, which have no microphone.
+  static AudioRecorder Function() create = AudioRecorder.new;
+
   Process? _process;
   rec.AudioRecorder? _plugin;
   String? _path;

@@ -65,14 +65,19 @@ class _TimedRecorder extends StatefulWidget {
 }
 
 class _TimedRecorderState extends State<_TimedRecorder> {
-  final AudioRecorder _recorder = AudioRecorder();
+  final AudioRecorder _recorder = AudioRecorder.create();
   final Stopwatch _stopwatch = Stopwatch();
   Timer? _ticker;
   bool _saving = false;
+  bool _starting = false;
 
-  /// A recording whose upload failed, kept for a retry.
+  /// An attempt that could not be saved, kept for a retry. The file is null
+  /// for a task that is only timed.
   String? _pendingFile;
   int? _pendingDurationMs;
+
+  /// An attempt was kept since this page opened, perhaps only on the phone.
+  bool _kept = false;
 
   AssessmentController get controller => widget.controller;
 
@@ -93,33 +98,51 @@ class _TimedRecorderState extends State<_TimedRecorder> {
     super.dispose();
   }
 
+  /// An attempt is saved on the server or on the phone.
+  bool get _hasSaved =>
+      (widget.timedItemId != null &&
+          controller.responseFor(widget.timedItemId!)?.durationMs != null) ||
+      (widget.recordActivity != null &&
+          controller.recordingFor(widget.recordActivity!) != null);
+
+  /// There is an attempt, saved or not, so the task can be tried again.
+  bool get _hasAttempt => _hasSaved || _kept || _pendingDurationMs != null;
+
   Future<void> _start() async {
-    final hasData =
-        (widget.timedItemId != null &&
-            controller.responseFor(widget.timedItemId!)?.durationMs != null) ||
-        (widget.recordActivity != null &&
-            controller.recordingFor(widget.recordActivity!) != null);
-    if (hasData) {
+    // A second tap while the microphone opens does nothing.
+    if (_starting || _saving || _stopwatch.isRunning) return;
+    _starting = true;
+    try {
+      await _begin();
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> _begin() async {
+    if (_hasAttempt) {
       final replace = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Record again?'),
-          content: const Text(
-            'The saved timing and recording for this task will be replaced.',
+          title: const Text('Try this task again?'),
+          content: Text(
+            widget.recordActivity == null
+                ? 'The new time will replace the last one.'
+                : 'The new recording will replace the last one.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Keep'),
+              child: const Text('Keep the last one'),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Replace'),
+              child: const Text('Yes, try again'),
             ),
           ],
         ),
       );
-      if (replace != true) return;
+      if (replace != true || !mounted) return;
     }
 
     if (widget.recordActivity != null) {
@@ -130,7 +153,9 @@ class _TimedRecorderState extends State<_TimedRecorder> {
         return;
       }
     }
+    if (!mounted) return;
     _pendingFile = null;
+    _pendingDurationMs = null;
     _stopwatch
       ..reset()
       ..start();
@@ -142,17 +167,25 @@ class _TimedRecorderState extends State<_TimedRecorder> {
   }
 
   Future<void> _stop() async {
+    if (!_stopwatch.isRunning) return;
     _stopwatch.stop();
     _ticker?.cancel();
+    setState(() => _saving = true);
     final durationMs = _stopwatch.elapsedMilliseconds;
     String? file;
     if (widget.recordActivity != null) {
       try {
         file = await _recorder.stop();
       } on AudioRecorderException catch (error) {
-        if (mounted) _showError(context, error.message);
+        // Without its recording the attempt is of no use: try again.
+        if (mounted) {
+          setState(() => _saving = false);
+          _showError(context, error.message);
+        }
+        return;
       }
     }
+    if (!mounted) return;
     await _save(durationMs, file);
   }
 
@@ -169,6 +202,8 @@ class _TimedRecorderState extends State<_TimedRecorder> {
         await controller.uploadRecording(widget.recordActivity!, file);
       }
       _pendingFile = null;
+      _pendingDurationMs = null;
+      _kept = true;
     } on ApiException catch (error) {
       _pendingFile = file;
       _pendingDurationMs = durationMs;
@@ -208,6 +243,7 @@ class _TimedRecorderState extends State<_TimedRecorder> {
         color: AppColors.navy,
       ),
     );
+    final again = !running && !_saving && _hasAttempt;
     final button = ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
         backgroundColor: running ? AppColors.navy : AppColors.primaryBtn,
@@ -223,6 +259,8 @@ class _TimedRecorderState extends State<_TimedRecorder> {
       icon: Icon(
         running
             ? Icons.stop_rounded
+            : again
+            ? Icons.replay_rounded
             : widget.recordActivity != null
             ? Icons.mic_rounded
             : Icons.play_arrow_rounded,
@@ -233,6 +271,8 @@ class _TimedRecorderState extends State<_TimedRecorder> {
             ? 'Saving…'
             : running
             ? 'Stop & Save'
+            : again
+            ? 'Try Again'
             : widget.startLabel,
       ),
     );
@@ -271,12 +311,32 @@ class _TimedRecorderState extends State<_TimedRecorder> {
             ],
           ),
         ],
-        if (_pendingFile != null && !running && !_saving) ...[
+        if (_pendingDurationMs != null && !running && !_saving) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => _save(_pendingDurationMs!, _pendingFile),
-            icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: const Text('Retry saving the recording'),
+            icon: const Icon(Icons.cloud_upload_outlined, size: 18),
+            label: Text(
+              widget.recordActivity == null
+                  ? 'Not saved. Save the time'
+                  : 'Not saved. Save the recording',
+            ),
+          ),
+        ],
+        if (again &&
+            _kept &&
+            _pendingDurationMs == null &&
+            widget.recordActivity != null &&
+            savedRecording == null) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Recording kept on this device. It is uploaded when the internet '
+            'is back.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.navy,
+            ),
           ),
         ],
         if (!running && (savedDuration != null || savedRecording != null)) ...[
@@ -334,7 +394,9 @@ class _FullScreenTask extends StatelessWidget {
     final running = recorder._stopwatch.isRunning;
     final saving = recorder._saving;
     final canStart = recorder.controller.canRecord(recorder.widget.activityKey);
-    return Row(
+    final again = !running && !saving && recorder._hasAttempt;
+    final failed = again && recorder._pendingDurationMs != null;
+    final row = Row(
       children: [
         Expanded(
           child: FittedBox(
@@ -360,16 +422,16 @@ class _FullScreenTask extends StatelessWidget {
           onPressed: saving
               ? null
               : running
-              ? () async {
-                  await recorder._stop();
-                  // Back to the page with the saved time and the next step.
-                  if (context.mounted) Navigator.of(context).pop();
-                }
+              ? recorder._stop
               : canStart
               ? recorder._start
               : null,
           icon: Icon(
-            running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            running
+                ? Icons.stop_rounded
+                : again
+                ? Icons.replay_rounded
+                : Icons.play_arrow_rounded,
             size: 24,
           ),
           label: Text(
@@ -377,6 +439,8 @@ class _FullScreenTask extends StatelessWidget {
                 ? 'Saving…'
                 : running
                 ? 'Stop'
+                : again
+                ? 'Try Again'
                 : 'Start',
           ),
         ),
@@ -387,6 +451,24 @@ class _FullScreenTask extends StatelessWidget {
             color: AppColors.navy,
           ),
           onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+    if (!again) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        const SizedBox(height: 4),
+        Text(
+          failed
+              ? 'Not saved. Minimize to save it, or try again.'
+              : 'Saved. Minimize to go on, or try again.',
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.navy,
+          ),
         ),
       ],
     );
